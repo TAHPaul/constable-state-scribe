@@ -77,13 +77,29 @@ Features confirmed valuable but deferred after v1 validation:
 
 | REQ-ID | Phase | Notes |
 |--------|-------|-------|
-| VIEWER-01–04 | — | |
-| ANNOT-01–10 | — | |
-| LINK-01–02 | — | |
-| COMP-01–03 | — | |
-| EXPORT-01–02 | — | |
+| VIEWER-01 | Phase 1 | Single OSD viewer loading real .dzi over HTTP |
+| VIEWER-02 | Phase 1 | Series/state browser UI |
+| VIEWER-03 | Phase 1 | Thumbnail filmstrip |
+| VIEWER-04 | Phase 1 | Drag-and-drop state reordering |
+| ANNOT-01 | Phase 2 | Point annotation placement |
+| ANNOT-02 | Phase 2 | Rectangular area annotation |
+| ANNOT-03 | Phase 2 | Freehand region annotation |
+| ANNOT-04 | Phase 2 | Text note attachment |
+| ANNOT-05 | Phase 2 | Change-type tags (predefined + custom) |
+| ANNOT-06 | Phase 2 | Edit annotation text, tags, shape |
+| ANNOT-07 | Phase 2 | Delete annotation |
+| ANNOT-08 | Phase 2 | Undo/redo within session |
+| ANNOT-09 | Phase 2 | Auto-created/modified timestamps |
+| ANNOT-10 | Phase 2 | Sidebar list with jump-to-annotation |
+| LINK-01 | Phase 2 | Linked annotation (two-state, placed in comparison view) |
+| LINK-02 | Phase 2 | Independent (single-state) annotation |
+| COMP-01 | Phase 2 | Side-by-side comparison view |
+| COMP-02 | Phase 2 | Synced viewport (flag-guard pattern) |
+| COMP-03 | Phase 2 | Switch between single and comparison view |
+| EXPORT-01 | Phase 3 | CSV/Excel export |
+| EXPORT-02 | Phase 3 | PDF annotation report with embedded thumbnails |
 
 ---
 
 *Requirements defined: 2026-05-05*
-*Scope: v1 — 19 requirements across 5 categories*
+*Scope: v1 — 21 requirements across 5 categories*

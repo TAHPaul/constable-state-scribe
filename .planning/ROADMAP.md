@@ -1,0 +1,66 @@
+# Roadmap: Constable State Scribe
+
+## Overview
+
+Three phases deliver a working HIROX annotation tool for Fitzwilliam Museum curators. Phase 1 establishes the local tile server and single-viewer foundation — nothing else can be tested without HTTP tile serving. Phase 2 builds the tool's two core differentiators: a full annotation system and synced side-by-side comparison with linked cross-state annotations. Phase 3 completes the archival mission with CSV and PDF exports. The architecture leaves a clean seam for future image registration integration (a parallel mathematics department project) without building it now.
+
+## Phases
+
+**Phase Numbering:**
+- Integer phases (1, 2, 3): Planned milestone work
+- Decimal phases (2.1, 2.2): Urgent insertions (marked with INSERTED)
+
+Decimal phases appear between their surrounding integers in numeric order.
+
+- [ ] **Phase 1: Foundation** - Local server, tile serving, single OSD viewer, series/state browser, and drag-and-drop state ordering
+- [ ] **Phase 2: Annotation and Comparison** - Full annotation CRUD, sidebar, undo/redo, side-by-side synced comparison, linked and independent annotation types
+- [ ] **Phase 3: Export** - CSV and PDF annotation report export
+
+## Phase Details
+
+### Phase 1: Foundation
+**Goal**: Researchers can open any HIROX DeepZoom image in a browser, navigate their print series, and the coordinate system is validated for all annotation work that follows
+**Depends on**: Nothing (first phase)
+**Requirements**: VIEWER-01, VIEWER-02, VIEWER-03, VIEWER-04
+**Success Criteria** (what must be TRUE):
+  1. User can load a real HIROX .dzi file over HTTP and pan/zoom smoothly at full tile resolution in the browser
+  2. User can browse print series and their ordered state sequences via a series/state browser and open any state in the viewer
+  3. User can see a filmstrip of state thumbnails for a series and use it for quick visual navigation
+  4. User can reorder unsequenced states within a series via drag-and-drop, and the new order persists
+  5. Image-space coordinate round-trip is verified — an annotation placed and redisplayed after a browser window resize appears at the same image location
+**Plans**: TBD
+
+**Note — future integration seam:** The architecture must expose a clean hook for image registration output (pixel-aligned state pairs). The applied mathematics department is developing a registration algorithm in parallel; when ready, it will integrate here (possibly as a developer tab) without requiring changes to the annotation or comparison layers. Do not build registration in any phase.
+
+### Phase 2: Annotation and Comparison
+**Goal**: Researchers can annotate individual states with points, rectangles, and freehand regions, manage annotations via a sidebar, undo mistakes, and compare any two states side-by-side with viewport sync and linked cross-state annotations
+**Depends on**: Phase 1
+**Requirements**: ANNOT-01, ANNOT-02, ANNOT-03, ANNOT-04, ANNOT-05, ANNOT-06, ANNOT-07, ANNOT-08, ANNOT-09, ANNOT-10, LINK-01, LINK-02, COMP-01, COMP-02, COMP-03
+**Success Criteria** (what must be TRUE):
+  1. User can place a point, rectangular area, or freehand region annotation on the image; annotations persist across sessions as JSON files alongside the image pyramids
+  2. User can attach a text note and one or more change-type tags (predefined vocabulary + custom) to any annotation, and later edit or delete it
+  3. User can undo and redo annotation actions within a session (Cmd+Z / Cmd+Shift+Z), and annotations display with automatic created/modified timestamps
+  4. User can view all annotations for a state in a scrollable sidebar; clicking an annotation jumps the viewer to that annotation's location
+  5. User can open a side-by-side comparison view for any two states, pan/zoom in one panel and have it mirror instantly to the other, place a linked annotation that records the same image-space region on both states simultaneously, and place independent (single-state) annotations for marks that exist on only one state
+**Plans**: TBD
+**UI hint**: yes
+
+### Phase 3: Export
+**Goal**: Researchers can produce a permanent, software-independent archival record of all annotation work as both a CSV data file and a PDF report with embedded thumbnail images
+**Depends on**: Phase 2
+**Requirements**: EXPORT-01, EXPORT-02
+**Success Criteria** (what must be TRUE):
+  1. User can export all annotations for a series as a CSV/Excel file containing: annotation ID, type (linked/independent), state(s), change type tags, text note, image coordinates, created date, modified date — the file opens correctly in Excel and Numbers without this software
+  2. User can export a PDF annotation report containing annotation thumbnail images (cropped from the tile pyramid at a low zoom level) and text notes, grouped by state or by change type — the PDF is self-contained and readable without this software
+**Plans**: TBD
+
+## Progress
+
+**Execution Order:**
+Phases execute in numeric order: 1 → 2 → 3
+
+| Phase | Plans Complete | Status | Completed |
+|-------|----------------|--------|-----------|
+| 1. Foundation | 0/TBD | Not started | - |
+| 2. Annotation and Comparison | 0/TBD | Not started | - |
+| 3. Export | 0/TBD | Not started | - |
