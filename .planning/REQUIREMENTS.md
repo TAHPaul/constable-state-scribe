@@ -1,0 +1,89 @@
+# Requirements — Constable State Scribe
+
+**Project:** Constable State Scribe
+**Version scope:** v1
+**Status:** Defined — 2026-05-05
+
+---
+
+## v1 Requirements
+
+### Viewer (VIEWER)
+
+- [ ] **VIEWER-01**: User can load and view a DeepZoom (.dzi) image pyramid at full HIROX resolution with smooth tile-based pan and zoom
+- [ ] **VIEWER-02**: User can navigate between print series and their ordered state sequences via a series/state browser
+- [ ] **VIEWER-03**: User can see a filmstrip of state thumbnails for quick visual navigation across all states in a series
+- [ ] **VIEWER-04**: User can reorder states within a series via drag-and-drop (for states whose sequence is not yet established)
+
+### Annotation (ANNOT)
+
+- [ ] **ANNOT-01**: User can place a point annotation on a specific location in the image
+- [ ] **ANNOT-02**: User can draw a rectangular area annotation on the image
+- [ ] **ANNOT-03**: User can draw a freehand region annotation on the image
+- [ ] **ANNOT-04**: User can attach a text note to any annotation
+- [ ] **ANNOT-05**: User can tag an annotation with one or more change types from a predefined vocabulary (e.g. burnishing, reworking, degradation) and add custom tags
+- [ ] **ANNOT-06**: User can edit the text, tags, and shape of any existing annotation
+- [ ] **ANNOT-07**: User can delete any annotation
+- [ ] **ANNOT-08**: User can undo and redo annotation actions within a session (Cmd+Z / Cmd+Shift+Z)
+- [ ] **ANNOT-09**: Annotations store created and modified timestamps automatically
+- [ ] **ANNOT-10**: User can view all annotations for a state in a scrollable sidebar list; clicking an annotation in the list jumps the viewer to that annotation's location
+
+### Annotation Types (LINK)
+
+- [ ] **LINK-01**: User can place a linked annotation in comparison mode that records the same image-space region on two states simultaneously (annotation placed in synced comparison view; one annotation, two state references)
+- [ ] **LINK-02**: User can place an independent (state-specific) annotation on a single state for marks that exist on only one state (e.g. degradation, paper defects)
+
+### Comparison (COMP)
+
+- [ ] **COMP-01**: User can open a side-by-side comparison view with any two states from the same series
+- [ ] **COMP-02**: Panning or zooming in one comparison panel mirrors instantly to the other panel (synced viewport)
+- [ ] **COMP-03**: User can switch between single-image view and comparison view at any time
+
+### Export (EXPORT)
+
+- [ ] **EXPORT-01**: User can export all annotations for a series as a CSV/Excel file with columns: annotation ID, type (linked/independent), state(s), change type tags, text note, image coordinates, created date, modified date
+- [ ] **EXPORT-02**: User can export a PDF annotation report containing annotation thumbnails (cropped from the tile pyramid) and text notes, grouped by state or by change type
+
+---
+
+## v2 Requirements (Deferred)
+
+Features confirmed valuable but deferred after v1 validation:
+
+- Annotator name/attribution field (plain text per session; deferred — not needed for solo use)
+- Keyboard shortcuts panel / shortcut reference overlay
+- Multiple PDF grouping options (v1 ships one grouping; add toggle after format is validated with curators)
+- State metadata fields (date, title, provenance notes per state)
+- Annotation count / progress indicator per state
+- Annotation export as W3C Web Annotation JSON (for potential future IIIF publishing)
+
+---
+
+## Out of Scope
+
+- **User authentication / accounts** — 1–3 known researchers on a local machine; OS security is sufficient
+- **Real-time multi-user collaboration** — single-user session model; researchers work in turns
+- **Opacity blend / butterfly overlay comparison** — requires image registration (pixel-aligned states); out of scope until registration is available
+- **Image registration integration** — the applied mathematics department at [institution] is developing a registration algorithm in parallel; integration into the tool (possibly as a developer tab) is a future milestone, not v1; the architecture must leave a clean seam for this without building it now
+- **Cloud hosting / remote access** — local machine only; cloud hosting is a separate infrastructure project
+- **Automated change detection (AI/ML)** — scholarly value is human interpretation; no training data exists for this domain
+- **Full IIIF manifest compliance** — local-first tool with no institutional IIIF consumer; adds server complexity with zero current benefit
+
+---
+
+## Traceability
+
+*Populated by roadmapper — maps each REQ-ID to the phase that delivers it.*
+
+| REQ-ID | Phase | Notes |
+|--------|-------|-------|
+| VIEWER-01–04 | — | |
+| ANNOT-01–10 | — | |
+| LINK-01–02 | — | |
+| COMP-01–03 | — | |
+| EXPORT-01–02 | — | |
+
+---
+
+*Requirements defined: 2026-05-05*
+*Scope: v1 — 19 requirements across 5 categories*
