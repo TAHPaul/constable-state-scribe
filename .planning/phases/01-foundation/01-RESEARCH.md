@@ -780,22 +780,22 @@ export function runCoordinateValidation(viewer) {
 
 ---
 
-## Open Questions
+## Open Questions (RESOLVED)
 
 1. **D-05 Resolution: How does the curator communicate IMAGE_ROOT to FastAPI on first launch?**
    - What we know: File System Access API cannot expose absolute paths. FastAPI needs the absolute path to mount `StaticFiles`.
    - Recommended interpretation: Curator edits `config.toml` once (a one-time setup step). The browser's `showDirectoryPicker` is used independently to read/write `project.json` for state ordering. These are decoupled.
    - Alternative: A startup script that prompts for IMAGE_ROOT via CLI and writes `config.toml` automatically (`python setup.py` or similar).
-   - Planner action: Lock this interpretation or surface to user. It affects Wave 0 task for "first-launch onboarding flow."
+   - **RESOLVED: IMAGE_ROOT is configured in `config.toml` server-side (Plan 01, server/config.py). No browser-to-server path communication. The curator edits config.toml once at first setup.**
 
 2. **Does `showDirectoryPicker` need to be used in Phase 1 at all?**
    - What we know: project.json can also be written by the FastAPI server directly (it has filesystem access). The File System Access API write path is an alternative, not mandatory.
    - Recommended: For Phase 1, have FastAPI write `project.json` on the server side (PUT endpoint). The File System Access API for browser-side writes could be deferred or removed entirely.
-   - Planner action: If FastAPI owns all `project.json` writes, the `showDirectoryPicker` flow is not needed in Phase 1 — simplifies the implementation.
+   - **RESOLVED: `showDirectoryPicker` is NOT used in Phase 1. FastAPI owns all `project.json` reads and writes via GET/PUT /api/project-json (Plan 02, server/routes/project.py). The File System Access API browser-side write path is deferred.**
 
 3. **HIROX DZI tile size variance — should it be confirmed in Wave 0?**
    - What we know: PITFALLS.md P6 flags that HIROX scans from different sessions may produce DZI pyramids with different TileSize values (256 vs 512). OSD handles each .dzi independently, so rendering is fine. The thumbnail endpoint must parse TileSize per state, not assume a constant.
-   - Action: The thumbnail endpoint must read TileSize from each `.dzi` XML. This is already in Pattern 4 above.
+   - **RESOLVED: The thumbnail endpoint (Plan 02, Pattern 4 in server/routes/series.py) already parses TileSize from each `.dzi` XML individually. No constant TileSize assumption. No additional Wave 0 task needed.**
 
 ---
 

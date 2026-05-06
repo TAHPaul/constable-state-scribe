@@ -28,7 +28,27 @@ Decimal phases appear between their surrounding integers in numeric order.
   3. User can see a filmstrip of state thumbnails for a series and use it for quick visual navigation
   4. User can reorder unsequenced states within a series via drag-and-drop, and the new order persists
   5. Image-space coordinate round-trip is verified — an annotation placed and redisplayed after a browser window resize appears at the same image location
-**Plans**: TBD
+**Plans**: 5 plans
+
+Plans:
+
+**Wave 1**
+- [ ] 01-PLAN-01.md — FastAPI server bootstrap (config.toml, config.py, main.py, StaticFiles mounts)
+
+**Wave 2** *(blocked on Wave 1 completion)*
+- [ ] 01-PLAN-02.md — API routes (series listing, state listing, thumbnail serving, project-json CRUD)
+- [ ] 01-PLAN-03.md — OSD viewer frontend (vendor OSD 6.0.2, HTML entry point, 5 CSS files, viewer + coordinate validation)
+
+**Wave 3** *(blocked on Wave 2 completion)*
+- [ ] 01-PLAN-04.md — Series browser + filmstrip + API client (dynamic series/state navigation)
+
+**Wave 4** *(blocked on Wave 3 completion)*
+- [ ] 01-PLAN-05.md — Reorder mode modal (drag-and-drop state ordering, auto-save to project.json)
+
+**Cross-cutting constraints:**
+- `get_settings().image_root` used in every server route — never hardcode IMAGE_ROOT
+- Atomic JSON write pattern (`write .tmp → os.replace()`) applied to all project.json mutations
+- OSD coordinate chain: `pointFromPixel()` then `viewportToImageCoordinates()` — never pass raw screen pixels to viewport methods
 
 **Note — future integration seam:** The architecture must expose a clean hook for image registration output (pixel-aligned state pairs). The applied mathematics department is developing a registration algorithm in parallel; when ready, it will integrate here (possibly as a developer tab) without requiring changes to the annotation or comparison layers. Do not build registration in any phase.
 
@@ -61,6 +81,6 @@ Phases execute in numeric order: 1 → 2 → 3
 
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
-| 1. Foundation | 0/TBD | Not started | - |
+| 1. Foundation | 0/5 | Not started | - |
 | 2. Annotation and Comparison | 0/TBD | Not started | - |
 | 3. Export | 0/TBD | Not started | - |
