@@ -73,7 +73,7 @@ Plans:
 
 **Wave 1** *(can run in parallel — no shared files)*
 - [x] 02-PLAN-01.md — Annotation CRUD routes (FastAPI annotations.py, main.py router registration, client.js API wrappers)
-- [ ] 02-PLAN-02.md — HTML/CSS restructure (index.html viewer-area + sidebar skeleton, tokens.css Phase 2 tokens, layout.css, annotation.css, sidebar.css, comparison.css)
+- [x] 02-PLAN-02.md — HTML/CSS restructure (index.html viewer-area + sidebar skeleton, tokens.css Phase 2 tokens, layout.css, annotation.css, sidebar.css, comparison.css)
 
 **Wave 2** *(blocked on Wave 1 completion)*
 - [ ] 02-PLAN-03.md — Core annotation workflow (store.js, overlay.js Annotorious init, rectangle drawing + form, sidebar list, main.js wiring)
@@ -110,5 +110,5 @@ Phases execute in numeric order: 1 → 2 → 3
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
 | 1. Foundation | 6/6 | Complete | 2026-05-06 |
-| 2. Annotation and Comparison | 1/6 | Executing | - |
+| 2. Annotation and Comparison | 2/6 | Executing | - |
 | 3. Export | 0/TBD | Not started | - |
