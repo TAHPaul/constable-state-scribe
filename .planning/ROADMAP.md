@@ -89,7 +89,7 @@ Plans:
 - [x] 02-PLAN-06.md — Linked annotations + pop-out sidebar (three-call linked pair creation, BroadcastChannel sync)
 
 **Wave 6** *(gap closure — blocked on Wave 5 completion; 07 and 09 can run in parallel)*
-- [ ] 02-07-PLAN.md — Gap closure: remove point tool, fix stale-series delete bug, confirm addAnnotoriousShape import
+- [x] 02-07-PLAN.md — Gap closure: remove point tool, fix stale-series delete bug, confirm addAnnotoriousShape import
 - [ ] 02-09-PLAN.md — Gap closure: viewport sync rAF throttle (sync.js only — no shared files with 02-07)
 
 **Wave 7** *(gap closure — blocked on Wave 6 completion)*
@@ -118,5 +118,5 @@ Phases execute in numeric order: 1 → 2 → 3
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
 | 1. Foundation | 6/6 | Complete | 2026-05-06 |
-| 2. Annotation and Comparison | 6/9 | Gap closure in progress | 2026-05-06 |
+| 2. Annotation and Comparison | 7/9 | Gap closure in progress | 2026-05-06 |
 | 3. Export | 0/TBD | Not started | - |

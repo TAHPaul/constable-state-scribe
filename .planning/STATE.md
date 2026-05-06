@@ -2,16 +2,16 @@
 gsd_state_version: 1.0
 milestone: v1.0
 milestone_name: milestone
-status: ready_to_execute
-stopped_at: Phase 2 gap closure planned (2026-05-06) — 3 plans ready
-last_updated: "2026-05-06T20:00:00Z"
-last_activity: 2026-05-06 -- Phase 02 gap closure planned (Plans 07-09); addresses UAT issues: point tool removal, delete series-id bug, linked annotation import fix, auto-numbering, linked metadata sync, linked-to display, viewport sync performance
+status: executing
+stopped_at: Phase 2 Plan 07 complete (2026-05-06) — 02-08 and 02-09 remaining
+last_updated: "2026-05-06T20:05:00Z"
+last_activity: 2026-05-06 -- Plan 02-07 complete; point tool removed, stale-series delete bug fixed
 progress:
   total_phases: 3
   completed_phases: 1
   total_plans: 15
-  completed_plans: 12
-  percent: 75
+  completed_plans: 13
+  percent: 78
 ---
 
 # Project State
@@ -26,11 +26,11 @@ See: .planning/PROJECT.md (updated 2026-05-05)
 ## Current Position
 
 Phase: Phase 2 gap closure
-Plan: 02-07, 02-08, 02-09 ready (gap closure plans, not yet executed)
-Status: Gap closure planned — 3 plans addressing UAT issues; Wave 6 (Plans 07+09 parallel) → Wave 7 (Plan 08)
-Last activity: 2026-05-06 -- Gap closure plans created for Phase 2; UAT issues identified and planned
+Plan: 02-08 (Wave 7) and 02-09 (Wave 6) remaining; 02-07 complete
+Status: Gap closure executing — 02-07 done; 02-08 (auto-numbering, linked metadata sync, linked-to display) and 02-09 (viewport sync rAF throttle) pending
+Last activity: 2026-05-06 -- Plan 02-07 complete: point tool removed from toolbar, stale-series delete bug fixed in form.js
 
-Progress: [████████░░] 75% (Phase 1 complete; Phase 2: 6/6 original plans done + 3 gap closure plans ready; Phase 3: 0 started)
+Progress: [████████░░] 78% (Phase 1 complete; Phase 2: 7/9 plans done; Phase 3: 0 started)
 
 ## Performance Metrics
 
@@ -103,6 +103,9 @@ Recent decisions affecting current work:
 - annoRight.addAnnotation(rightShape): right-viewer shape rendered via module-level annoRight directly; addAnnotoriousShape() only targets left overlay (Plan 02-06)
 - _broadcastChannel initialised in init() else-branch of ?sidebar=1 detection; _broadcastAnnotations() pushes getAnnotationsForState(currentLeftStateId) on every _refreshAnnotations call (Plan 02-06)
 - addAnnotation imported from store.js (was missing) — _createLinkedAnnotationPair uses it to add both records to in-memory cache without a server reload (Plan 02-06)
+- _currentRecord.series_id is the authoritative series id for delete and break-link in form.js; _currentSeriesId is module-level context that may be stale after a series switch (Plan 02-07)
+- removeAnnotoriousShape for linked partner in delete handler wrapped in try/catch — partner lives on right-viewer overlay, not left; Annotorious warns when asked to remove an id it does not own (Plan 02-07)
+- Point annotation tool removed from toolbar per UAT — researcher confirmed confusing UX; point data model preserved in annotations.json for existing records (Plan 02-07)
 
 ### Pending Todos
 
@@ -129,6 +132,6 @@ Items acknowledged and carried forward:
 
 ## Session Continuity
 
-Last session: 2026-05-06T16:25:00Z
-Stopped at: Phase 2 Plan 06 complete — Phase 2 fully complete (2026-05-06)
+Last session: 2026-05-06T20:05:00Z
+Stopped at: Phase 2 Plan 07 complete — 02-08 and 02-09 remaining
 Resume file: None
