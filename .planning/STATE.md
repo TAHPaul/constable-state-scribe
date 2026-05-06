@@ -2,16 +2,16 @@
 gsd_state_version: 1.0
 milestone: v1.0
 milestone_name: milestone
-status: ready to execute
-stopped_at: Phase 2 planned (2026-05-06)
-last_updated: "2026-05-06T00:00:00.000Z"
-last_activity: 2026-05-06 -- Phase 02 planned; 6 plans in 5 waves; verification passed (3 iterations)
+status: executing
+stopped_at: Phase 2 Plan 01 complete (2026-05-06)
+last_updated: "2026-05-06T15:38:07Z"
+last_activity: 2026-05-06 -- Phase 02 Plan 01 executed; annotation CRUD routes + client fetch wrappers
 progress:
   total_phases: 3
   completed_phases: 1
-  total_plans: 6
-  completed_plans: 6
-  percent: 33
+  total_plans: 12
+  completed_plans: 7
+  percent: 38
 ---
 
 # Project State
@@ -21,35 +21,36 @@ progress:
 See: .planning/PROJECT.md (updated 2026-05-05)
 
 **Core value:** Researchers can annotate differences between states at full HIROX resolution and export a permanent, software-independent record of their findings — without any tool handling the image scale.
-**Current focus:** Phase 2 — Annotation and Comparison (ready to execute)
+**Current focus:** Phase 2 — Annotation and Comparison (executing)
 
 ## Current Position
 
-Phase: Phase 2 planned → ready to execute
-Plan: 6 plans created, 0/6 executed
-Status: Phase 2 planned; 6 plans in 5 waves; verification passed
-Last activity: 2026-05-06 -- Phase 02 planned (6 plans: CRUD routes, HTML/CSS, core annotation workflow, point+undo, comparison mode, linked annotations)
+Phase: Phase 2 executing
+Plan: 02-01 complete (1/6 Phase 2 plans executed)
+Status: Phase 2 Plan 01 complete — annotation CRUD back-end + client wrappers shipped
+Last activity: 2026-05-06 -- 02-01 executed (annotation CRUD routes, main.py registration, client.js wrappers)
 
-Progress: [███░░░░░░░] 33% (Phase 1 complete; Phase 2 planned, not yet executed)
+Progress: [████░░░░░░] 38% (Phase 1 complete; Phase 2: 1/6 plans done)
 
 ## Performance Metrics
 
 **Velocity:**
 
-- Total plans completed: 6
-- Average duration: ~6.8 min
-- Total execution time: ~41 min
+- Total plans completed: 7
+- Average duration: ~6.1 min
+- Total execution time: ~43 min
 
 **By Phase:**
 
 | Phase | Plans | Total | Avg/Plan |
 |-------|-------|-------|----------|
 | 01-foundation | 6 | ~41 min | ~6.8 min |
+| 02-annotation-comparison | 1 | ~2 min | ~2 min |
 
 **Recent Trend:**
 
-- Last 6 plans: 01-01 (10 min), 01-02 (10 min), 01-03 (3 min), 01-04 (2 min), 01-05 (8 min), 01-06 (8 min)
-- Trend: Consistent
+- Last 7 plans: 01-01 (10 min), 01-02 (10 min), 01-03 (3 min), 01-04 (2 min), 01-05 (8 min), 01-06 (8 min), 02-01 (2 min)
+- Trend: Consistent; 02-01 fast (server-only, no frontend rendering)
 
 *Updated after each plan completion*
 
@@ -80,6 +81,9 @@ Recent decisions affecting current work:
 - OSD named-function handler pattern for once-firing events: viewer.addHandler('open', function named() { viewer.removeHandler('open', named); ... }) — prevents accumulation on repeated state switches (Plan 06)
 - Viewport save guarded by getItemCount() > 0 to skip restore on first load and show fit-to-viewer normally (Plan 06)
 - onReorderSave callback optional (typeof check) — threads through openReorderModal → buildReorderList → drop handler for in-place filmstrip refresh (Plan 06)
+- Annotation CRUD: server is authoritative store; client is pure cache — no local id generation (Plan 02-01)
+- _annotations_path() helper centralises safe_path call so all four CRUD route handlers get HTTP 400 traversal protection without repeating the call (Plan 02-01)
+- annotation_routes.router registered at line 33 in main.py — between series/project routers (lines 31-32) and app.mount calls (lines 41-42) (Plan 02-01)
 
 ### Pending Todos
 
@@ -106,6 +110,6 @@ Items acknowledged and carried forward:
 
 ## Session Continuity
 
-Last session: 2026-05-06T14:12:01.866Z
-Stopped at: context exhaustion at 75% (2026-05-06)
+Last session: 2026-05-06T15:38:07Z
+Stopped at: Phase 2 Plan 01 complete (2026-05-06)
 Resume file: None
