@@ -191,6 +191,16 @@ function _enterComparisonMode() {
         const { createOSDAnnotator } = window.AnnotoriousOSD;
         annoRight = createOSDAnnotator(viewerRight, { drawingEnabled: false, theme: "dark" });
         annoRight.setStyle(_annotoriousStyleFn);
+        // Wire click handler so right-pane shapes are clickable (CR-03)
+        annoRight.on("clickAnnotation", (annotatoriousAnnot) => {
+            const record = getAnnotationById(annotatoriousAnnot.id);
+            if (record) {
+                _setActivePaneSide("right");
+                updateFormContext(currentSeriesId, currentRightStateId);
+                highlightSidebarItem(annotatoriousAnnot.id);
+                openForm(record);
+            }
+        });
         if (currentRightStateId && currentSeriesId) {
             _refreshRightAnnotations(currentRightStateId);
         }
