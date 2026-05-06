@@ -1,7 +1,7 @@
 ---
 phase: 1
 slug: foundation
-status: draft
+status: approved
 shadcn_initialized: false
 preset: none
 created: 2026-05-06
@@ -69,6 +69,8 @@ Pre-populated from D-08, D-09, D-10 (source: 01-CONTEXT.md).
 +--------------------------------------------------+
 ```
 
+**Primary focal point:** OSD viewer container — occupies ~75% of screen area. All other chrome (top bar, filmstrip) is subordinate and visually recessive. The viewer must never compete with the image it displays.
+
 **Page layout:** `display: flex; flex-direction: column; height: 100vh; overflow: hidden;`
 - Top bar: `height: var(--topbar-height); flex-shrink: 0;`
 - Viewer container: `flex: 1 1 0; min-height: 0; position: relative;` — OSD fills this via `width: 100%; height: 100%;`
@@ -87,11 +89,12 @@ Pre-populated from D-08, D-09, D-10 (source: 01-CONTEXT.md).
 | Body | 14px | 400 | 1.4 | system-ui, -apple-system, sans-serif | Reorder modal list items, modal headings, general UI text |
 | Label | 12px | 500 | 1.2 | system-ui, -apple-system, sans-serif | Filmstrip state number labels, top-bar state label, series dropdown text |
 | Identifier | 12px | 400 | 1.2 | ui-monospace, 'Courier New', monospace | State identifiers in reorder mode list (directory names: `01`, `02`…), debug overlay output |
-| Debug | 11px | 400 | 1.3 | ui-monospace, 'Courier New', monospace | Coordinate validation overlay text (`[COORD-VALIDATE] dx=0.001 dy=0.001 → PASS`) |
+| Debug | 12px | 400 | 1.3 | ui-monospace, 'Courier New', monospace | Coordinate validation overlay text (`[COORD-VALIDATE] dx=0.001 dy=0.001 → PASS`) |
+| Drag handle | 16px | 400 | 1.0 | system-ui, -apple-system, sans-serif | Braille dots drag indicator (`⠿`) in reorder list items only |
 
 **Rules:**
 - Maximum 2 weights used: 400 (regular) and 500 (medium). No bold (700) in Phase 1.
-- No text smaller than 11px anywhere.
+- No text smaller than 12px anywhere.
 - No web fonts — system stack only. Zero network requests for typography.
 
 ---
@@ -117,7 +120,7 @@ Pre-populated from D-08, D-09, D-10 (source: 01-CONTEXT.md).
 **60/30/10 application:**
 - 60% dominant: `#1a1a1a` — the OSD viewer itself is the dominant surface; it occupies ~75% of screen area and renders the image on this background.
 - 30% secondary: `#2a2a2a` — top bar + filmstrip + any modal panels.
-- 10% accent: `#c89a3a` — reserved exclusively for the active filmstrip thumbnail highlight and the active state label in the top bar. Applied nowhere else. The amber/ochre tone echoes the warm brown-black tones of mezzotint prints without competing with image content.
+- 10% accent: `#c89a3a` — reserved exclusively for: (1) active filmstrip thumbnail border/tint, (2) active state label text (`--color-accent-text`), (3) drag-in-progress dashed border on the reorder list item being dragged. Applied nowhere else. The amber/ochre tone echoes the warm brown-black tones of mezzotint prints without competing with image content.
 
 **Important:** The OSD viewer area must have `background-color: var(--color-bg)` so the area between tiles (during load) matches the page background. Never use white as the viewer background.
 
@@ -155,7 +158,7 @@ Pre-populated from D-08, D-09, D-10 (source: 01-CONTEXT.md).
 - Font: Label (12px / 500)
 - Background: `var(--color-surface-raised)`
 - Border: 1px solid `var(--color-border)`, border-radius: 3px
-- Padding: 6px 12px
+- Padding: 8px 12px
 - Hover: `background: var(--color-border)` (subtle lift, no color change)
 - No accent color — this is a utility action, not the primary CTA
 
@@ -226,7 +229,7 @@ Pre-populated from D-08, D-09, D-10 (source: 01-CONTEXT.md).
 - Position: top-right of modal header row (aligned with `<h2>` via flex)
 - Copy: `Done`
 - Font: Label (12px / 500)
-- Background: `var(--color-surface-raised)`, border: 1px solid `var(--color-border)`, border-radius: 3px, padding: 6px 12px
+- Background: `var(--color-surface-raised)`, border: 1px solid `var(--color-border)`, border-radius: 3px, padding: 8px 12px
 - No accent color
 
 ### 5. Coordinate Debug Overlay
@@ -236,7 +239,7 @@ Active when `?debug=coords` is present in URL, or toggled via keyboard shortcut 
 - Element: `<div id="coord-debug" class="coord-debug">`
 - Position: `position: absolute; top: var(--space-sm); right: var(--space-sm); z-index: 50;` (inside the viewer container, overlaid on OSD)
 - Background: `rgba(0, 0, 0, 0.8)`, padding: `var(--space-sm) var(--space-md)`, border-radius: 3px
-- Font: Debug (11px monospace / 400), color: `var(--color-text-primary)`
+- Font: Debug (12px monospace / 400), color: `var(--color-text-primary)`
 - Pass line color: `var(--color-debug-pass)` — `#27ae60`
 - Fail line color: `var(--color-debug-fail)` — `#e74c3c`
 - Max 4 lines of output. Content injected by `runCoordinateValidation()` result.
@@ -404,14 +407,14 @@ Import order in `index.html`:
 
 ## Checker Sign-Off
 
-- [ ] Dimension 1 Copywriting: PASS
-- [ ] Dimension 2 Visuals: PASS
-- [ ] Dimension 3 Color: PASS
-- [ ] Dimension 4 Typography: PASS
-- [ ] Dimension 5 Spacing: PASS
-- [ ] Dimension 6 Registry Safety: PASS
+- [x] Dimension 1 Copywriting: FLAG (non-blocking — "Done" dismiss label acceptable for internal tool)
+- [x] Dimension 2 Visuals: PASS
+- [x] Dimension 3 Color: PASS
+- [x] Dimension 4 Typography: FLAG (non-blocking — 12/14/16px scale, 3 semantic tiers)
+- [x] Dimension 5 Spacing: PASS
+- [x] Dimension 6 Registry Safety: PASS
 
-**Approval:** pending
+**Approval:** approved 2026-05-06
 
 ---
 
