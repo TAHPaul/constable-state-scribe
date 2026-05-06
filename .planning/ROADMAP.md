@@ -57,17 +57,18 @@ Plans:
 **Note — future integration seam:** The architecture must expose a clean hook for image registration output (pixel-aligned state pairs). The applied mathematics department is developing a registration algorithm in parallel; when ready, it will integrate here (possibly as a developer tab) without requiring changes to the annotation or comparison layers. Do not build registration in any phase.
 
 ### Phase 2: Annotation and Comparison
-**Goal**: Researchers can annotate individual states with points and rectangles, manage annotations via a sidebar, undo mistakes, and compare any two states side-by-side with viewport sync and linked cross-state annotations
+**Goal**: Researchers can annotate individual states with rectangles, manage annotations via a sidebar, undo mistakes, and compare any two states side-by-side with viewport sync and linked cross-state annotations
 **Depends on**: Phase 1
 **Requirements**: ANNOT-01, ANNOT-02, ANNOT-04, ANNOT-05, ANNOT-06, ANNOT-07, ANNOT-08, ANNOT-09, ANNOT-10, LINK-01, LINK-02, COMP-01, COMP-02, COMP-03
+**Note**: ANNOT-01 (point) removed from toolbar per UAT — researcher confirmed confusing UX; point data model preserved for any existing records
 **Note**: ANNOT-03 (freehand) dropped — researcher confirmed not needed (D-01 in 02-CONTEXT.md)
 **Success Criteria** (what must be TRUE):
-  1. User can place a point or rectangular area annotation on the image; annotations persist across sessions as JSON files alongside the image pyramids
-  2. User can attach a text note and one or more change-type tags (predefined vocabulary + custom) to any annotation, and later edit or delete it
+  1. User can draw a rectangular area annotation on the image; annotations receive auto-numbers (A001, A002…) if no title given; annotations persist across sessions as JSON files alongside the image pyramids
+  2. User can attach a text note and one or more change-type tags (predefined vocabulary + custom) to any annotation, and later edit or delete it; deleting always targets the correct series regardless of series switch
   3. User can undo and redo annotation actions within a session (Cmd+Z / Cmd+Shift+Z), and annotations display with automatic created/modified timestamps
-  4. User can view all annotations for a state in a scrollable sidebar; clicking an annotation jumps the viewer to that annotation's location
-  5. User can open a side-by-side comparison view for any two states, pan/zoom in one panel and have it mirror instantly to the other, place a linked annotation that records the same image-space region on both states simultaneously, and place independent (single-state) annotations for marks that exist on only one state
-**Plans**: 6 plans
+  4. User can view all annotations for a state in a scrollable sidebar; clicking an annotation jumps the viewer to that annotation's location; linked annotations show the partner title and state name
+  5. User can open a side-by-side comparison view for any two states, pan/zoom smoothly in one panel and have it mirror to the other, place a linked annotation that records the same image-space region on both states simultaneously and syncs metadata changes; place independent (single-state) annotations for marks that exist on only one state
+**Plans**: 9 plans
 
 Plans:
 
@@ -86,6 +87,13 @@ Plans:
 
 **Wave 5** *(blocked on Wave 4 completion)*
 - [x] 02-PLAN-06.md — Linked annotations + pop-out sidebar (three-call linked pair creation, BroadcastChannel sync)
+
+**Wave 6** *(gap closure — blocked on Wave 5 completion; 07 and 09 can run in parallel)*
+- [ ] 02-07-PLAN.md — Gap closure: remove point tool, fix stale-series delete bug, confirm addAnnotoriousShape import
+- [ ] 02-09-PLAN.md — Gap closure: viewport sync rAF throttle (sync.js only — no shared files with 02-07)
+
+**Wave 7** *(gap closure — blocked on Wave 6 completion)*
+- [ ] 02-08-PLAN.md — Gap closure: auto-numbering, linked metadata sync, human-readable linked-to reference
 
 **Cross-cutting constraints:**
 - Coordinates MUST be stored in image pixel space — `viewerElementToImageCoordinates()` at capture, `imageToViewerElementCoordinates()` at display
@@ -110,5 +118,5 @@ Phases execute in numeric order: 1 → 2 → 3
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
 | 1. Foundation | 6/6 | Complete | 2026-05-06 |
-| 2. Annotation and Comparison | 6/6 | Complete | 2026-05-06 |
+| 2. Annotation and Comparison | 6/9 | Gap closure in progress | 2026-05-06 |
 | 3. Export | 0/TBD | Not started | - |
