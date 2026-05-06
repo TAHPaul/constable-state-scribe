@@ -10,27 +10,27 @@ See: .planning/PROJECT.md (updated 2026-05-05)
 ## Current Position
 
 Phase: 1 of 3 (Foundation)
-Plan: 3 of 5 in current phase
+Plan: 4 of 5 in current phase
 Status: Executing — Phase 1
-Last activity: 2026-05-06 — Plan 03 complete: OSD 6.0.2 vendored, 5 CSS files, HTML entry point, viewer module with coordinate validation
+Last activity: 2026-05-06 — Plan 04 complete: API client fetch wrappers, series browser dropdown, filmstrip with lazy thumbnails, main.js wired to live API
 
 Progress: [█████░░░░░] 20%
 
 ## Performance Metrics
 
 **Velocity:**
-- Total plans completed: 3
-- Average duration: ~7 min
-- Total execution time: ~23 min
+- Total plans completed: 4
+- Average duration: ~6 min
+- Total execution time: ~25 min
 
 **By Phase:**
 
 | Phase | Plans | Total | Avg/Plan |
 |-------|-------|-------|----------|
-| 01-foundation | 3 | ~23 min | ~7 min |
+| 01-foundation | 4 | ~25 min | ~6 min |
 
 **Recent Trend:**
-- Last 5 plans: 01-01 (10 min), 01-02 (10 min), 01-03 (3 min)
+- Last 5 plans: 01-01 (10 min), 01-02 (10 min), 01-03 (3 min), 01-04 (2 min)
 - Trend: Accelerating
 
 *Updated after each plan completion*
@@ -84,5 +84,5 @@ Items acknowledged and carried forward:
 ## Session Continuity
 
 Last session: 2026-05-06
-Stopped at: Completed Phase 1 Plan 03 — OSD viewer frontend (vendor, CSS, HTML, viewer module)
-Resume file: .planning/phases/01-foundation/01-PLAN-04.md
+Stopped at: Completed Phase 1 Plan 04 — API client, series browser, filmstrip, main.js dynamic loading
+Resume file: .planning/phases/01-foundation/01-PLAN-05.md
