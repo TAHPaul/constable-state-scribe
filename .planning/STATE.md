@@ -3,15 +3,15 @@ gsd_state_version: 1.0
 milestone: v1.0
 milestone_name: milestone
 status: executing
-stopped_at: Phase 2 Plan 04 complete (2026-05-06)
-last_updated: "2026-05-06T16:05:01Z"
-last_activity: 2026-05-06 -- Phase 02 Plan 04 executed; point tool canvas-click, undo/redo command stack, form.js undo callbacks
+stopped_at: Phase 2 Plan 05 complete (2026-05-06)
+last_updated: "2026-05-06T16:10:43Z"
+last_activity: 2026-05-06 -- Phase 02 Plan 05 executed; sync.js viewport sync flag-guard, comparison mode infrastructure in main.js
 progress:
   total_phases: 3
   completed_phases: 1
   total_plans: 12
-  completed_plans: 10
-  percent: 58
+  completed_plans: 11
+  percent: 63
 ---
 
 # Project State
@@ -26,31 +26,31 @@ See: .planning/PROJECT.md (updated 2026-05-05)
 ## Current Position
 
 Phase: Phase 2 executing
-Plan: 02-04 complete (4/6 Phase 2 plans executed)
-Status: Phase 2 Plan 04 complete — point tool, undo/redo command stack, form.js undo callbacks, sidebar jump-to wired
-Last activity: 2026-05-06 -- 02-04 executed (undo.js created; form.js and main.js extended with point tool, undo/redo keyboard handler, and undo-aware callbacks)
+Plan: 02-05 complete (5/6 Phase 2 plans executed)
+Status: Phase 2 Plan 05 complete — sync.js viewport sync flag-guard, comparison mode infrastructure, Ctrl+click filmstrip, active pane tracking
+Last activity: 2026-05-06 -- 02-05 executed (sync.js created; main.js extended with _enterComparisonMode, _exitComparisonMode, _setActivePaneSide, _updateStateLabel, _refreshRightAnnotations, Compare button toggle, Ctrl+click delegation)
 
-Progress: [██████░░░░] 58% (Phase 1 complete; Phase 2: 4/6 plans done)
+Progress: [███████░░░] 63% (Phase 1 complete; Phase 2: 5/6 plans done)
 
 ## Performance Metrics
 
 **Velocity:**
 
-- Total plans completed: 9
-- Average duration: ~5.7 min
-- Total execution time: ~51 min
+- Total plans completed: 11
+- Average duration: ~5.3 min
+- Total execution time: ~54 min
 
 **By Phase:**
 
 | Phase | Plans | Total | Avg/Plan |
 |-------|-------|-------|----------|
 | 01-foundation | 6 | ~41 min | ~6.8 min |
-| 02-annotation-comparison | 4 | ~28 min | ~7.0 min |
+| 02-annotation-comparison | 5 | ~31 min | ~6.2 min |
 
 **Recent Trend:**
 
-- Last 10 plans: 01-01 (10 min), 01-02 (10 min), 01-03 (3 min), 01-04 (2 min), 01-05 (8 min), 01-06 (8 min), 02-01 (2 min), 02-02 (15 min), 02-03 (4 min), 02-04 (7 min)
-- Trend: 02-04 moderate (7 min) — undo command stack well-specified; two targeted file modifications
+- Last 10 plans: 01-02 (10 min), 01-03 (3 min), 01-04 (2 min), 01-05 (8 min), 01-06 (8 min), 02-01 (2 min), 02-02 (15 min), 02-03 (4 min), 02-04 (7 min), 02-05 (3 min)
+- Trend: 02-05 fast (3 min) — well-specified sync pattern; filmstrip already had data-state-id; one new file + one extension
 
 *Updated after each plan completion*
 
@@ -95,6 +95,10 @@ Recent decisions affecting current work:
 - execute() is synchronous and does NOT call command.apply() — caller applies action before calling execute(); avoids double-application (Plan 02-04)
 - BreakLink.reverse() two-step: POST partner first (server assigns new UUID), then PUT surviving to update linked_annotation_id — order matters; prevents dangling reference (Plan 02-04)
 - undoClearStack() called at start of loadSeries() — series switch invalidates all prior undo history since annotation IDs no longer exist on server (Plan 02-04)
+- wireViewportSync uses try/finally on isSyncing to guarantee reset even if panTo/zoomTo throws — prevents permanent sync deadlock (Plan 02-05)
+- Right viewer Annotorious initialized via window.AnnotoriousOSD.createOSDAnnotator directly (not initOverlay) — preserves overlay.js left-viewer refs; T-02P5-02 mitigation (Plan 02-05)
+- Ctrl+click filmstrip uses capture-phase delegation (true) + stopPropagation — intercepts before filmstrip.js bubble-phase handler to prevent double state load (Plan 02-05)
+- filmstrip.js already had btn.dataset.stateId (data-state-id HTML attribute) from Phase 1 filmstrip implementation — no change needed in Plan 05 (Plan 02-05)
 
 ### Pending Todos
 
@@ -121,6 +125,6 @@ Items acknowledged and carried forward:
 
 ## Session Continuity
 
-Last session: 2026-05-06T16:05:01Z
-Stopped at: Phase 2 Plan 04 complete (2026-05-06)
+Last session: 2026-05-06T16:10:43Z
+Stopped at: Phase 2 Plan 05 complete (2026-05-06)
 Resume file: None
