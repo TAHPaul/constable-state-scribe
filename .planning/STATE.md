@@ -3,14 +3,14 @@ gsd_state_version: 1.0
 milestone: v1.0
 milestone_name: milestone
 status: executing
-stopped_at: context exhaustion at 76% (2026-05-06)
-last_updated: "2026-05-06T13:25:10.670Z"
-last_activity: 2026-05-06 -- Phase 01 planning complete
+stopped_at: Plan 06 complete (2026-05-06)
+last_updated: "2026-05-06T13:38:00.000Z"
+last_activity: 2026-05-06 -- Phase 01 Plan 06 complete (gap closure)
 progress:
   total_phases: 3
   completed_phases: 0
   total_plans: 0
-  completed_plans: 5
+  completed_plans: 6
   percent: 100
 ---
 
@@ -26,29 +26,29 @@ See: .planning/PROJECT.md (updated 2026-05-05)
 ## Current Position
 
 Phase: 1 of 3 (Foundation)
-Plan: 5 of 5 (all complete)
-Status: Ready to execute
-Last activity: 2026-05-06 -- Phase 01 planning complete
+Plan: 6 of 6 (all complete — includes gap closure plan 06)
+Status: Phase 1 complete; ready for Phase 2
+Last activity: 2026-05-06 -- Phase 01 Plan 06 complete (gap closure: UAT Test 5 + Test 6)
 
-Progress: [██████████] 100% (Phase 1 all plans complete; verification pending)
+Progress: [██████████] 100% (Phase 1 all plans executed; UAT gaps closed)
 
 ## Performance Metrics
 
 **Velocity:**
 
-- Total plans completed: 5
-- Average duration: ~6.6 min
-- Total execution time: ~33 min
+- Total plans completed: 6
+- Average duration: ~6.8 min
+- Total execution time: ~41 min
 
 **By Phase:**
 
 | Phase | Plans | Total | Avg/Plan |
 |-------|-------|-------|----------|
-| 01-foundation | 5 | ~33 min | ~6.6 min |
+| 01-foundation | 6 | ~41 min | ~6.8 min |
 
 **Recent Trend:**
 
-- Last 5 plans: 01-01 (10 min), 01-02 (10 min), 01-03 (3 min), 01-04 (2 min), 01-05 (8 min)
+- Last 6 plans: 01-01 (10 min), 01-02 (10 min), 01-03 (3 min), 01-04 (2 min), 01-05 (8 min), 01-06 (8 min)
 - Trend: Consistent
 
 *Updated after each plan completion*
@@ -77,6 +77,9 @@ Recent decisions affecting current work:
 - Debug overlay: ?debug=coords URL param and Ctrl+Shift+D keyboard shortcut; D-19 requirement implemented
 - Reorder modal: auto-save on drop (D-11) — silent, console.error only on failure; read-before-write via getProjectJson() to preserve all project.json fields
 - Escape handler: named function required for removeEventListener on modal close; anonymous arrow cannot be cleaned up
+- OSD named-function handler pattern for once-firing events: viewer.addHandler('open', function named() { viewer.removeHandler('open', named); ... }) — prevents accumulation on repeated state switches (Plan 06)
+- Viewport save guarded by getItemCount() > 0 to skip restore on first load and show fit-to-viewer normally (Plan 06)
+- onReorderSave callback optional (typeof check) — threads through openReorderModal → buildReorderList → drop handler for in-place filmstrip refresh (Plan 06)
 
 ### Pending Todos
 
@@ -103,6 +106,6 @@ Items acknowledged and carried forward:
 
 ## Session Continuity
 
-Last session: 2026-05-06T13:17:10.370Z
-Stopped at: context exhaustion at 76% (2026-05-06)
+Last session: 2026-05-06T13:38:00.000Z
+Stopped at: Plan 06 complete (2026-05-06)
 Resume file: None

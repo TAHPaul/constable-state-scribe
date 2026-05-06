@@ -26,9 +26,10 @@ Decimal phases appear between their surrounding integers in numeric order.
   1. User can load a real HIROX .dzi file over HTTP and pan/zoom smoothly at full tile resolution in the browser
   2. User can browse print series and their ordered state sequences via a series/state browser and open any state in the viewer
   3. User can see a filmstrip of state thumbnails for a series and use it for quick visual navigation
-  4. User can reorder unsequenced states within a series via drag-and-drop, and the new order persists
+  4. User can reorder unsequenced states within a series via drag-and-drop, and the new order persists and the filmstrip updates without page reload
   5. Image-space coordinate round-trip is verified — an annotation placed and redisplayed after a browser window resize appears at the same image location
-**Plans**: 5 plans
+  6. Switching states via the filmstrip retains the current zoom level and pan position; a reset button returns to fit-to-viewer
+**Plans**: 6 plans
 
 Plans:
 
@@ -44,6 +45,9 @@ Plans:
 
 **Wave 4** *(blocked on Wave 3 completion)*
 - [ ] 01-PLAN-05.md — Reorder mode modal (drag-and-drop state ordering, auto-save to project.json)
+
+**Wave 5** *(gap closure — blocked on Wave 4 completion)*
+- [x] 01-PLAN-06.md — Gap closure: filmstrip in-place refresh after reorder + viewport save/restore on state switch + reset button
 
 **Cross-cutting constraints:**
 - `get_settings().image_root` used in every server route — never hardcode IMAGE_ROOT
@@ -81,6 +85,6 @@ Phases execute in numeric order: 1 → 2 → 3
 
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
-| 1. Foundation | 0/5 | Not started | - |
+| 1. Foundation | 6/6 | Complete | 2026-05-06 |
 | 2. Annotation and Comparison | 0/TBD | Not started | - |
 | 3. Export | 0/TBD | Not started | - |
