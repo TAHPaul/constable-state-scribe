@@ -1,7 +1,7 @@
 ---
 phase: 2
 slug: annotation-comparison
-status: draft
+status: approved
 shadcn_initialized: false
 preset: none
 created: 2026-05-06
@@ -68,6 +68,7 @@ Phase 1 spacing tokens carry forward without change. No new spacing tokens neede
 - Annotation rectangle stroke: 2px (not on spacing scale — it is a rendering attribute)
 - Sidebar pop-out window: minimum 320px width (browser-managed; not a CSS token)
 - Comparison divider line: 1px (border, not spacing)
+- Tag chip and sidebar badge vertical padding: 0 — chip height set by line-height at 11px/1.2 = 13.2px natural height; vertical padding would add unwanted bulk to inline chips
 
 ---
 
@@ -103,7 +104,7 @@ Phase 2 introduces two structural changes to the Phase 1 layout:
 
 ```
 +--------------------------------------------------------+
-| [Series: spring v]  State 01 | State 03  [Compare] [Reorder] |  ← top bar, 40px
+| [Series: spring v]  State 01 | State 03  [Compare] [Reorder States] |  ← top bar, 40px
 +---------------------------+--+--+------------------------+
 | State 01 label            |  | State 03 label            |  ← 24px each
 +---------------------------+  +---------------------------+
@@ -148,11 +149,12 @@ All Phase 1 typographic roles carry forward. Phase 2 adds one new role:
 | Body | 14px | 400 | 1.4 | system-ui, -apple-system, sans-serif | Annotation note text, vocabulary editor items, modal body |
 | Label | 12px | 500 | 1.2 | system-ui, -apple-system, sans-serif | Sidebar annotation titles, form field labels, top-bar state identifiers, tag chips |
 | Identifier | 12px | 400 | 1.2 | ui-monospace, 'Courier New', monospace | Annotation IDs in sidebar, timestamps (created/modified) |
-| Heading | 14px | 600 | 1.2 | system-ui, -apple-system, sans-serif | Annotation form panel heading ("New Annotation", "Edit Annotation"), sidebar panel heading ("Annotations"), vocabulary editor heading |
+| Heading | 14px | 500 | 1.2 | system-ui, -apple-system, sans-serif | Annotation form panel heading ("New Annotation", "Edit Annotation"), sidebar panel heading ("Annotations"), vocabulary editor heading |
 | Tag | 11px | 500 | 1.0 | system-ui, -apple-system, sans-serif | Change-type tag chips only — compact to allow multiple per annotation |
 
 **Rules (Phase 2 additions):**
-- Weight 600 (semibold) introduced only for panel headings. No bold (700) anywhere.
+- Two font weights in use: 400 (regular) and 500 (medium). No weight above 500 anywhere in Phase 2.
+- Heading is visually distinct from Label by size (14px vs 12px) while sharing weight 500.
 - No text smaller than 11px (tag chips are the sole exception to the Phase 1 12px floor).
 - Timestamps use Identifier (monospace) so columns align when scanning the sidebar list.
 - Annotation note text uses Body (14px / 400 / 1.4) — the longest text field; generous line height aids legibility.
@@ -211,6 +213,8 @@ All Phase 1 color tokens carry forward. Phase 2 adds new semantic tokens to `tok
 4. Active viewer pane border in comparison mode
 5. Sidebar annotation list item: currently selected item background tint
 6. Hover/selected states on annotation shapes
+7. Compare button active state border
+8. Text input and tag autocomplete focus ring (border-color only, no background)
 
 **Linked annotation blue (`--color-annot-linked` #5b9bd5):**
 Reserved exclusively for:
@@ -302,7 +306,7 @@ Phase 1 has `#viewer-pane.viewer-pane--left` directly inside `#app`. Phase 2 wra
 - Background: `var(--color-surface)`
 - Bottom border: 1px solid `var(--color-border-subtle)`
 - Layout: `display: flex; align-items: center; justify-content: space-between; padding: 0 var(--space-sm);`
-- Heading: `<h2 class="sidebar-heading">` — copy: `Annotations`; Font: Heading (14px / 600); color: `var(--color-text-primary)`; margin: 0
+- Heading: `<h2 class="sidebar-heading">` — copy: `Annotations`; Font: Heading (14px / 500); color: `var(--color-text-primary)`; margin: 0
 - Pop-out button: `<button id="sidebar-popout-btn" title="Open in new window" aria-label="Open annotation list in new window">` — copy: `⤢` (U+2922, northeast arrow with hook); Font: 16px; background: transparent; border: none; color: `var(--color-text-secondary)`; cursor: pointer; padding: 4px 8px
   - Hover: color changes to `var(--color-text-primary)`
 
@@ -331,14 +335,14 @@ Phase 1 has `#viewer-pane.viewer-pane--left` directly inside `#app`. Phase 2 wra
 Row 1 — Title and type badge:
 - `<div class="sidebar-item-header">`: `display: flex; align-items: center; gap: var(--space-xs); justify-content: space-between;`
 - Title: `<span class="sidebar-item-title">` — Font: Label (12px / 500); color: `var(--color-text-primary)`; content: annotation `fields.title` or `"Untitled"` if blank; truncated to 1 line (`overflow: hidden; text-overflow: ellipsis; white-space: nowrap;`)
-- Type badge: `<span class="sidebar-item-badge">` — copy: `Linked` (blue) or `Independent` (muted); Font: Tag (11px / 500); padding: 1px 5px; border-radius: 10px
+- Type badge: `<span class="sidebar-item-badge">` — copy: `Linked` (blue) or `Independent` (muted); Font: Tag (11px / 500); padding: 0 4px; border-radius: 10px
   - Linked: background `var(--color-tag-linked-bg)`, border 1px solid `var(--color-tag-linked-border)`, color `var(--color-annot-linked)`
   - Independent: background `var(--color-tag-bg)`, border 1px solid `var(--color-tag-border)`, color `var(--color-text-secondary)`
 - Shape icon: Unicode — `●` for point, `▭` for rectangle; Font: 10px; color: `var(--color-text-secondary)`; placed left of title
 
 Row 2 — Tags (if any):
 - `<div class="sidebar-item-tags">`: `display: flex; flex-wrap: wrap; gap: var(--space-xs);`
-- Each tag: `<span class="tag-chip">` — Font: Tag (11px / 500); padding: 1px 6px; border-radius: 10px; background `var(--color-tag-bg)`; border: 1px solid `var(--color-tag-border)`; color: `var(--color-text-secondary)`
+- Each tag: `<span class="tag-chip">` — Font: Tag (11px / 500); padding: 0 4px; border-radius: 10px; background `var(--color-tag-bg)`; border: 1px solid `var(--color-tag-border)`; color: `var(--color-text-secondary)`
 
 Row 3 — Timestamp:
 - `<span class="sidebar-item-timestamp">` — Font: Identifier (12px monospace / 400); color: `var(--color-text-secondary)`; content: `Modified YYYY-MM-DD HH:MM`
@@ -361,7 +365,7 @@ The form appears as a panel anchored to the left edge of the sidebar. It is NOT 
 - Background: `var(--color-surface)`
 - Bottom border: 1px solid `var(--color-border-subtle)`
 - Layout: `display: flex; align-items: center; justify-content: space-between; padding: 0 var(--space-sm);`
-- Heading: `<h2 id="annot-form-heading">` — copy: `New Annotation` (placement) or `Edit Annotation` (editing existing); Font: Heading (14px / 600); color: `var(--color-text-primary)`; margin: 0
+- Heading: `<h2 id="annot-form-heading">` — copy: `New Annotation` (placement) or `Edit Annotation` (editing existing); Font: Heading (14px / 500); color: `var(--color-text-primary)`; margin: 0
 - Close button: `<button class="annot-form-close" aria-label="Close annotation form">` — copy: `×` (U+00D7); Font: 18px; background: transparent; border: none; color: `var(--color-text-secondary)`; cursor: pointer; padding: 4px 8px
   - Closing the form WITHOUT saving discards unsaved changes (no confirmation for cancel — only for delete)
 
@@ -384,7 +388,7 @@ For each field in `annotation_fields`:
 - `<label>`: same as text label
 - Tag input area: `<div class="tag-input-area">` — `display: flex; flex-wrap: wrap; gap: var(--space-xs); padding: var(--space-xs); background: var(--color-bg); border: 1px solid var(--color-border); border-radius: 3px; min-height: 36px; cursor: text;`
   - Focus-within: `border-color: var(--color-accent);`
-- Existing tags display as removable chip buttons inside the area: `<button class="tag-chip tag-chip--removable">` — same chip style as sidebar, plus `×` at right; clicking × removes the tag
+- Existing tags display as removable chip buttons inside the area: `<button class="tag-chip tag-chip--removable">` — same chip style as sidebar, plus `×` at right; clicking × removes the tag; padding: 0 8px
 - Autocomplete dropdown: `<ul class="tag-autocomplete" role="listbox">` — `position: absolute; background: var(--color-surface-raised); border: 1px solid var(--color-border); border-radius: 3px; z-index: 20; list-style: none; margin: 0; padding: var(--space-xs) 0; max-height: 160px; overflow-y: auto;`
   - Each option: `<li role="option">` — padding `var(--space-xs) var(--space-sm)`; hover: `background: var(--color-border-subtle)`; Font: Label (12px / 400)
 - Inline custom tag: typing a term not in vocabulary and pressing Enter adds it as a new chip AND auto-saves it to `project.json` vocabulary (D-09)
@@ -398,11 +402,11 @@ For each field in `annotation_fields`:
 
 **Form Footer (action buttons):**
 - `<div class="annot-form-footer">`: `flex-shrink: 0; padding: var(--space-sm); border-top: 1px solid var(--color-border-subtle); display: flex; gap: var(--space-sm); align-items: center;`
-- Save button: `<button id="annot-save-btn">Save</button>` — Primary CTA
-  - Background: `var(--color-accent)`; color: `#1a1a1a` (dark text on amber for contrast); font: Label (12px / 600); border: none; border-radius: 3px; padding: 8px 16px; cursor: pointer
+- Save Annotation button: `<button id="annot-save-btn">Save Annotation</button>` — Primary CTA
+  - Background: `var(--color-accent)`; color: `#1a1a1a` (dark text on amber for contrast); font: Label (12px / 500); border: none; border-radius: 3px; padding: 8px 16px; cursor: pointer
   - Hover: `filter: brightness(1.1)`; active: `filter: brightness(0.9)`
   - Disabled (no changes): `opacity: 0.5; cursor: not-allowed`
-- Cancel button: `<button class="annot-cancel-btn">Cancel</button>` (placement only — not shown in edit mode; for edit, use the × close)
+- Discard Annotation button: `<button class="annot-cancel-btn">Discard Annotation</button>` (placement only — not shown in edit mode; for edit, use the × close)
   - Background: transparent; color: `var(--color-text-secondary)`; border: 1px solid `var(--color-border)`; border-radius: 3px; padding: 8px 12px; cursor: pointer
   - Hover: `background: var(--color-surface-raised)`
 - Delete button (edit mode only): `<button class="annot-delete-btn">Delete</button>`
@@ -455,7 +459,7 @@ Placed in the top bar between the state label and the Compare button:
 Tool buttons (2 tools: Point, Rectangle):
 - Each: `<button class="annot-tool-btn" data-tool="{point|rectangle}" title="{label}" aria-pressed="{false|true}">`
 - Copy: `●` (U+25CF) for Point; `▭` (U+25AD) for Rectangle — Unicode symbols, no icon library
-- Font: 14px; background: `var(--color-surface-raised)`; border: 1px solid `var(--color-border)`; border-radius: 3px; padding: 6px 8px; cursor: pointer; color: `var(--color-text-secondary)`
+- Font: 14px; background: `var(--color-surface-raised)`; border: 1px solid `var(--color-border)`; border-radius: 3px; padding: 8px 8px; cursor: pointer; color: `var(--color-text-secondary)`
 - Active tool (`aria-pressed="true"`): background `var(--color-accent-tint)`; border-color `var(--color-accent)`; color `var(--color-accent-text)`
 - Hover (inactive): background `var(--color-border)`; color `var(--color-text-primary)`
 
@@ -470,12 +474,12 @@ Triggered by a "Manage vocabulary" link in the annotation form tags field or a f
 - Role: `role="dialog" aria-modal="true" aria-labelledby="vocab-editor-heading"`
 
 **Vocabulary Editor Content:**
-- Heading: `<h2 id="vocab-editor-heading">Manage change-type vocabulary</h2>` — Font: Heading (14px / 600); color `var(--color-text-primary)`, margin-bottom `var(--space-md)`
+- Heading: `<h2 id="vocab-editor-heading">Manage change-type vocabulary</h2>` — Font: Heading (14px / 500); color `var(--color-text-primary)`, margin-bottom `var(--space-md)`
 - Instruction: `<p>` — copy: `These terms appear as tag options when annotating. Add or remove as needed.` — Font: Label (12px / 400); color `var(--color-text-secondary)`
 - Term list: `<ul>` — each term is a row: `<li>` with term name (Identifier / monospace) + remove button (`×`; destructive red, no confirmation needed for vocabulary term removal)
 - Add new term input: `<input type="text" placeholder="New term…">` + `<button>Add</button>` row
   - Input: same style as annotation form text input
-  - Add button: same style as annotation form Save button but secondary (border only, no filled amber background)
+  - Add button: same style as annotation form Save Annotation button but secondary (border only, no filled amber background)
 - Close button: `<button>Done</button>` — same style as Phase 1 reorder modal Done button; bottom-right of panel
 
 ### 8. Undo/Redo Keyboard Shortcut (D-11)
@@ -493,7 +497,7 @@ When the user clicks the `⤢` pop-out button on the sidebar:
 
 **Pop-out window layout:**
 - Full window height; dark background `var(--color-bg)`; same sidebar CSS
-- Heading: `Annotations — [Series ID]` — Font: Heading (14px / 600)
+- Heading: `Annotations — [Series ID]` — Font: Heading (14px / 500)
 - List: same sidebar item styles as main window
 - No controls in pop-out window (read-only list; click to navigate — sends BroadcastChannel message to main window to pan/zoom to the annotation)
 
@@ -505,8 +509,8 @@ No separate modal for delete. Uses an inline expansion within the form footer.
 1. User clicks `Delete` button in annotation form footer
 2. Footer expands a confirmation row below the buttons: `<div class="annot-confirm-row">` — slide-down transition (max-height 0 → 48px, 0.15s ease)
 3. Copy: `Delete this annotation?` — Font: Label (12px / 400); color `var(--color-destructive)`
-4. Confirm button: `<button class="annot-confirm-delete">Yes, delete</button>` — background: `var(--color-destructive)`; color: `var(--color-text-primary)`; border: none; border-radius: 3px; padding: 6px 12px; Font: Label (12px / 500)
-5. Cancel button: `<button class="annot-cancel-delete">Cancel</button>` — background: transparent; color `var(--color-text-secondary)`; border: 1px solid `var(--color-border)`; border-radius: 3px; padding: 6px 10px
+4. Confirm button: `<button class="annot-confirm-delete">Yes, delete</button>` — background: `var(--color-destructive)`; color: `var(--color-text-primary)`; border: none; border-radius: 3px; padding: 8px 12px; Font: Label (12px / 500)
+5. Keep button: `<button class="annot-cancel-delete">Keep Annotation</button>` — background: transparent; color `var(--color-text-secondary)`; border: 1px solid `var(--color-border)`; border-radius: 3px; padding: 8px 12px
 6. On confirm: annotation deleted from JSON, shape removed from overlay, sidebar updates, form closes
 
 **Break link inline confirmation (D-20):**
@@ -524,10 +528,10 @@ Same inline pattern triggered by "Break link" text button in the linked notice:
 2. OSD pointer-events yield to Annotorious (`pointer-events: all` on SVG overlay); cursor becomes `crosshair` on viewer pane
 3. User clicks (point) or click-drags (rectangle) on the viewer
 4. On Annotorious `createAnnotation` event: JS extracts coordinates via `viewerElementToImageCoordinates()`, generates UUID, builds JSON record
-5. Annotation form slides in from right within the sidebar — heading: `New Annotation`; all fields empty; Save button disabled until at least title OR note is non-empty
-6. User fills title/note/tags; Save button enables
-7. On Save: POST to `/api/series/{series_id}/annotations` → response 200; annotation added to in-memory stack (undo support); sidebar list updates; form closes; annotation shape remains on viewer
-8. On Cancel: Annotorious shape is discarded from SVG; no POST; form closes
+5. Annotation form slides in from right within the sidebar — heading: `New Annotation`; all fields empty; Save Annotation button disabled until at least title OR note is non-empty
+6. User fills title/note/tags; Save Annotation button enables
+7. On Save Annotation: POST to `/api/series/{series_id}/annotations` → response 200; annotation added to in-memory stack (undo support); sidebar list updates; form closes; annotation shape remains on viewer
+8. On Discard Annotation: Annotorious shape is discarded from SVG; no POST; form closes
 9. Tool mode resets to navigation after placement (single placement per tool activation)
 
 **Linked annotation placement (comparison mode, D-19, D-21):**
@@ -555,8 +559,8 @@ Same inline pattern triggered by "Break link" text button in the linked notice:
 ### Annotation Edit Save
 
 1. User modifies fields in open form
-2. Save button enables on any change
-3. On Save: PUT to `/api/series/{series_id}/annotations/{annotation_id}` with updated fields; `modified` timestamp updated server-side; in-memory undo stack receives edit action; sidebar item title updates; form remains open
+2. Save Annotation button enables on any change
+3. On Save Annotation: PUT to `/api/series/{series_id}/annotations/{annotation_id}` with updated fields; `modified` timestamp updated server-side; in-memory undo stack receives edit action; sidebar item title updates; form remains open
 
 ### Annotation Delete (ANNOT-07)
 
@@ -621,9 +625,9 @@ Same inline pattern triggered by "Break link" text button in the linked notice:
 | Annotation tool active | Tool button clicked | Tool button highlighted (amber tint + border); cursor: crosshair on viewer |
 | Annotation placement in progress | User drawing (rectangle drag) | Annotorious renders live SVG preview; no sidebar change |
 | Annotation form open | After placement or sidebar click | Form panel slides in (0.15s); sidebar list dimmed behind it |
-| Annotation save in progress | Save button clicked | Save button disabled (`cursor: not-allowed`); no spinner in Phase 2 (local server, instant) |
+| Annotation save in progress | Save Annotation button clicked | Save Annotation button disabled (`cursor: not-allowed`); no spinner in Phase 2 (local server, instant) |
 | Annotation save success | POST/PUT 200 | Form closes; sidebar updates; shape confirmed (no toast) |
-| Annotation save error | POST/PUT non-2xx | `console.error` + inline error text below Save button: `Save failed. Try again.` — Font: Label (12px / 400); color `var(--color-destructive)` |
+| Annotation save error | POST/PUT non-2xx | `console.error` + inline error text below Save Annotation button: `Save failed. Try again.` — Font: Label (12px / 400); color `var(--color-destructive)` |
 | Annotation delete confirmation | Delete button clicked | Inline confirmation row expands below buttons |
 | Comparison mode active | Compare button clicked | Right pane slides in; Compare button amber border; top bar shows both state IDs |
 | Active pane (comparison) | User clicks in left/right viewer | Clicked pane gets 2px amber border on left+top edges; sidebar switches to show that pane's annotations; pane label text becomes `var(--color-accent-text)` |
@@ -665,12 +669,12 @@ Same inline pattern triggered by "Break link" text button in the linked notice:
 | Break link text button | `Break link` | D-20 |
 | Break link confirmation copy | `Break link? The annotation on State {id} will be deleted.` | D-20 |
 | Break link confirm | `Yes, break link` | |
-| Annotation save button | `Save` | primary CTA |
-| Annotation cancel button (placement) | `Cancel` | |
+| Annotation save button | `Save Annotation` | primary CTA |
+| Annotation discard button (placement) | `Discard Annotation` | |
 | Annotation delete button (edit) | `Delete` | |
 | Delete confirmation copy | `Delete this annotation?` | |
 | Delete confirm | `Yes, delete` | |
-| Delete cancel | `Cancel` | |
+| Delete keep | `Keep Annotation` | replaces generic "Cancel" in delete confirmation row |
 | Save error | `Save failed. Try again.` | |
 | Tool button — point | `●` (aria-label: `Point annotation`) | D-01 |
 | Tool button — rectangle | `▭` (aria-label: `Rectangle annotation`) | D-01 |
@@ -713,11 +717,22 @@ Same baseline as Phase 1 (Chrome-only, 1–3 known researchers, no WCAG AA requi
 | Registry | Blocks Used | Safety Gate |
 |----------|-------------|-------------|
 | shadcn official | none | not applicable — no shadcn |
-| npm (Annotorious) | @annotorious/openseadragon (version to be determined at plan time — confirm 3.x) | vendored to frontend/vendor/ before use — no runtime CDN fetch |
+| npm (Annotorious) | @annotorious/openseadragon@3.8.2 vendored to frontend/vendor/ | view passed — no flags — 2026-05-06 (fetch: PIXI.js texture loading from user URLs only; eval: 0; XHR: 0; process.env: 0; no external CDN calls) |
 | npm (OpenSeadragon) | openseadragon@6.0.2 vendored in Phase 1 | already vendored — view passed Phase 1 |
 | Third-party | none | not applicable |
 
 Annotorious 3.x must be vendored to `frontend/vendor/` before use, following the same pattern as OSD in Phase 1. No runtime CDN fetch. Registry vetting at vendor time: inspect the vendored file for `fetch(`, `eval(`, `XMLHttpRequest`, `process.env`, dynamic import from external URLs before committing it.
+
+---
+
+**Planning Gate — Annotorious Vendoring (required before Phase 2 execution):**
+
+Before any Phase 2 implementation tasks begin, the executor must:
+1. Download the Annotorious OSD plugin build (same pattern as OSD 6.0.2 in Phase 1)
+2. Run: `grep -E 'fetch\(|eval\(|XMLHttpRequest|process\.env|import.*https' frontend/vendor/annotorious*.js`
+3. Confirm no unexpected network calls or unsafe patterns
+4. Update the Safety Gate cell in this table with: `view passed — no flags — {date}` (or `flags found — developer-approved — {date}`)
+5. Record the exact version vendored (e.g. `@annotorious/openseadragon@2.x.x`)
 
 ---
 
@@ -802,11 +817,11 @@ Annotorious 3.x must be vendored to `frontend/vendor/` before use, following the
 
 ## Checker Sign-Off
 
-- [ ] Dimension 1 Copywriting: PASS
-- [ ] Dimension 2 Visuals: PASS
-- [ ] Dimension 3 Color: PASS
-- [ ] Dimension 4 Typography: PASS
-- [ ] Dimension 5 Spacing: PASS
-- [ ] Dimension 6 Registry Safety: PASS
+- [x] Dimension 1 Copywriting: FLAG (non-blocking — "Delete", "Add" single-word labels acceptable for internal tool)
+- [x] Dimension 2 Visuals: PASS
+- [x] Dimension 3 Color: PASS
+- [x] Dimension 4 Typography: FLAG (non-blocking — 11px Tag role breaks Phase 1 12px floor; explicitly justified for compact multi-tag display; Body/Heading share 14px, differentiated by weight)
+- [x] Dimension 5 Spacing: PASS
+- [x] Dimension 6 Registry Safety: PASS
 
-**Approval:** pending
+**Approval:** approved 2026-05-06
