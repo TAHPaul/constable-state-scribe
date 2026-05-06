@@ -282,6 +282,18 @@ async function _handleSave() {
             removeAnnotoriousShape(saved.id);  // remove stale shape before re-adding (Annotorious rejects duplicate IDs)
             addAnnotoriousShape(saved);
             if (_onSave) _onSave(saved, previousRecord);  // second arg = previousRecord for EditAnnotation undo
+            // Linked metadata sync: if this annotation is part of a linked pair,
+            // propagate the same fields to the partner annotation (UAT gap).
+            // Partner's coords, state_id, type, series_id, linked_annotation_id are preserved.
+            if (saved.linked_annotation_id) {
+                const partner = getAnnotationById(saved.linked_annotation_id);
+                if (partner) {
+                    const partnerUpdated = { ...partner, fields };
+                    putAnnotation(partner.series_id, partner.id, partnerUpdated)
+                        .then(updatedPartner => updateAnnotation(updatedPartner))
+                        .catch(err => console.error("[form] linked sync failed:", err));
+                }
+            }
             closeForm();
         } else {
             // Placement mode — POST
@@ -339,8 +351,12 @@ function _renderLinkedNotice(record) {
 
     const notice = document.createElement("div");
     notice.className = "annot-form-linked-notice";
+    const partner = getAnnotationById(record.linked_annotation_id);
+    const partnerLabel = partner
+        ? `${_escapeHtml(partner.fields?.title || partner.id)} (${_escapeHtml(partner.state_id)})`
+        : _escapeHtml(record.linked_annotation_id);
     notice.innerHTML = `
-        <span class="annot-form-linked-text">Linked to ${_escapeHtml(record.linked_annotation_id)}</span>
+        <span class="annot-form-linked-text">Linked to: ${partnerLabel}</span>
         <button class="annot-form-break-link">Break link</button>
     `;
     notice.querySelector(".annot-form-break-link").addEventListener("click", () => {

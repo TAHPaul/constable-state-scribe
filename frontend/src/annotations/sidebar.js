@@ -1,6 +1,8 @@
 // frontend/src/annotations/sidebar.js
 // Renders the annotation list in #sidebar. Handles sidebar click → openForm.
 
+import { getAnnotationById } from "./store.js";
+
 export function renderSidebarList(stateAnnotations, { onItemClick } = {}) {
     const listEl = document.querySelector(".sidebar-list");
     const countEl = document.querySelector(".sidebar-count");
@@ -32,6 +34,15 @@ export function renderSidebarList(stateAnnotations, { onItemClick } = {}) {
             ? `Modified ${record.modified.slice(0, 16).replace("T", " ")}`
             : "";
 
+        const linkedRef = isLinked && record.linked_annotation_id
+            ? (() => {
+                const partner = getAnnotationById(record.linked_annotation_id);
+                if (!partner) return "";
+                const partnerTitle = partner.fields?.title || partner.id;
+                return `<span class="sidebar-item-linked-ref">Linked to: ${_escapeHtml(partnerTitle)} (${_escapeHtml(partner.state_id)})</span>`;
+            })()
+            : "";
+
         li.innerHTML = `
             <div class="sidebar-item-header">
                 <span class="sidebar-item-shape" aria-hidden="true">${shapeSymbol}</span>
@@ -39,6 +50,7 @@ export function renderSidebarList(stateAnnotations, { onItemClick } = {}) {
                 <span class="sidebar-item-badge ${badgeClass}">${badgeText}</span>
             </div>
             ${tags.length > 0 ? `<div class="sidebar-item-tags">${tags.map(t => `<span class="tag-chip">${_escapeHtml(t)}</span>`).join("")}</div>` : ""}
+            ${linkedRef}
             ${modified ? `<span class="sidebar-item-timestamp">${modified}</span>` : ""}
         `;
 
