@@ -337,6 +337,11 @@ async function _createLinkedAnnotationPair(coords, type) {
 
     // Refresh sidebar to show the new pair in the left pane list
     _refreshAnnotations(currentLeftStateId);
+
+    // Also refresh right annotations so the right sidebar shows the new entry (WR-04)
+    if (isComparisonMode && currentRightStateId) {
+        await _refreshRightAnnotations(currentRightStateId);
+    }
 }
 
 function _initSidebarPopout() {
