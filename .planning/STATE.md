@@ -2,14 +2,14 @@
 gsd_state_version: 1.0
 milestone: v1.0
 milestone_name: milestone
-status: executing
-stopped_at: Phase 2 Plan 06 complete (2026-05-06)
-last_updated: "2026-05-06T16:25:00Z"
-last_activity: 2026-05-06 -- Phase 02 Plan 06 executed; linked annotation placement (three API calls), pop-out BroadcastChannel sync, rectangle/point comparison-mode branching in main.js
+status: ready_to_execute
+stopped_at: Phase 2 gap closure planned (2026-05-06) — 3 plans ready
+last_updated: "2026-05-06T20:00:00Z"
+last_activity: 2026-05-06 -- Phase 02 gap closure planned (Plans 07-09); addresses UAT issues: point tool removal, delete series-id bug, linked annotation import fix, auto-numbering, linked metadata sync, linked-to display, viewport sync performance
 progress:
   total_phases: 3
   completed_phases: 1
-  total_plans: 12
+  total_plans: 15
   completed_plans: 12
   percent: 75
 ---
@@ -21,16 +21,16 @@ progress:
 See: .planning/PROJECT.md (updated 2026-05-05)
 
 **Core value:** Researchers can annotate differences between states at full HIROX resolution and export a permanent, software-independent record of their findings — without any tool handling the image scale.
-**Current focus:** Phase 2 — Annotation and Comparison (executing)
+**Current focus:** Phase 2 — Annotation and Comparison (gap closure — ready to execute)
 
 ## Current Position
 
-Phase: Phase 2 complete
-Plan: 02-06 complete (6/6 Phase 2 plans executed)
-Status: Phase 2 complete — LINK-01 delivered; all annotation, comparison, and linked placement features done
-Last activity: 2026-05-06 -- 02-06 executed (main.js extended with _createLinkedAnnotationPair, _broadcastAnnotations, rectangle/point tool comparison-mode branching, _broadcastChannel init)
+Phase: Phase 2 gap closure
+Plan: 02-07, 02-08, 02-09 ready (gap closure plans, not yet executed)
+Status: Gap closure planned — 3 plans addressing UAT issues; Wave 6 (Plans 07+09 parallel) → Wave 7 (Plan 08)
+Last activity: 2026-05-06 -- Gap closure plans created for Phase 2; UAT issues identified and planned
 
-Progress: [████████░░] 75% (Phase 1 complete; Phase 2: 6/6 plans done; Phase 3: 0 started)
+Progress: [████████░░] 75% (Phase 1 complete; Phase 2: 6/6 original plans done + 3 gap closure plans ready; Phase 3: 0 started)
 
 ## Performance Metrics
 
