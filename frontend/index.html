@@ -11,9 +11,17 @@
   <link rel="stylesheet" href="/src/styles/filmstrip.css">
   <link rel="stylesheet" href="/src/styles/reorder.css">
   <link rel="stylesheet" href="/src/styles/debug.css">
+  <link rel="stylesheet" href="/src/styles/annotation.css">
+  <link rel="stylesheet" href="/src/styles/sidebar.css">
+  <link rel="stylesheet" href="/src/styles/comparison.css">
+  <!-- Annotorious CSS (sets default shape styles; overridden by setStyle JS) -->
+  <link rel="stylesheet" href="/vendor/annotorious-openseadragon.css">
 
   <!-- OSD must be a classic script (sets window.OpenSeadragon global) BEFORE main.js runs -->
   <script src="/vendor/openseadragon.min.js"></script>
+  <!-- Annotorious OSD plugin: sets window.AnnotoriousOSD global (UMD bundle) -->
+  <!-- Must be a classic script AFTER openseadragon.min.js, BEFORE main.js module -->
+  <script src="/vendor/annotorious-openseadragon.js"></script>
 </head>
 <body>
   <div id="app">
@@ -23,14 +31,56 @@
         <option value="">Loading…</option>
       </select>
       <span id="state-label">State: —</span>
+      <!-- Annotation tools toolbar — activated by overlay.js -->
+      <div class="annot-tools" role="toolbar" aria-label="Annotation tools">
+        <button class="annot-tool-btn" data-tool="point" title="Point annotation" aria-label="Point annotation" aria-pressed="false">&#x25CF;</button>
+        <button class="annot-tool-btn" data-tool="rectangle" title="Rectangle annotation" aria-label="Rectangle annotation" aria-pressed="false">&#x25AD;</button>
+      </div>
+      <!-- Compare button — toggles comparison mode; wired by main.js -->
+      <button id="compare-btn" aria-pressed="false">Compare</button>
       <button id="reorder-btn">Reorder States</button>
     </header>
 
-    <!-- viewer-pane--left class is required by D-10: Phase 2 adds viewer-pane--right alongside this -->
-    <div id="viewer-pane" class="viewer-pane viewer-pane--left">
-      <button id="reset-btn" title="Reset zoom and position" aria-label="Reset viewer to fit-to-page" style="position:absolute;top:8px;right:8px;z-index:10;padding:4px 10px;background:rgba(30,30,30,0.85);color:#e8e0d0;border:1px solid #555;border-radius:3px;cursor:pointer;font-size:0.75rem;">&#x2302; Reset</button>
-      <div id="osd-viewer"></div>
-      <!-- Coordinate debug overlay: rendered here by single.js, shown via ?debug=coords or Ctrl+Shift+D -->
+    <!-- viewer-area: flex row containing the split viewer area + sidebar (Phase 2 layout) -->
+    <div id="viewer-area">
+      <div id="viewer-split">
+        <div id="viewer-pane" class="viewer-pane viewer-pane--left">
+          <div class="viewer-pane-label" aria-label="Left viewer">State —</div>
+          <button id="reset-btn" title="Reset zoom and position" aria-label="Reset viewer to fit-to-page" style="position:absolute;top:32px;right:8px;z-index:10;padding:4px 10px;background:rgba(30,30,30,0.85);color:#e8e0d0;border:1px solid #555;border-radius:3px;cursor:pointer;font-size:0.75rem;">&#x2302; Reset</button>
+          <div id="osd-viewer"></div>
+          <!-- Coordinate debug overlay: rendered here by single.js -->
+        </div>
+        <!-- Comparison mode inserts: <div class="viewer-divider"></div> and <div id="viewer-pane-right" ...> -->
+      </div>
+      <!-- Always-visible annotation sidebar (D-16) -->
+      <aside id="sidebar" aria-label="Annotations">
+        <div class="sidebar-header">
+          <h2 class="sidebar-heading">Annotations</h2>
+          <button id="sidebar-popout-btn" title="Open in new window" aria-label="Open annotation list in new window">&#x2922;</button>
+        </div>
+        <p class="sidebar-count">No annotations yet.</p>
+        <ul class="sidebar-list" role="list" aria-label="Annotation list"></ul>
+        <!-- Annotation form panel: slides in over the sidebar list when open -->
+        <div id="annotation-form" class="annotation-form" role="dialog" aria-labelledby="annot-form-heading" aria-modal="false" style="display:none;">
+          <div class="annot-form-header">
+            <h2 id="annot-form-heading" class="annot-form-heading">New Annotation</h2>
+            <button class="annot-form-close" aria-label="Close annotation form">&#xD7;</button>
+          </div>
+          <div class="annot-form-body">
+            <!-- Fields rendered dynamically by form.js from project.json annotation_fields -->
+          </div>
+          <div class="annot-form-footer">
+            <button id="annot-save-btn" disabled>Save Annotation</button>
+            <button class="annot-cancel-btn">Discard Annotation</button>
+            <button class="annot-delete-btn" style="display:none; margin-left:auto;">Delete</button>
+            <div class="annot-confirm-row" aria-live="polite" style="display:none;">
+              <span class="annot-confirm-text">Delete this annotation?</span>
+              <button class="annot-confirm-delete">Yes, delete</button>
+              <button class="annot-cancel-delete">Keep Annotation</button>
+            </div>
+          </div>
+        </div>
+      </aside>
     </div>
 
     <nav id="filmstrip" aria-label="State sequence">
