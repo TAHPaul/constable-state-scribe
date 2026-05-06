@@ -10,27 +10,27 @@ See: .planning/PROJECT.md (updated 2026-05-05)
 ## Current Position
 
 Phase: 1 of 3 (Foundation)
-Plan: 0 of 5 in current phase
-Status: Ready to execute
-Last activity: 2026-05-06 — Phase 1 planned; 5 plans in 4 waves created and verified
+Plan: 1 of 5 in current phase
+Status: Executing — Phase 1
+Last activity: 2026-05-06 — Plan 01 complete: FastAPI server bootstrap (config, lifespan, StaticFiles mounts)
 
-Progress: [░░░░░░░░░░] 0%
+Progress: [██░░░░░░░░] 7%
 
 ## Performance Metrics
 
 **Velocity:**
-- Total plans completed: 0
-- Average duration: —
-- Total execution time: —
+- Total plans completed: 1
+- Average duration: ~10 min
+- Total execution time: ~10 min
 
 **By Phase:**
 
 | Phase | Plans | Total | Avg/Plan |
 |-------|-------|-------|----------|
-| - | - | - | - |
+| 01-foundation | 1 | ~10 min | ~10 min |
 
 **Recent Trend:**
-- Last 5 plans: —
+- Last 5 plans: 01-01 (10 min)
 - Trend: —
 
 *Updated after each plan completion*
@@ -47,6 +47,9 @@ Recent decisions affecting current work:
 - Coordinates: Image pixel space at capture time; reproject to screen at display time (must be validated in Phase 1 before any annotation work)
 - JSON persistence: One annotations.json per series directory; atomic writes via os.replace() from first write
 - Registration seam: Image registration integration (applied mathematics department, parallel project) must not be built in any phase; architecture must leave a clean hook for future integration
+- Config: tomllib (stdlib) + plain BaseModel + @lru_cache for config.toml loading — no pydantic-settings
+- StaticFiles: /tiles mount deferred to lifespan (after IMAGE_ROOT validation) so module import succeeds with placeholder path
+- Route order: include_router calls must precede all app.mount() calls — enforced by comment in main.py
 
 ### Pending Todos
 
@@ -57,7 +60,7 @@ None yet.
 - Phase 1 must verify image-space coordinate round-trip before Phase 2 begins (critical pitfall: wrong coordinate space)
 - Phase 2 must validate Annotorious freehand plugin simplification tolerance against a real HIROX image before committing (fallback: custom SVG overlay)
 - Phase 3 must validate pdfmake thumbnail embedding with a minimal test before building full report (medium-confidence component)
-- IMAGE_ROOT must be configurable via config.toml or environment variable; validate it exists and fail fast — never hardcode
+- IMAGE_ROOT must be configurable via config.toml or environment variable; validate it exists and fail fast — never hardcode (RESOLVED: Plan 01 — config.toml + lifespan validation implemented)
 
 ## Deferred Items
 
@@ -74,5 +77,5 @@ Items acknowledged and carried forward:
 ## Session Continuity
 
 Last session: 2026-05-06
-Stopped at: Phase 1 planned — 5 plans in 4 waves, verified, ready to execute
-Resume file: .planning/phases/01-foundation/01-PLAN-01.md
+Stopped at: Completed Phase 1 Plan 01 — FastAPI server bootstrap
+Resume file: .planning/phases/01-foundation/01-PLAN-02.md
