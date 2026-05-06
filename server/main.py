@@ -3,6 +3,7 @@ from fastapi import FastAPI
 from fastapi.staticfiles import StaticFiles
 from fastapi.middleware.cors import CORSMiddleware
 from server.config import get_settings
+from server.routes import series, project as project_routes
 
 
 @asynccontextmanager
@@ -13,7 +14,6 @@ async def lifespan(app: FastAPI):
             f"IMAGE_ROOT does not exist: {settings.image_root}\n"
             "Edit config.toml and set image_root to the absolute path of your HIROX images."
         )
-    app.mount("/tiles", StaticFiles(directory=str(settings.image_root)), name="tiles")
     yield
 
 
@@ -26,9 +26,11 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-# ---- IMPORTANT: include_router calls MUST come before any app.mount() calls ----
-# The StaticFiles mount at "/" with html=True intercepts all unmatched routes.
-# Routers registered after that mount are unreachable.
-# Plans 2+ will add: app.include_router(series.router) etc. here.
+# API routers MUST be registered before StaticFiles mounts.
+# The "/" mount with html=True intercepts everything — including /api/* — if registered first.
+app.include_router(series.router)
+app.include_router(project_routes.router)
 
+settings = get_settings()
+app.mount("/tiles", StaticFiles(directory=str(settings.image_root)), name="tiles")
 app.mount("/", StaticFiles(directory="frontend", html=True), name="frontend")
