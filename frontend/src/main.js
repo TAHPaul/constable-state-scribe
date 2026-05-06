@@ -11,9 +11,20 @@ import {
 import { renderFilmstrip, updateActiveItem } from "./series/filmstrip.js";
 import { openReorderModal } from "./series/reorder.js";
 import { loadAnnotations, getAnnotationsForState, getAnnotationById, clearAnnotations, initBroadcast } from "./annotations/store.js";
-import { initOverlay, setOverlayAnnotations, activateRectangleTool, onAnnotationClick } from "./annotations/overlay.js";
+import { initOverlay, setOverlayAnnotations, activateRectangleTool, onAnnotationClick, getAnno } from "./annotations/overlay.js";
 import { initForm, openForm, openFormForNew, closeForm, updateFormContext } from "./annotations/form.js";
 import { renderSidebarList, highlightSidebarItem } from "./annotations/sidebar.js";
+import {
+    execute as undoExecute,
+    undo as undoUndo,
+    redo as undoRedo,
+    clearStack as undoClearStack,
+    setUndoMutationCallback,
+    PlaceAnnotation,
+    EditAnnotation,
+    DeleteAnnotation,
+    BreakLink,
+} from "./annotations/undo.js";
 
 // Module-level state
 let viewer = null;
@@ -21,6 +32,7 @@ let currentStates = [];
 let currentSeriesId = null;
 let currentLeftStateId = null;    // Phase 2: track which state is in left viewer
 let isComparisonMode = false;     // Phase 2: comparison mode flag (used in Plan 05)
+let _canvasClickHandler = null;  // named handler for point tool; cleaned up on state switch
 
 async function _refreshAnnotations(stateId) {
     if (!currentSeriesId) return;
@@ -82,6 +94,7 @@ function _initSidebarPopout() {
 
 async function loadSeries(seriesId) {
     currentSeriesId = seriesId;
+    undoClearStack();  // clear undo history when switching series
     let states = [];
     try {
         states = await getStates(seriesId);
@@ -124,9 +137,21 @@ async function init() {
     }
 
     document.addEventListener("keydown", (e) => {
+        // Debug overlay toggle (Phase 1)
         if (e.ctrlKey && e.shiftKey && e.key === "D") {
             const el = document.getElementById("coord-debug");
             if (el) setDebugOverlayVisible(el.style.display === "none");
+        }
+        // Undo/redo (D-11, ANNOT-08)
+        const isMac = navigator.platform.toUpperCase().includes("MAC");
+        const mod = isMac ? e.metaKey : e.ctrlKey;
+        if (mod && e.key === "z" && !e.shiftKey) {
+            e.preventDefault();
+            undoUndo();
+        }
+        if (mod && (e.key === "Z" || (e.key === "z" && e.shiftKey))) {
+            e.preventDefault();
+            undoRedo();
         }
     });
 
@@ -138,8 +163,24 @@ async function init() {
         viewer.removeHandler("open", initAnnotorious);
         initOverlay(viewer);
         initForm(currentSeriesId, currentLeftStateId, {
-            onSave: () => _refreshAnnotations(currentLeftStateId),
-            onDelete: () => _refreshAnnotations(currentLeftStateId),
+            onSave: (savedRecord, previousRecord) => {
+                // previousRecord is null for new placement, object for edit
+                if (previousRecord) {
+                    undoExecute(new EditAnnotation(currentSeriesId, previousRecord, savedRecord));
+                } else {
+                    undoExecute(new PlaceAnnotation(currentSeriesId, savedRecord));
+                }
+                _refreshAnnotations(currentLeftStateId);
+            },
+            onDelete: (deletedId, partnerRecord) => {
+                const deleted = getAnnotationById(deletedId) || { id: deletedId };
+                undoExecute(new DeleteAnnotation(currentSeriesId, deleted, partnerRecord || null));
+                _refreshAnnotations(currentLeftStateId);
+            },
+            onBreakLink: (survivingRecord, partnerRecord) => {
+                undoExecute(new BreakLink(currentSeriesId, survivingRecord, partnerRecord));
+                _refreshAnnotations(currentLeftStateId);
+            },
         });
         // Wire Annotorious shape click → open form in edit mode
         onAnnotationClick((annotationId) => {
@@ -147,6 +188,20 @@ async function init() {
             if (record) {
                 highlightSidebarItem(annotationId);
                 openForm(record);
+            }
+        });
+        // Set undo mutation callback to refresh sidebar after undo/redo
+        setUndoMutationCallback(() => {
+            if (currentLeftStateId) {
+                const stateAnnots = getAnnotationsForState(currentLeftStateId);
+                setOverlayAnnotations(stateAnnots);
+                renderSidebarList(stateAnnots, {
+                    onItemClick: (record) => {
+                        _jumpToAnnotation(viewer, record);
+                        openForm(record);
+                        highlightSidebarItem(record.id);
+                    },
+                });
             }
         });
     });
@@ -182,7 +237,44 @@ async function init() {
                     document.getElementById("viewer-pane")?.classList.remove("viewer-pane--tool-active");
                 });
             }
-            // Point tool handled in Plan 04
+            if (btn.dataset.tool === "point") {
+                // Point placement: OSD canvas-click intercept (RESEARCH.md Pattern 3)
+                // Disable Annotorious drawing to prevent it from consuming the click (Pitfall 4)
+                const anno = getAnno();
+                if (anno) anno.setDrawingEnabled(false);
+
+                viewer.setMouseNavEnabled(false);
+
+                // Named handler pattern: remove previous handler before adding new one
+                // to prevent accumulation on repeated tool activations (Pitfall 7)
+                if (_canvasClickHandler) {
+                    viewer.removeHandler("canvas-click", _canvasClickHandler);
+                }
+
+                _canvasClickHandler = function onPointClick(event) {
+                    viewer.removeHandler("canvas-click", _canvasClickHandler);
+                    _canvasClickHandler = null;
+                    viewer.setMouseNavEnabled(true);
+                    btn.setAttribute("aria-pressed", "false");
+                    document.getElementById("viewer-pane")?.classList.remove("viewer-pane--tool-active");
+
+                    // CRITICAL: two-step coordinate chain (CLAUDE.md / RESEARCH.md Pattern 3)
+                    // Step 1: viewer-element pixels → OSD viewport coordinates
+                    const vpCoord = viewer.viewport.pointFromPixel(event.position);
+                    // Step 2: OSD viewport coordinates → image pixel coordinates
+                    const imgCoord = viewer.viewport.viewportToImageCoordinates(vpCoord);
+
+                    openFormForNew({
+                        type: "point",
+                        coords: { x: Math.round(imgCoord.x), y: Math.round(imgCoord.y) },
+                        state_id: currentLeftStateId,
+                        series_id: currentSeriesId,
+                        linked_annotation_id: null,
+                    });
+                };
+
+                viewer.addHandler("canvas-click", _canvasClickHandler);
+            }
         });
     });
 

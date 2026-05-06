@@ -8,8 +8,9 @@ import { addAnnotation, updateAnnotation, removeAnnotation, getAnnotationById } 
 import { addAnnotoriousShape, removeAnnotoriousShape } from "./overlay.js";
 
 // Callbacks wired by main.js after init
-let _onSave = null;     // called with saved record after POST or PUT
-let _onDelete = null;   // called with deleted annotation id
+let _onSave = null;     // called with (savedRecord, previousRecord) after POST or PUT
+let _onDelete = null;   // called with (deletedId, partnerRecord) after DELETE
+let _onBreakLink = null;  // called with (survivingRecord, partnerRecord) after break-link
 let _currentRecord = null;   // null = new placement, object = edit mode
 let _currentSeriesId = null;
 let _currentStateId = null;
@@ -23,11 +24,12 @@ const cancelBtn = () => document.querySelector(".annot-cancel-btn");
 const deleteBtn = () => document.querySelector(".annot-delete-btn");
 const confirmRow = () => document.querySelector(".annot-confirm-row");
 
-export function initForm(seriesId, stateId, { onSave, onDelete } = {}) {
+export function initForm(seriesId, stateId, { onSave, onDelete, onBreakLink } = {}) {
     _currentSeriesId = seriesId;
     _currentStateId = stateId;
     _onSave = onSave;
     _onDelete = onDelete;
+    _onBreakLink = onBreakLink || null;
 
     // Wire footer buttons once (idempotent — check for already-wired flag)
     const form = formEl();
@@ -270,11 +272,12 @@ async function _handleSave() {
     try {
         if (_currentRecord) {
             // Edit mode — PUT
+            const previousRecord = _currentRecord;
             const updated = { ..._currentRecord, fields };
             const saved = await putAnnotation(_currentSeriesId, _currentRecord.id, updated);
             updateAnnotation(saved);
             addAnnotoriousShape(saved);  // refresh shape (update style if link status changed)
-            if (_onSave) _onSave(saved);
+            if (_onSave) _onSave(saved, previousRecord);  // second arg = previousRecord for EditAnnotation undo
             closeForm();
         } else {
             // Placement mode — POST
@@ -292,7 +295,7 @@ async function _handleSave() {
             const saved = await postAnnotation(_currentSeriesId, record);
             addAnnotation(saved);
             addAnnotoriousShape(saved);
-            if (_onSave) _onSave(saved);
+            if (_onSave) _onSave(saved, null);  // null = new placement (not an edit)
             closeForm();
         }
     } catch (err) {
@@ -369,8 +372,10 @@ async function _handleDeleteConfirm() {
 
     if (action === "delete" && _currentRecord) {
         try {
-            // If linked, also delete partner (D-06)
+            let partnerRecord = null;
             if (_currentRecord.linked_annotation_id) {
+                // Capture partner BEFORE deletion for undo (partner will no longer exist after delete)
+                partnerRecord = getAnnotationById(_currentRecord.linked_annotation_id);
                 await deleteAnnotation(_currentSeriesId, _currentRecord.linked_annotation_id).catch(() => {});
                 removeAnnotoriousShape(_currentRecord.linked_annotation_id);
                 removeAnnotation(_currentRecord.linked_annotation_id);
@@ -378,7 +383,7 @@ async function _handleDeleteConfirm() {
             await deleteAnnotation(_currentSeriesId, _currentRecord.id);
             removeAnnotoriousShape(_currentRecord.id);
             removeAnnotation(_currentRecord.id);
-            if (_onDelete) _onDelete(_currentRecord.id);
+            if (_onDelete) _onDelete(_currentRecord.id, partnerRecord);  // pass partner for undo
             closeForm();
         } catch (err) {
             console.error("[form] delete failed:", err);
@@ -388,9 +393,12 @@ async function _handleDeleteConfirm() {
         const recordId = row.dataset.recordId;
         const linkedId = row.dataset.linkedId;
         try {
-            const surviving = getAnnotationById(recordId);
-            if (surviving) {
-                const updated = { ...surviving, linked_annotation_id: null };
+            // Capture BOTH records BEFORE any mutations (needed for BreakLink undo command)
+            const survivingBefore = getAnnotationById(recordId);
+            const partnerBefore = getAnnotationById(linkedId);
+
+            if (survivingBefore) {
+                const updated = { ...survivingBefore, linked_annotation_id: null };
                 const saved = await putAnnotation(_currentSeriesId, recordId, updated);
                 updateAnnotation(saved);
                 addAnnotoriousShape(saved);  // refreshes style to independent (amber)
@@ -398,7 +406,9 @@ async function _handleDeleteConfirm() {
             await deleteAnnotation(_currentSeriesId, linkedId).catch(() => {});
             removeAnnotoriousShape(linkedId);
             removeAnnotation(linkedId);
-            if (_onSave) _onSave(getAnnotationById(recordId));
+
+            // Call onBreakLink with pre-mutation records so undo can restore them correctly
+            if (_onBreakLink) _onBreakLink(survivingBefore, partnerBefore);
             closeForm();
         } catch (err) {
             console.error("[form] break-link failed:", err);
