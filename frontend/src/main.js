@@ -46,6 +46,11 @@ let _leftPaneClickHandler = null;
 let _linkedAnnotationIds = new Set(); // for right-pane Annotorious style function
 let _broadcastChannel = null;   // BroadcastChannel to pop-out window; initialised in init() for main-window path
 
+// Escape HTML special characters to prevent XSS when interpolating into innerHTML (CR-05)
+function _escapeHtml(str) {
+    return String(str).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+}
+
 // Shared style function for right-viewer Annotorious instance
 // Uses _linkedAnnotationIds Set populated in _refreshRightAnnotations
 function _annotoriousStyleFn(annotation) {
@@ -144,9 +149,9 @@ function _updateStateLabel() {
     const label = document.getElementById("state-label");
     if (!label) return;
     if (isComparisonMode && currentLeftStateId && currentRightStateId) {
-        label.innerHTML = `<span class="state-label-left">${currentLeftStateId}</span><span class="state-label-sep"> | </span><span class="state-label-right">${currentRightStateId}</span>`;
+        label.innerHTML = `<span class="state-label-left">${_escapeHtml(currentLeftStateId)}</span><span class="state-label-sep"> | </span><span class="state-label-right">${_escapeHtml(currentRightStateId)}</span>`;
     } else if (isComparisonMode && currentLeftStateId) {
-        label.innerHTML = `<span class="state-label-left">${currentLeftStateId}</span><span class="state-label-sep"> | </span><span class="state-label-right" style="color:var(--color-text-secondary)">—</span>`;
+        label.innerHTML = `<span class="state-label-left">${_escapeHtml(currentLeftStateId)}</span><span class="state-label-sep"> | </span><span class="state-label-right" style="color:var(--color-text-secondary)">—</span>`;
     } else {
         label.textContent = `State: ${currentLeftStateId || "—"}`;
     }
