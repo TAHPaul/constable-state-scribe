@@ -151,6 +151,48 @@ export class DeleteAnnotation {
     }
 }
 
+// PlaceLinkedPair: tracks BOTH sides of a linked annotation placement so that
+// undoing removes both records from the server (not just the left/user-visible one).
+// reverse = DELETE left + DELETE right; apply = re-POST both and re-link (redo).
+export class PlaceLinkedPair {
+    constructor(seriesId, leftRecord, rightRecord) {
+        this.seriesId = seriesId;
+        this.leftRecord = leftRecord;
+        this.rightRecord = rightRecord;
+        this._applied = true; // already applied by _createLinkedAnnotationPair before execute()
+    }
+
+    async apply() {
+        if (this._applied) { this._applied = false; return; }
+        // Redo: re-POST left, then re-POST right (linked to new left), then PUT left to close the link
+        const left = await postAnnotation(this.seriesId, {
+            ...this.leftRecord,
+            id: undefined, created: undefined, modified: undefined,
+            linked_annotation_id: null,
+        });
+        const right = await postAnnotation(this.seriesId, {
+            ...this.rightRecord,
+            id: undefined, created: undefined, modified: undefined,
+            linked_annotation_id: left.id,
+        });
+        const updated = await putAnnotation(this.seriesId, left.id, { ...left, linked_annotation_id: right.id });
+        this.leftRecord = updated;
+        this.rightRecord = right;
+        addAnnotation(updated);
+        addAnnotoriousShape(updated);
+        addAnnotation(right);
+    }
+
+    async reverse() {
+        // Undo: delete both sides
+        await deleteAnnotation(this.seriesId, this.leftRecord.id).catch(() => {});
+        removeAnnotation(this.leftRecord.id);
+        removeAnnotoriousShape(this.leftRecord.id);
+        await deleteAnnotation(this.seriesId, this.rightRecord.id).catch(() => {});
+        removeAnnotation(this.rightRecord.id);
+    }
+}
+
 // BreakLink: apply = PUT (null link) + DELETE partner (redo);
 //            reverse = POST partner back (new UUID) + PUT surviving (link to new UUID)
 //

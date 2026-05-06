@@ -22,6 +22,7 @@ import {
     clearStack as undoClearStack,
     setUndoMutationCallback,
     PlaceAnnotation,
+    PlaceLinkedPair,
     EditAnnotation,
     DeleteAnnotation,
     BreakLink,
@@ -304,8 +305,8 @@ async function _createLinkedAnnotationPair(coords, type) {
         if (rightShape) annoRight.addAnnotation(rightShape);
     }
 
-    // Push undo command for the left record (the user-visible one)
-    undoExecute(new PlaceAnnotation(currentSeriesId, updatedLeft));
+    // Push undo command tracking BOTH records so undo removes the right-side orphan too (CR-02)
+    undoExecute(new PlaceLinkedPair(currentSeriesId, updatedLeft, savedRight));
 
     // Open the form for the LEFT record in EDIT mode so user can fill in title/note/tags.
     // openForm() calls PUT on save — the left record already exists on the server.
