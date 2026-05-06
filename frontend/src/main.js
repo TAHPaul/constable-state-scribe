@@ -73,14 +73,19 @@ async function _refreshAnnotations(stateId) {
     await loadAnnotations(currentSeriesId);
     const stateAnnots = getAnnotationsForState(stateId);
     setOverlayAnnotations(stateAnnots);
-    renderSidebarList(stateAnnots, {
-        onItemClick: (record) => {
-            // Jump to annotation location in viewer
-            _jumpToAnnotation(viewer, record);
-            openForm(record);
-            highlightSidebarItem(record.id);
-        },
-    });
+    // Only update sidebar for left pane when it is the active pane (WR-02):
+    // in comparison mode with right pane active, the sidebar shows right-pane annotations —
+    // overwriting it here would show wrong-pane content and route clicks to the left viewer.
+    if (!isComparisonMode || _activePaneSide === "left") {
+        renderSidebarList(stateAnnots, {
+            onItemClick: (record) => {
+                // Jump to annotation location in viewer
+                _jumpToAnnotation(viewer, record);
+                openForm(record);
+                highlightSidebarItem(record.id);
+            },
+        });
+    }
     _updateStateLabel();
     _broadcastAnnotations();
 }
