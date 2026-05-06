@@ -12,7 +12,7 @@ import {
 import { renderFilmstrip, updateActiveItem } from "./series/filmstrip.js";
 import { openReorderModal } from "./series/reorder.js";
 import { loadAnnotations, getAnnotationsForState, getAnnotationById, addAnnotation, clearAnnotations, initBroadcast } from "./annotations/store.js";
-import { initOverlay, setOverlayAnnotations, activateRectangleTool, onAnnotationClick, getAnno, buildAnnotoriousShape, addAnnotoriousShape } from "./annotations/overlay.js";
+import { initOverlay, setOverlayAnnotations, activateRectangleTool, onAnnotationClick, buildAnnotoriousShape, addAnnotoriousShape } from "./annotations/overlay.js";
 import { initForm, openForm, openFormForNew, closeForm, updateFormContext } from "./annotations/form.js";
 import { renderSidebarList, highlightSidebarItem } from "./annotations/sidebar.js";
 import {
@@ -34,8 +34,6 @@ let currentStates = [];
 let currentSeriesId = null;
 let currentLeftStateId = null;    // Phase 2: track which state is in left viewer
 let isComparisonMode = false;     // Phase 2: comparison mode flag
-let _canvasClickHandler = null;  // named handler for point tool; cleaned up on state switch
-
 // Comparison mode state (Plan 05)
 let viewerRight = null;          // right OSD viewer instance in comparison mode
 let currentRightStateId = null;  // state loaded in right viewer
@@ -525,53 +523,6 @@ async function init() {
                     btn.setAttribute("aria-pressed", "false");
                     document.getElementById("viewer-pane")?.classList.remove("viewer-pane--tool-active");
                 });
-            }
-            if (btn.dataset.tool === "point") {
-                // Point placement: OSD canvas-click intercept (RESEARCH.md Pattern 3)
-                // Disable Annotorious drawing to prevent it from consuming the click (Pitfall 4)
-                const anno = getAnno();
-                if (anno) anno.setDrawingEnabled(false);
-
-                viewer.setMouseNavEnabled(false);
-
-                // Named handler pattern: remove previous handler before adding new one
-                // to prevent accumulation on repeated tool activations (Pitfall 7)
-                if (_canvasClickHandler) {
-                    viewer.removeHandler("canvas-click", _canvasClickHandler);
-                }
-
-                _canvasClickHandler = function onPointClick(event) {
-                    viewer.removeHandler("canvas-click", _canvasClickHandler);
-                    _canvasClickHandler = null;
-                    viewer.setMouseNavEnabled(true);
-                    btn.setAttribute("aria-pressed", "false");
-                    document.getElementById("viewer-pane")?.classList.remove("viewer-pane--tool-active");
-
-                    // CRITICAL: two-step coordinate chain (CLAUDE.md / RESEARCH.md Pattern 3)
-                    // Step 1: viewer-element pixels → OSD viewport coordinates
-                    const vpCoord = viewer.viewport.pointFromPixel(event.position);
-                    // Step 2: OSD viewport coordinates → image pixel coordinates
-                    const imgCoord = viewer.viewport.viewportToImageCoordinates(vpCoord);
-
-                    if (isComparisonMode && currentRightStateId) {
-                        // Comparison mode: create two linked records (D-19, D-21)
-                        _createLinkedAnnotationPair(
-                            { x: Math.round(imgCoord.x), y: Math.round(imgCoord.y) },
-                            "point"
-                        ).catch(err => console.error("[main] linked point placement failed:", err));
-                    } else {
-                        // Single-view or no right state: independent annotation
-                        openFormForNew({
-                            type: "point",
-                            coords: { x: Math.round(imgCoord.x), y: Math.round(imgCoord.y) },
-                            state_id: currentLeftStateId,
-                            series_id: currentSeriesId,
-                            linked_annotation_id: null,
-                        });
-                    }
-                };
-
-                viewer.addHandler("canvas-click", _canvasClickHandler);
             }
         });
     });
