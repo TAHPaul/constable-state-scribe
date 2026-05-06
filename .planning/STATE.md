@@ -10,28 +10,28 @@ See: .planning/PROJECT.md (updated 2026-05-05)
 ## Current Position
 
 Phase: 1 of 3 (Foundation)
-Plan: 2 of 5 in current phase
+Plan: 3 of 5 in current phase
 Status: Executing — Phase 1
-Last activity: 2026-05-06 — Plan 02 complete: API routes (series, states, thumbnail, project-json) with safe_path() and atomic writes
+Last activity: 2026-05-06 — Plan 03 complete: OSD 6.0.2 vendored, 5 CSS files, HTML entry point, viewer module with coordinate validation
 
-Progress: [████░░░░░░] 13%
+Progress: [█████░░░░░] 20%
 
 ## Performance Metrics
 
 **Velocity:**
-- Total plans completed: 1
-- Average duration: ~10 min
-- Total execution time: ~10 min
+- Total plans completed: 3
+- Average duration: ~7 min
+- Total execution time: ~23 min
 
 **By Phase:**
 
 | Phase | Plans | Total | Avg/Plan |
 |-------|-------|-------|----------|
-| 01-foundation | 1 | ~10 min | ~10 min |
+| 01-foundation | 3 | ~23 min | ~7 min |
 
 **Recent Trend:**
-- Last 5 plans: 01-01 (10 min)
-- Trend: —
+- Last 5 plans: 01-01 (10 min), 01-02 (10 min), 01-03 (3 min)
+- Trend: Accelerating
 
 *Updated after each plan completion*
 
@@ -53,6 +53,10 @@ Recent decisions affecting current work:
 - safe_path(): raises HTTP 400 for traversal attempts; applied to all handlers using series_id/state_id path params
 - Thumbnail level: max_level - ceil(log2(max_dim/tile_size)); fallback is level+1, never level 0 (1x1 pixel)
 - Atomic writes: os.replace() for project.json; pattern in server/routes/project.py
+- OSD script loading: classic script before ES module (sets window.OpenSeadragon global); OSD 6.0.2 vendored to frontend/vendor/
+- Coordinate chain validated: imageToViewportCoordinates→pixelFromPoint (image→screen); pointFromPixel→viewportToImageCoordinates (screen→image) — Pitfall 3 compliant
+- OSD nav controls disabled in Phase 1 (no images zip); viewer still renders tiles and runs coordinate validation
+- Debug overlay: ?debug=coords URL param and Ctrl+Shift+D keyboard shortcut; D-19 requirement implemented
 
 ### Pending Todos
 
@@ -60,7 +64,7 @@ None yet.
 
 ### Blockers/Concerns
 
-- Phase 1 must verify image-space coordinate round-trip before Phase 2 begins (critical pitfall: wrong coordinate space)
+- Phase 1 must verify image-space coordinate round-trip before Phase 2 begins (critical pitfall: wrong coordinate space) — RESOLVED: Plan 03 — correct coordinate chain implemented and validated in single.js runCoordinateValidation()
 - Phase 2 must validate Annotorious freehand plugin simplification tolerance against a real HIROX image before committing (fallback: custom SVG overlay)
 - Phase 3 must validate pdfmake thumbnail embedding with a minimal test before building full report (medium-confidence component)
 - IMAGE_ROOT must be configurable via config.toml or environment variable; validate it exists and fail fast — never hardcode (RESOLVED: Plan 01 — config.toml + lifespan validation implemented)
@@ -80,5 +84,5 @@ Items acknowledged and carried forward:
 ## Session Continuity
 
 Last session: 2026-05-06
-Stopped at: Completed Phase 1 Plan 02 — API routes (series, thumbnail, project-json)
-Resume file: .planning/phases/01-foundation/01-PLAN-03.md
+Stopped at: Completed Phase 1 Plan 03 — OSD viewer frontend (vendor, CSS, HTML, viewer module)
+Resume file: .planning/phases/01-foundation/01-PLAN-04.md
