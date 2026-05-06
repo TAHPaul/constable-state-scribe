@@ -104,9 +104,44 @@ export function createViewer(containerId, dziUrl) {
 }
 
 // Load a new DZI into an existing viewer instance.
-// Called by series/browser.js and series/filmstrip.js (Plan 4) when user navigates to a state.
+// Saves and restores the viewport zoom+pan across the open() call so researchers
+// stay oriented in the same region of the print after a state switch.
+// (Gap closure: Test 6 — retain zoom+position on state switch)
+//
+// On the very first load (no prior tileSources), world().getHomeBounds() is null so
+// we skip restore and let OSD fit-to-viewer normally.
 export function loadState(viewer, dziUrl) {
+    let savedCenter = null;
+    let savedZoom = null;
+
+    // Only save if a tile source is already open (world has a content item)
+    if (viewer.world.getItemCount() > 0) {
+        try {
+            savedCenter = viewer.viewport.getCenter(true);
+            savedZoom = viewer.viewport.getZoom(true);
+        } catch (_) {
+            // getCenter/getZoom can throw if viewport is not yet initialised — treat as first load
+            savedCenter = null;
+            savedZoom = null;
+        }
+    }
+
+    viewer.addHandler("open", function restoreViewport() {
+        viewer.removeHandler("open", restoreViewport);
+        if (savedCenter !== null && savedZoom !== null) {
+            // Immediately set zoom then pan — both are instantaneous (no animation)
+            viewer.viewport.zoomTo(savedZoom, null, true);
+            viewer.viewport.panTo(savedCenter, true);
+        }
+    });
+
     viewer.open(dziUrl);
+}
+
+// Reset the viewer to fit-to-viewer (home position).
+// Called by the reset-btn click handler in main.js.
+export function resetViewport(viewer) {
+    viewer.viewport.goHome(true);
 }
 
 // Create the coordinate debug overlay element inside the viewer pane.
