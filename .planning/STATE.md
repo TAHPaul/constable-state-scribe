@@ -3,15 +3,15 @@ gsd_state_version: 1.0
 milestone: v1.0
 milestone_name: milestone
 status: executing
-stopped_at: Phase 2 Plan 07 complete (2026-05-06) — 02-08 and 02-09 remaining
-last_updated: "2026-05-06T20:05:00Z"
-last_activity: 2026-05-06 -- Plan 02-07 complete; point tool removed, stale-series delete bug fixed
+stopped_at: Phase 2 Plan 09 complete (2026-05-06) — 02-08 remaining
+last_updated: "2026-05-06T19:15:00Z"
+last_activity: 2026-05-06 -- Plan 02-09 complete; viewport sync rAF throttle implemented
 progress:
   total_phases: 3
   completed_phases: 1
   total_plans: 15
-  completed_plans: 13
-  percent: 78
+  completed_plans: 14
+  percent: 86
 ---
 
 # Project State
@@ -26,11 +26,11 @@ See: .planning/PROJECT.md (updated 2026-05-05)
 ## Current Position
 
 Phase: Phase 2 gap closure
-Plan: 02-08 (Wave 7) and 02-09 (Wave 6) remaining; 02-07 complete
-Status: Gap closure executing — 02-07 done; 02-08 (auto-numbering, linked metadata sync, linked-to display) and 02-09 (viewport sync rAF throttle) pending
-Last activity: 2026-05-06 -- Plan 02-07 complete: point tool removed from toolbar, stale-series delete bug fixed in form.js
+Plan: 02-08 (Wave 7) remaining; 02-09 complete
+Status: Gap closure executing — 02-07 and 02-09 done; 02-08 (auto-numbering, linked metadata sync, linked-to display) pending
+Last activity: 2026-05-06 -- Plan 02-09 complete: viewport sync rAF throttle added to sync.js
 
-Progress: [████████░░] 78% (Phase 1 complete; Phase 2: 7/9 plans done; Phase 3: 0 started)
+Progress: [█████████░] 86% (Phase 1 complete; Phase 2: 8/9 plans done; Phase 3: 0 started)
 
 ## Performance Metrics
 
@@ -106,6 +106,8 @@ Recent decisions affecting current work:
 - _currentRecord.series_id is the authoritative series id for delete and break-link in form.js; _currentSeriesId is module-level context that may be stale after a series switch (Plan 02-07)
 - removeAnnotoriousShape for linked partner in delete handler wrapped in try/catch — partner lives on right-viewer overlay, not left; Annotorious warns when asked to remove an id it does not own (Plan 02-07)
 - Point annotation tool removed from toolbar per UAT — researcher confirmed confusing UX; point data model preserved in annotations.json for existing records (Plan 02-07)
+- rAF throttle in wireViewportSync uses latest-only coalescing (cancel + re-schedule) — sync reflects final viewport position after rapid kinetic pan; isSyncing inside rAF callback guards actual panTo/zoomTo calls (Plan 02-09)
+- cleanup() in wireViewportSync cancels pending rAFs before removing OSD handlers — prevents stale callbacks calling panTo on destroyed right viewer (T-02P9-02 mitigation) (Plan 02-09)
 
 ### Pending Todos
 
@@ -132,6 +134,6 @@ Items acknowledged and carried forward:
 
 ## Session Continuity
 
-Last session: 2026-05-06T20:05:00Z
-Stopped at: Phase 2 Plan 07 complete — 02-08 and 02-09 remaining
+Last session: 2026-05-06T19:15:00Z
+Stopped at: Phase 2 Plan 09 complete — 02-08 remaining
 Resume file: None
