@@ -380,11 +380,11 @@ async function _handleDeleteConfirm() {
             if (_currentRecord.linked_annotation_id) {
                 // Capture partner BEFORE deletion for undo (partner will no longer exist after delete)
                 partnerRecord = getAnnotationById(_currentRecord.linked_annotation_id);
-                await deleteAnnotation(_currentSeriesId, _currentRecord.linked_annotation_id).catch(() => {});
-                removeAnnotoriousShape(_currentRecord.linked_annotation_id);
+                await deleteAnnotation(_currentRecord.series_id, _currentRecord.linked_annotation_id).catch(() => {});
+                try { removeAnnotoriousShape(_currentRecord.linked_annotation_id); } catch (_) {}
                 removeAnnotation(_currentRecord.linked_annotation_id);
             }
-            await deleteAnnotation(_currentSeriesId, _currentRecord.id);
+            await deleteAnnotation(_currentRecord.series_id, _currentRecord.id);
             removeAnnotoriousShape(_currentRecord.id);
             removeAnnotation(_currentRecord.id);
             if (_onDelete) _onDelete(_currentRecord, partnerRecord);  // pass full record for undo
@@ -407,7 +407,7 @@ async function _handleDeleteConfirm() {
                 updateAnnotation(saved);
                 addAnnotoriousShape(saved);  // refreshes style to independent (amber)
             }
-            await deleteAnnotation(_currentSeriesId, linkedId).catch(() => {});
+            await deleteAnnotation(partnerBefore?.series_id || _currentSeriesId, linkedId).catch(() => {});
             removeAnnotoriousShape(linkedId);
             removeAnnotation(linkedId);
 
