@@ -98,6 +98,9 @@ function _openPanel() {
 
 async function _renderFields(values) {
     const body = bodyEl();
+    // Abort any previous dropdown click listener before clearing body (WR-01)
+    if (window._formDropdownAbort) window._formDropdownAbort.abort();
+    window._formDropdownAbort = new AbortController();
     body.innerHTML = "";
 
     let projectJson = {};
@@ -181,10 +184,10 @@ function _buildTagInput(fieldKey, currentTags, vocabulary, projectJson) {
         }
     });
 
-    // Close dropdown on outside click
+    // Close dropdown on outside click — use AbortController signal to remove listener on next render (WR-01)
     document.addEventListener("click", (e) => {
         if (!area.contains(e.target)) dropdown.style.display = "none";
-    }, { capture: true });
+    }, { capture: true, signal: window._formDropdownAbort?.signal });
 
     return area;
 }
