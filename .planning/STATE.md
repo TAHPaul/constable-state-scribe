@@ -10,28 +10,28 @@ See: .planning/PROJECT.md (updated 2026-05-05)
 ## Current Position
 
 Phase: 1 of 3 (Foundation)
-Plan: 4 of 5 in current phase
-Status: Executing — Phase 1
-Last activity: 2026-05-06 — Plan 04 complete: API client fetch wrappers, series browser dropdown, filmstrip with lazy thumbnails, main.js wired to live API
+Plan: 5 of 5 (all complete)
+Status: Phase 1 complete — verification pending
+Last activity: 2026-05-06 — Plan 05 complete: reorder modal with HTML5 drag-and-drop, auto-save to project.json, #reorder-btn wired in main.js
 
-Progress: [█████░░░░░] 20%
+Progress: [██████████] 100% (Phase 1 all plans complete; verification pending)
 
 ## Performance Metrics
 
 **Velocity:**
-- Total plans completed: 4
-- Average duration: ~6 min
-- Total execution time: ~25 min
+- Total plans completed: 5
+- Average duration: ~6.6 min
+- Total execution time: ~33 min
 
 **By Phase:**
 
 | Phase | Plans | Total | Avg/Plan |
 |-------|-------|-------|----------|
-| 01-foundation | 4 | ~25 min | ~6 min |
+| 01-foundation | 5 | ~33 min | ~6.6 min |
 
 **Recent Trend:**
-- Last 5 plans: 01-01 (10 min), 01-02 (10 min), 01-03 (3 min), 01-04 (2 min)
-- Trend: Accelerating
+- Last 5 plans: 01-01 (10 min), 01-02 (10 min), 01-03 (3 min), 01-04 (2 min), 01-05 (8 min)
+- Trend: Consistent
 
 *Updated after each plan completion*
 
@@ -57,6 +57,8 @@ Recent decisions affecting current work:
 - Coordinate chain validated: imageToViewportCoordinates→pixelFromPoint (image→screen); pointFromPixel→viewportToImageCoordinates (screen→image) — Pitfall 3 compliant
 - OSD nav controls disabled in Phase 1 (no images zip); viewer still renders tiles and runs coordinate validation
 - Debug overlay: ?debug=coords URL param and Ctrl+Shift+D keyboard shortcut; D-19 requirement implemented
+- Reorder modal: auto-save on drop (D-11) — silent, console.error only on failure; read-before-write via getProjectJson() to preserve all project.json fields
+- Escape handler: named function required for removeEventListener on modal close; anonymous arrow cannot be cleaned up
 
 ### Pending Todos
 
@@ -84,5 +86,5 @@ Items acknowledged and carried forward:
 ## Session Continuity
 
 Last session: 2026-05-06
-Stopped at: Completed Phase 1 Plan 04 — API client, series browser, filmstrip, main.js dynamic loading
-Resume file: .planning/phases/01-foundation/01-PLAN-05.md
+Stopped at: Completed Phase 1 Plan 05 — reorder modal, auto-save, #reorder-btn wired. All Phase 1 plans complete.
+Resume file: Run /gsd-verify-phase 1 to verify Phase 1
