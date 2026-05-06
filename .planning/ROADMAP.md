@@ -57,17 +57,41 @@ Plans:
 **Note — future integration seam:** The architecture must expose a clean hook for image registration output (pixel-aligned state pairs). The applied mathematics department is developing a registration algorithm in parallel; when ready, it will integrate here (possibly as a developer tab) without requiring changes to the annotation or comparison layers. Do not build registration in any phase.
 
 ### Phase 2: Annotation and Comparison
-**Goal**: Researchers can annotate individual states with points, rectangles, and freehand regions, manage annotations via a sidebar, undo mistakes, and compare any two states side-by-side with viewport sync and linked cross-state annotations
+**Goal**: Researchers can annotate individual states with points and rectangles, manage annotations via a sidebar, undo mistakes, and compare any two states side-by-side with viewport sync and linked cross-state annotations
 **Depends on**: Phase 1
-**Requirements**: ANNOT-01, ANNOT-02, ANNOT-03, ANNOT-04, ANNOT-05, ANNOT-06, ANNOT-07, ANNOT-08, ANNOT-09, ANNOT-10, LINK-01, LINK-02, COMP-01, COMP-02, COMP-03
+**Requirements**: ANNOT-01, ANNOT-02, ANNOT-04, ANNOT-05, ANNOT-06, ANNOT-07, ANNOT-08, ANNOT-09, ANNOT-10, LINK-01, LINK-02, COMP-01, COMP-02, COMP-03
+**Note**: ANNOT-03 (freehand) dropped — researcher confirmed not needed (D-01 in 02-CONTEXT.md)
 **Success Criteria** (what must be TRUE):
-  1. User can place a point, rectangular area, or freehand region annotation on the image; annotations persist across sessions as JSON files alongside the image pyramids
+  1. User can place a point or rectangular area annotation on the image; annotations persist across sessions as JSON files alongside the image pyramids
   2. User can attach a text note and one or more change-type tags (predefined vocabulary + custom) to any annotation, and later edit or delete it
   3. User can undo and redo annotation actions within a session (Cmd+Z / Cmd+Shift+Z), and annotations display with automatic created/modified timestamps
   4. User can view all annotations for a state in a scrollable sidebar; clicking an annotation jumps the viewer to that annotation's location
   5. User can open a side-by-side comparison view for any two states, pan/zoom in one panel and have it mirror instantly to the other, place a linked annotation that records the same image-space region on both states simultaneously, and place independent (single-state) annotations for marks that exist on only one state
-**Plans**: TBD
-**UI hint**: yes
+**Plans**: 6 plans
+
+Plans:
+
+**Wave 1** *(can run in parallel — no shared files)*
+- [ ] 02-PLAN-01.md — Annotation CRUD routes (FastAPI annotations.py, main.py router registration, client.js API wrappers)
+- [ ] 02-PLAN-02.md — HTML/CSS restructure (index.html viewer-area + sidebar skeleton, tokens.css Phase 2 tokens, layout.css, annotation.css, sidebar.css, comparison.css)
+
+**Wave 2** *(blocked on Wave 1 completion)*
+- [ ] 02-PLAN-03.md — Core annotation workflow (store.js, overlay.js Annotorious init, rectangle drawing + form, sidebar list, main.js wiring)
+
+**Wave 3** *(blocked on Wave 2 completion)*
+- [ ] 02-PLAN-04.md — Point annotation + sidebar jump-to + undo/redo command stack (includes form.js undo callback signatures)
+
+**Wave 4** *(blocked on Wave 3 completion)*
+- [ ] 02-PLAN-05.md — Comparison mode infrastructure (50/50 split, viewport sync flag-guard, Ctrl+click right pane, active pane tracking)
+
+**Wave 5** *(blocked on Wave 4 completion)*
+- [ ] 02-PLAN-06.md — Linked annotations + pop-out sidebar (three-call linked pair creation, BroadcastChannel sync)
+
+**Cross-cutting constraints:**
+- Coordinates MUST be stored in image pixel space — `viewerElementToImageCoordinates()` at capture, `imageToViewerElementCoordinates()` at display
+- Atomic JSON writes for annotations.json: `write .tmp → os.replace()` — identical pattern to project.json
+- Viewport sync: `isSyncing` flag-guard + `immediately=true` on `panTo`/`zoomTo` — prevents infinite loop
+- Registration seam: do not build image registration; comparison mode is pure side-by-side viewing
 
 ### Phase 3: Export
 **Goal**: Researchers can produce a permanent, software-independent archival record of all annotation work as both a CSV data file and a PDF report with embedded thumbnail images
@@ -86,5 +110,5 @@ Phases execute in numeric order: 1 → 2 → 3
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
 | 1. Foundation | 6/6 | Complete | 2026-05-06 |
-| 2. Annotation and Comparison | 0/TBD | Not started | - |
+| 2. Annotation and Comparison | 0/6 | Not started | - |
 | 3. Export | 0/TBD | Not started | - |
