@@ -10,6 +10,7 @@ import {
     setActiveState,
 } from "./series/browser.js";
 import { renderFilmstrip, updateActiveItem } from "./series/filmstrip.js";
+import { openReorderModal } from "./series/reorder.js";
 
 // Module-level state
 let viewer = null;
@@ -79,6 +80,18 @@ async function init() {
     onSeriesSelectChange(async (seriesId) => {
         await loadSeries(seriesId);
     });
+
+    // Wire Reorder States button (D-14)
+    const reorderBtn = document.getElementById("reorder-btn");
+    if (reorderBtn) {
+        reorderBtn.addEventListener("click", () => {
+            // Pass current series and states to the modal
+            // currentSeriesId and currentStates are module-level vars updated by loadSeries()
+            if (currentSeriesId) {
+                openReorderModal(currentSeriesId, currentStates);
+            }
+        });
+    }
 
     // Auto-load first series
     if (seriesList.length > 0) {
