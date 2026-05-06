@@ -84,7 +84,8 @@ async function _refreshRightAnnotations(stateId) {
     if (!currentSeriesId || !annoRight) return;
     await loadAnnotations(currentSeriesId);
     const stateAnnots = getAnnotationsForState(stateId);
-    // Update _linkedAnnotationIds Set for style function
+    // Clear before re-populating — prevents stale IDs from previous right-pane states (CR-04)
+    _linkedAnnotationIds.clear();
     stateAnnots.filter(a => a.linked_annotation_id !== null).forEach(a => _linkedAnnotationIds.add(a.id));
     // Render shapes on right Annotorious
     const shapes = stateAnnots.map(buildAnnotoriousShape).filter(Boolean);
