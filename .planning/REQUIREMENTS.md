@@ -30,7 +30,7 @@
 
 ### Annotation Types (LINK)
 
-- [ ] **LINK-01**: User can place a linked annotation in comparison mode that records the same image-space region on two states simultaneously (annotation placed in synced comparison view; one annotation, two state references)
+- [x] **LINK-01**: User can place a linked annotation in comparison mode that records the same image-space region on two states simultaneously (annotation placed in synced comparison view; one annotation, two state references) *(Delivered in Phase 2: Annotation and Comparison — 2026-05-06)*
 - [ ] **LINK-02**: User can place an independent (state-specific) annotation on a single state for marks that exist on only one state (e.g. degradation, paper defects)
 
 ### Comparison (COMP)

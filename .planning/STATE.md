@@ -3,15 +3,15 @@ gsd_state_version: 1.0
 milestone: v1.0
 milestone_name: milestone
 status: executing
-stopped_at: Phase 2 Plan 05 complete (2026-05-06)
-last_updated: "2026-05-06T16:10:43Z"
-last_activity: 2026-05-06 -- Phase 02 Plan 05 executed; sync.js viewport sync flag-guard, comparison mode infrastructure in main.js
+stopped_at: Phase 2 Plan 06 complete (2026-05-06)
+last_updated: "2026-05-06T16:25:00Z"
+last_activity: 2026-05-06 -- Phase 02 Plan 06 executed; linked annotation placement (three API calls), pop-out BroadcastChannel sync, rectangle/point comparison-mode branching in main.js
 progress:
   total_phases: 3
   completed_phases: 1
   total_plans: 12
-  completed_plans: 11
-  percent: 63
+  completed_plans: 12
+  percent: 75
 ---
 
 # Project State
@@ -25,12 +25,12 @@ See: .planning/PROJECT.md (updated 2026-05-05)
 
 ## Current Position
 
-Phase: Phase 2 executing
-Plan: 02-05 complete (5/6 Phase 2 plans executed)
-Status: Phase 2 Plan 05 complete — sync.js viewport sync flag-guard, comparison mode infrastructure, Ctrl+click filmstrip, active pane tracking
-Last activity: 2026-05-06 -- 02-05 executed (sync.js created; main.js extended with _enterComparisonMode, _exitComparisonMode, _setActivePaneSide, _updateStateLabel, _refreshRightAnnotations, Compare button toggle, Ctrl+click delegation)
+Phase: Phase 2 complete
+Plan: 02-06 complete (6/6 Phase 2 plans executed)
+Status: Phase 2 complete — LINK-01 delivered; all annotation, comparison, and linked placement features done
+Last activity: 2026-05-06 -- 02-06 executed (main.js extended with _createLinkedAnnotationPair, _broadcastAnnotations, rectangle/point tool comparison-mode branching, _broadcastChannel init)
 
-Progress: [███████░░░] 63% (Phase 1 complete; Phase 2: 5/6 plans done)
+Progress: [████████░░] 75% (Phase 1 complete; Phase 2: 6/6 plans done; Phase 3: 0 started)
 
 ## Performance Metrics
 
@@ -45,12 +45,12 @@ Progress: [███████░░░] 63% (Phase 1 complete; Phase 2: 5/6 p
 | Phase | Plans | Total | Avg/Plan |
 |-------|-------|-------|----------|
 | 01-foundation | 6 | ~41 min | ~6.8 min |
-| 02-annotation-comparison | 5 | ~31 min | ~6.2 min |
+| 02-annotation-comparison | 6 | ~35 min | ~5.8 min |
 
 **Recent Trend:**
 
-- Last 10 plans: 01-02 (10 min), 01-03 (3 min), 01-04 (2 min), 01-05 (8 min), 01-06 (8 min), 02-01 (2 min), 02-02 (15 min), 02-03 (4 min), 02-04 (7 min), 02-05 (3 min)
-- Trend: 02-05 fast (3 min) — well-specified sync pattern; filmstrip already had data-state-id; one new file + one extension
+- Last 10 plans: 01-03 (3 min), 01-04 (2 min), 01-05 (8 min), 01-06 (8 min), 02-01 (2 min), 02-02 (15 min), 02-03 (4 min), 02-04 (7 min), 02-05 (3 min), 02-06 (4 min)
+- Trend: 02-06 fast (4 min) — single file modification; well-specified linked placement pattern; missing import auto-fixed
 
 *Updated after each plan completion*
 
@@ -99,6 +99,10 @@ Recent decisions affecting current work:
 - Right viewer Annotorious initialized via window.AnnotoriousOSD.createOSDAnnotator directly (not initOverlay) — preserves overlay.js left-viewer refs; T-02P5-02 mitigation (Plan 02-05)
 - Ctrl+click filmstrip uses capture-phase delegation (true) + stopPropagation — intercepts before filmstrip.js bubble-phase handler to prevent double state load (Plan 02-05)
 - filmstrip.js already had btn.dataset.stateId (data-state-id HTML attribute) from Phase 1 filmstrip implementation — no change needed in Plan 05 (Plan 02-05)
+- _createLinkedAnnotationPair: three sequential API calls (POST left → POST right → PUT left) before form opens; openForm(updatedLeft) in edit mode so form calls PUT on save — left record already exists on server (Plan 02-06)
+- annoRight.addAnnotation(rightShape): right-viewer shape rendered via module-level annoRight directly; addAnnotoriousShape() only targets left overlay (Plan 02-06)
+- _broadcastChannel initialised in init() else-branch of ?sidebar=1 detection; _broadcastAnnotations() pushes getAnnotationsForState(currentLeftStateId) on every _refreshAnnotations call (Plan 02-06)
+- addAnnotation imported from store.js (was missing) — _createLinkedAnnotationPair uses it to add both records to in-memory cache without a server reload (Plan 02-06)
 
 ### Pending Todos
 
@@ -125,6 +129,6 @@ Items acknowledged and carried forward:
 
 ## Session Continuity
 
-Last session: 2026-05-06T16:10:43Z
-Stopped at: Phase 2 Plan 05 complete (2026-05-06)
+Last session: 2026-05-06T16:25:00Z
+Stopped at: Phase 2 Plan 06 complete — Phase 2 fully complete (2026-05-06)
 Resume file: None
