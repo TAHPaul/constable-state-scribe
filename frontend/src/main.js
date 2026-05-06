@@ -2,6 +2,7 @@
 // App entry point. Wires API, viewer, series browser, and filmstrip together.
 
 import { createViewer, createDebugOverlay, setDebugOverlayVisible, loadState, resetViewport } from "./viewer/single.js";
+import { wireViewportSync } from "./viewer/sync.js";
 import { getSeries, getStates } from "./api/client.js";
 import {
     populateSeriesDropdown,
@@ -11,7 +12,7 @@ import {
 import { renderFilmstrip, updateActiveItem } from "./series/filmstrip.js";
 import { openReorderModal } from "./series/reorder.js";
 import { loadAnnotations, getAnnotationsForState, getAnnotationById, clearAnnotations, initBroadcast } from "./annotations/store.js";
-import { initOverlay, setOverlayAnnotations, activateRectangleTool, onAnnotationClick, getAnno } from "./annotations/overlay.js";
+import { initOverlay, setOverlayAnnotations, activateRectangleTool, onAnnotationClick, getAnno, buildAnnotoriousShape } from "./annotations/overlay.js";
 import { initForm, openForm, openFormForNew, closeForm, updateFormContext } from "./annotations/form.js";
 import { renderSidebarList, highlightSidebarItem } from "./annotations/sidebar.js";
 import {
@@ -31,8 +32,25 @@ let viewer = null;
 let currentStates = [];
 let currentSeriesId = null;
 let currentLeftStateId = null;    // Phase 2: track which state is in left viewer
-let isComparisonMode = false;     // Phase 2: comparison mode flag (used in Plan 05)
+let isComparisonMode = false;     // Phase 2: comparison mode flag
 let _canvasClickHandler = null;  // named handler for point tool; cleaned up on state switch
+
+// Comparison mode state (Plan 05)
+let viewerRight = null;          // right OSD viewer instance in comparison mode
+let currentRightStateId = null;  // state loaded in right viewer
+let viewportSyncCleanup = null;  // returned by wireViewportSync; called on exit
+let annoRight = null;            // Annotorious instance for right viewer
+let _activePaneSide = "left";    // "left" or "right"
+let _leftPaneClickHandler = null;
+let _linkedAnnotationIds = new Set(); // for right-pane Annotorious style function
+
+// Shared style function for right-viewer Annotorious instance
+// Uses _linkedAnnotationIds Set populated in _refreshRightAnnotations
+function _annotoriousStyleFn(annotation) {
+    return _linkedAnnotationIds.has(annotation.id)
+        ? { fill: "#5b9bd5", fillOpacity: 0.12, stroke: "#5b9bd5", strokeWidth: 2 }
+        : { fill: "#c89a3a", fillOpacity: 0.08, stroke: "#c89a3a", strokeWidth: 2 };
+}
 
 async function _refreshAnnotations(stateId) {
     if (!currentSeriesId) return;
@@ -47,6 +65,29 @@ async function _refreshAnnotations(stateId) {
             highlightSidebarItem(record.id);
         },
     });
+    _updateStateLabel();
+}
+
+async function _refreshRightAnnotations(stateId) {
+    if (!currentSeriesId || !annoRight) return;
+    await loadAnnotations(currentSeriesId);
+    const stateAnnots = getAnnotationsForState(stateId);
+    // Update _linkedAnnotationIds Set for style function
+    stateAnnots.filter(a => a.linked_annotation_id !== null).forEach(a => _linkedAnnotationIds.add(a.id));
+    // Render shapes on right Annotorious
+    const shapes = stateAnnots.map(buildAnnotoriousShape).filter(Boolean);
+    annoRight.setAnnotations(shapes);
+    annoRight.setStyle(_annotoriousStyleFn);
+    // Update sidebar if right is active pane
+    if (_activePaneSide === "right") {
+        renderSidebarList(stateAnnots, {
+            onItemClick: (record) => {
+                _jumpToAnnotation(viewerRight, record);
+                openForm(record);
+                highlightSidebarItem(record.id);
+            },
+        });
+    }
 }
 
 function _jumpToAnnotation(viewerInstance, record) {
@@ -65,6 +106,145 @@ function _jumpToAnnotation(viewerInstance, record) {
             new OpenSeadragon.Rect(x - w * pad, y - h * pad, w * (1 + 2 * pad), h * (1 + 2 * pad))
         );
         viewerInstance.viewport.fitBoundsWithConstraints(vpRect);
+    }
+}
+
+function _setActivePaneSide(side) {
+    _activePaneSide = side;
+    document.getElementById("viewer-pane")?.classList.toggle("viewer-pane--active", side === "left");
+    document.getElementById("viewer-pane-right")?.classList.toggle("viewer-pane--active", side === "right");
+
+    const stateId = side === "left" ? currentLeftStateId : currentRightStateId;
+    if (!stateId) return;
+    const stateAnnots = getAnnotationsForState(stateId);
+    const activeViewer = side === "left" ? viewer : viewerRight;
+    renderSidebarList(stateAnnots, {
+        onItemClick: (record) => {
+            _jumpToAnnotation(activeViewer, record);
+            openForm(record);
+            highlightSidebarItem(record.id);
+        },
+    });
+}
+
+function _updateStateLabel() {
+    const label = document.getElementById("state-label");
+    if (!label) return;
+    if (isComparisonMode && currentLeftStateId && currentRightStateId) {
+        label.innerHTML = `<span class="state-label-left">${currentLeftStateId}</span><span class="state-label-sep"> | </span><span class="state-label-right">${currentRightStateId}</span>`;
+    } else if (isComparisonMode && currentLeftStateId) {
+        label.innerHTML = `<span class="state-label-left">${currentLeftStateId}</span><span class="state-label-sep"> | </span><span class="state-label-right" style="color:var(--color-text-secondary)">—</span>`;
+    } else {
+        label.textContent = `State: ${currentLeftStateId || "—"}`;
+    }
+    const leftLabel = document.querySelector(".viewer-pane--left .viewer-pane-label");
+    if (leftLabel) leftLabel.textContent = currentLeftStateId || "—";
+    const rightLabel = document.querySelector(".viewer-pane--right .viewer-pane-label");
+    if (rightLabel) rightLabel.textContent = currentRightStateId || "No state loaded. Ctrl+click filmstrip.";
+}
+
+function _enterComparisonMode() {
+    if (isComparisonMode) return;
+    isComparisonMode = true;
+
+    document.getElementById("app")?.classList.add("comparison-mode");
+
+    // Inject right pane and divider into #viewer-split
+    const split = document.getElementById("viewer-split");
+    if (split && !document.getElementById("viewer-pane-right")) {
+        const divider = document.createElement("div");
+        divider.className = "viewer-divider";
+        divider.id = "viewer-divider";
+        split.appendChild(divider);
+
+        const rightPane = document.createElement("div");
+        rightPane.id = "viewer-pane-right";
+        rightPane.className = "viewer-pane viewer-pane--right";
+        rightPane.setAttribute("aria-label", "Right viewer");
+        rightPane.innerHTML = `
+            <div class="viewer-pane-label" aria-label="Right viewer — no state loaded">No state loaded. Ctrl+click filmstrip.</div>
+            <div id="osd-viewer-right" style="width:100%;height:100%;position:absolute;top:0;left:0;"></div>
+        `;
+        split.appendChild(rightPane);
+        rightPane.addEventListener("click", () => _setActivePaneSide("right"));
+    }
+
+    // Create right OSD viewer
+    viewerRight = createViewer("osd-viewer-right", null);
+
+    // Init right-pane Annotorious after right viewer opens (uses window.AnnotoriousOSD directly —
+    // do NOT call initOverlay() which would overwrite the left viewer's module-level _anno ref)
+    viewerRight.addHandler("open", function initAnnoRight() {
+        viewerRight.removeHandler("open", initAnnoRight);
+        const { createOSDAnnotator } = window.AnnotoriousOSD;
+        annoRight = createOSDAnnotator(viewerRight, { drawingEnabled: false, theme: "dark" });
+        annoRight.setStyle(_annotoriousStyleFn);
+        if (currentRightStateId && currentSeriesId) {
+            _refreshRightAnnotations(currentRightStateId);
+        }
+    });
+
+    // Wire viewport sync AFTER right viewer opens a tile source
+    viewerRight.addHandler("open", function wireSyncOnOpen() {
+        viewerRight.removeHandler("open", wireSyncOnOpen);
+        if (viewportSyncCleanup) viewportSyncCleanup(); // clean up previous if any
+        viewportSyncCleanup = wireViewportSync(viewer, viewerRight);
+    });
+
+    // Wire left pane click → set active (named function for cleanup on exit)
+    if (!_leftPaneClickHandler) {
+        _leftPaneClickHandler = () => _setActivePaneSide("left");
+        document.getElementById("viewer-pane")?.addEventListener("click", _leftPaneClickHandler);
+    }
+
+    const compareBtn = document.getElementById("compare-btn");
+    if (compareBtn) {
+        compareBtn.classList.add("is-active");
+        compareBtn.setAttribute("aria-pressed", "true");
+    }
+
+    _setActivePaneSide("left");
+    _updateStateLabel();
+}
+
+function _exitComparisonMode() {
+    if (!isComparisonMode) return;
+    isComparisonMode = false;
+
+    document.getElementById("app")?.classList.remove("comparison-mode");
+
+    if (viewportSyncCleanup) { viewportSyncCleanup(); viewportSyncCleanup = null; }
+    if (viewerRight) { viewerRight.destroy(); viewerRight = null; }
+    annoRight = null;
+    currentRightStateId = null;
+    _linkedAnnotationIds.clear();
+
+    document.getElementById("viewer-pane-right")?.remove();
+    document.getElementById("viewer-divider")?.remove();
+
+    if (_leftPaneClickHandler) {
+        document.getElementById("viewer-pane")?.removeEventListener("click", _leftPaneClickHandler);
+        _leftPaneClickHandler = null;
+    }
+
+    const compareBtn = document.getElementById("compare-btn");
+    if (compareBtn) {
+        compareBtn.classList.remove("is-active");
+        compareBtn.setAttribute("aria-pressed", "false");
+    }
+
+    _activePaneSide = "left";
+    _updateStateLabel();
+
+    if (currentLeftStateId) {
+        const stateAnnots = getAnnotationsForState(currentLeftStateId);
+        renderSidebarList(stateAnnots, {
+            onItemClick: (record) => {
+                _jumpToAnnotation(viewer, record);
+                openForm(record);
+                highlightSidebarItem(record.id);
+            },
+        });
     }
 }
 
@@ -277,6 +457,35 @@ async function init() {
             }
         });
     });
+
+    // Wire Compare button (D-13, COMP-03)
+    document.getElementById("compare-btn")?.addEventListener("click", () => {
+        if (isComparisonMode) {
+            _exitComparisonMode();
+        } else {
+            _enterComparisonMode();
+        }
+    });
+
+    // Ctrl/Cmd+click filmstrip item → load into right viewer (D-14)
+    // Uses event delegation on #filmstrip with data-state-id attribute
+    document.getElementById("filmstrip")?.addEventListener("click", (event) => {
+        if (!isComparisonMode) return;
+        if (!(event.ctrlKey || event.metaKey)) return;
+        const item = event.target.closest("[data-state-id]");
+        if (!item) return;
+        const stateId = item.dataset.stateId;
+        const state = currentStates.find(s => s.id === stateId);
+        if (!state) return;
+        event.stopPropagation(); // prevent regular filmstrip click handler
+        currentRightStateId = stateId;
+        if (viewerRight && state.dzi_url) {
+            loadState(viewerRight, state.dzi_url);
+            _refreshRightAnnotations(stateId);
+            _updateStateLabel();
+            _setActivePaneSide("right");
+        }
+    }, true); // capture phase — intercept before filmstrip.js bubbling handlers
 
     // Wire sidebar pop-out button (D-18) — BroadcastChannel established here
     document.getElementById("sidebar-popout-btn")?.addEventListener("click", () => {
