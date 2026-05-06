@@ -79,7 +79,7 @@ Plans:
 - [x] 02-PLAN-03.md — Core annotation workflow (store.js, overlay.js Annotorious init, rectangle drawing + form, sidebar list, main.js wiring)
 
 **Wave 3** *(blocked on Wave 2 completion)*
-- [ ] 02-PLAN-04.md — Point annotation + sidebar jump-to + undo/redo command stack (includes form.js undo callback signatures)
+- [x] 02-PLAN-04.md — Point annotation + sidebar jump-to + undo/redo command stack (includes form.js undo callback signatures)
 
 **Wave 4** *(blocked on Wave 3 completion)*
 - [ ] 02-PLAN-05.md — Comparison mode infrastructure (50/50 split, viewport sync flag-guard, Ctrl+click right pane, active pane tracking)
@@ -110,5 +110,5 @@ Phases execute in numeric order: 1 → 2 → 3
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
 | 1. Foundation | 6/6 | Complete | 2026-05-06 |
-| 2. Annotation and Comparison | 3/6 | Executing | - |
+| 2. Annotation and Comparison | 4/6 | Executing | - |
 | 3. Export | 0/TBD | Not started | - |

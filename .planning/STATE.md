@@ -3,15 +3,15 @@ gsd_state_version: 1.0
 milestone: v1.0
 milestone_name: milestone
 status: executing
-stopped_at: Phase 2 Plan 03 complete (2026-05-06)
-last_updated: "2026-05-06T15:58:00Z"
-last_activity: 2026-05-06 -- Phase 02 Plan 03 executed; core annotation workflow — store.js, overlay.js, form.js, sidebar.js, main.js wired
+stopped_at: Phase 2 Plan 04 complete (2026-05-06)
+last_updated: "2026-05-06T16:05:01Z"
+last_activity: 2026-05-06 -- Phase 02 Plan 04 executed; point tool canvas-click, undo/redo command stack, form.js undo callbacks
 progress:
   total_phases: 3
   completed_phases: 1
   total_plans: 12
-  completed_plans: 9
-  percent: 50
+  completed_plans: 10
+  percent: 58
 ---
 
 # Project State
@@ -26,11 +26,11 @@ See: .planning/PROJECT.md (updated 2026-05-05)
 ## Current Position
 
 Phase: Phase 2 executing
-Plan: 02-03 complete (3/6 Phase 2 plans executed)
-Status: Phase 2 Plan 03 complete — core annotation workflow shipped (store.js, overlay.js, form.js, sidebar.js, main.js wired)
-Last activity: 2026-05-06 -- 02-03 executed (4 annotation modules created; main.js extended with Annotorious init, tool buttons, sidebar popout, _refreshAnnotations, _jumpToAnnotation)
+Plan: 02-04 complete (4/6 Phase 2 plans executed)
+Status: Phase 2 Plan 04 complete — point tool, undo/redo command stack, form.js undo callbacks, sidebar jump-to wired
+Last activity: 2026-05-06 -- 02-04 executed (undo.js created; form.js and main.js extended with point tool, undo/redo keyboard handler, and undo-aware callbacks)
 
-Progress: [█████░░░░░] 50% (Phase 1 complete; Phase 2: 3/6 plans done)
+Progress: [██████░░░░] 58% (Phase 1 complete; Phase 2: 4/6 plans done)
 
 ## Performance Metrics
 
@@ -45,12 +45,12 @@ Progress: [█████░░░░░] 50% (Phase 1 complete; Phase 2: 3/6 p
 | Phase | Plans | Total | Avg/Plan |
 |-------|-------|-------|----------|
 | 01-foundation | 6 | ~41 min | ~6.8 min |
-| 02-annotation-comparison | 3 | ~21 min | ~7.0 min |
+| 02-annotation-comparison | 4 | ~28 min | ~7.0 min |
 
 **Recent Trend:**
 
-- Last 9 plans: 01-01 (10 min), 01-02 (10 min), 01-03 (3 min), 01-04 (2 min), 01-05 (8 min), 01-06 (8 min), 02-01 (2 min), 02-02 (15 min), 02-03 (4 min)
-- Trend: 02-03 fast (4 min) — annotation workflow well-specified; minimal debugging
+- Last 10 plans: 01-01 (10 min), 01-02 (10 min), 01-03 (3 min), 01-04 (2 min), 01-05 (8 min), 01-06 (8 min), 02-01 (2 min), 02-02 (15 min), 02-03 (4 min), 02-04 (7 min)
+- Trend: 02-04 moderate (7 min) — undo command stack well-specified; two targeted file modifications
 
 *Updated after each plan completion*
 
@@ -92,6 +92,9 @@ Recent decisions affecting current work:
 - initAnnotorious wired via named viewer.addHandler('open', ...) that removes itself after first fire — fires exactly once per page load (Plan 02-03)
 - _refreshAnnotations(stateId) is the single call point for all annotation state changes: loadAnnotations → setOverlayAnnotations → renderSidebarList (Plan 02-03)
 - Sidebar popout: window.open('/?sidebar=1') + _initSidebarPopout() + BroadcastChannel 'annotations-update' implemented in Plan 03 per D-18 (Plan 02-03)
+- execute() is synchronous and does NOT call command.apply() — caller applies action before calling execute(); avoids double-application (Plan 02-04)
+- BreakLink.reverse() two-step: POST partner first (server assigns new UUID), then PUT surviving to update linked_annotation_id — order matters; prevents dangling reference (Plan 02-04)
+- undoClearStack() called at start of loadSeries() — series switch invalidates all prior undo history since annotation IDs no longer exist on server (Plan 02-04)
 
 ### Pending Todos
 
@@ -118,6 +121,6 @@ Items acknowledged and carried forward:
 
 ## Session Continuity
 
-Last session: 2026-05-06T15:58:00Z
-Stopped at: Phase 2 Plan 03 complete (2026-05-06)
+Last session: 2026-05-06T16:05:01Z
+Stopped at: Phase 2 Plan 04 complete (2026-05-06)
 Resume file: None
