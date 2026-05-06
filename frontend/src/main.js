@@ -3,7 +3,7 @@
 
 import { createViewer, createDebugOverlay, setDebugOverlayVisible, loadState, resetViewport } from "./viewer/single.js";
 import { wireViewportSync } from "./viewer/sync.js";
-import { getSeries, getStates } from "./api/client.js";
+import { getSeries, getStates, postAnnotation, putAnnotation } from "./api/client.js";
 import {
     populateSeriesDropdown,
     onSeriesSelectChange,
@@ -11,7 +11,7 @@ import {
 } from "./series/browser.js";
 import { renderFilmstrip, updateActiveItem } from "./series/filmstrip.js";
 import { openReorderModal } from "./series/reorder.js";
-import { loadAnnotations, getAnnotationsForState, getAnnotationById, clearAnnotations, initBroadcast } from "./annotations/store.js";
+import { loadAnnotations, getAnnotationsForState, getAnnotationById, addAnnotation, clearAnnotations, initBroadcast } from "./annotations/store.js";
 import { initOverlay, setOverlayAnnotations, activateRectangleTool, onAnnotationClick, getAnno, buildAnnotoriousShape } from "./annotations/overlay.js";
 import { initForm, openForm, openFormForNew, closeForm, updateFormContext } from "./annotations/form.js";
 import { renderSidebarList, highlightSidebarItem } from "./annotations/sidebar.js";
@@ -43,6 +43,7 @@ let annoRight = null;            // Annotorious instance for right viewer
 let _activePaneSide = "left";    // "left" or "right"
 let _leftPaneClickHandler = null;
 let _linkedAnnotationIds = new Set(); // for right-pane Annotorious style function
+let _broadcastChannel = null;   // BroadcastChannel to pop-out window; initialised in init() for main-window path
 
 // Shared style function for right-viewer Annotorious instance
 // Uses _linkedAnnotationIds Set populated in _refreshRightAnnotations
@@ -50,6 +51,15 @@ function _annotoriousStyleFn(annotation) {
     return _linkedAnnotationIds.has(annotation.id)
         ? { fill: "#5b9bd5", fillOpacity: 0.12, stroke: "#5b9bd5", strokeWidth: 2 }
         : { fill: "#c89a3a", fillOpacity: 0.08, stroke: "#c89a3a", strokeWidth: 2 };
+}
+
+// Push the current left-state annotation list to the pop-out sidebar window.
+// Called at the end of _refreshAnnotations so every store mutation is reflected
+// in the pop-out immediately without polling.
+function _broadcastAnnotations() {
+    if (!_broadcastChannel || !currentLeftStateId) return;
+    const annotations = getAnnotationsForState(currentLeftStateId);
+    _broadcastChannel.postMessage({ type: "annotations-update", annotations });
 }
 
 async function _refreshAnnotations(stateId) {
@@ -66,6 +76,7 @@ async function _refreshAnnotations(stateId) {
         },
     });
     _updateStateLabel();
+    _broadcastAnnotations();
 }
 
 async function _refreshRightAnnotations(stateId) {
@@ -248,6 +259,64 @@ function _exitComparisonMode() {
     }
 }
 
+// Create two linked annotation records (one per state) and open the left record
+// in edit mode so the user can fill in title/note/tags. Called from tool handlers
+// when isComparisonMode && currentRightStateId is set (D-19, D-21).
+// Three API calls in sequence: POST left → POST right (with left.id) → PUT left (update linked_annotation_id).
+async function _createLinkedAnnotationPair(coords, type) {
+    // Step 1: POST the left placeholder (empty fields; linked_annotation_id to be filled after right is created)
+    const leftRecord = {
+        type,
+        coords,
+        state_id: currentLeftStateId,
+        series_id: currentSeriesId,
+        linked_annotation_id: null,  // will be updated after right record created
+        fields: { title: "", note: "", tags: [] },
+    };
+    const savedLeft = await postAnnotation(currentSeriesId, leftRecord);
+
+    // Step 2: POST the right record (same image-space coords; viewport sync ensures same visible region)
+    const rightRecord = {
+        type,
+        coords,  // same image-space coords (D-21)
+        state_id: currentRightStateId,
+        series_id: currentSeriesId,
+        linked_annotation_id: savedLeft.id,
+        fields: { title: "", note: "", tags: [] },
+    };
+    const savedRight = await postAnnotation(currentSeriesId, rightRecord);
+
+    // Step 3: PUT the left record to update its linked_annotation_id to the right's UUID
+    const updatedLeft = await putAnnotation(currentSeriesId, savedLeft.id, {
+        ...savedLeft,
+        linked_annotation_id: savedRight.id,
+    });
+
+    // Add both records to in-memory store
+    addAnnotation(updatedLeft);
+    addAnnotation(savedRight);
+
+    // Render shapes: left on left overlay (addAnnotoriousShape uses _anno in overlay.js),
+    // right on right overlay (annoRight is the right-viewer Annotorious instance)
+    addAnnotoriousShape(updatedLeft);
+    if (annoRight) {
+        const rightShape = buildAnnotoriousShape(savedRight);
+        if (rightShape) annoRight.addAnnotation(rightShape);
+    }
+
+    // Push undo command for the left record (the user-visible one)
+    undoExecute(new PlaceAnnotation(currentSeriesId, updatedLeft));
+
+    // Open the form for the LEFT record in EDIT mode so user can fill in title/note/tags.
+    // openForm() calls PUT on save — the left record already exists on the server.
+    // The right record starts with empty fields; the curator can click it separately to edit.
+    openForm(updatedLeft);
+    highlightSidebarItem(updatedLeft.id);
+
+    // Refresh sidebar to show the new pair in the left pane list
+    _refreshAnnotations(currentLeftStateId);
+}
+
 function _initSidebarPopout() {
     // Hide everything except the sidebar
     document.getElementById("topbar")?.style.setProperty("display", "none");
@@ -402,16 +471,27 @@ async function init() {
             document.getElementById("viewer-pane")?.classList.add("viewer-pane--tool-active");
 
             if (btn.dataset.tool === "rectangle") {
-                activateRectangleTool().then((coords) => {
+                activateRectangleTool().then(async (coords) => {
                     btn.setAttribute("aria-pressed", "false");
                     document.getElementById("viewer-pane")?.classList.remove("viewer-pane--tool-active");
-                    openFormForNew({
-                        type: "rectangle",
-                        coords,
-                        state_id: currentLeftStateId,
-                        series_id: currentSeriesId,
-                        linked_annotation_id: null,
-                    });
+
+                    if (isComparisonMode && currentRightStateId) {
+                        // Comparison mode: create two linked records (D-19, D-21)
+                        try {
+                            await _createLinkedAnnotationPair(coords, "rectangle");
+                        } catch (err) {
+                            console.error("[main] linked annotation placement failed:", err);
+                        }
+                    } else {
+                        // Single-view or no right state: independent annotation
+                        openFormForNew({
+                            type: "rectangle",
+                            coords,
+                            state_id: currentLeftStateId,
+                            series_id: currentSeriesId,
+                            linked_annotation_id: null,
+                        });
+                    }
                 }).catch(() => {
                     btn.setAttribute("aria-pressed", "false");
                     document.getElementById("viewer-pane")?.classList.remove("viewer-pane--tool-active");
@@ -444,13 +524,22 @@ async function init() {
                     // Step 2: OSD viewport coordinates → image pixel coordinates
                     const imgCoord = viewer.viewport.viewportToImageCoordinates(vpCoord);
 
-                    openFormForNew({
-                        type: "point",
-                        coords: { x: Math.round(imgCoord.x), y: Math.round(imgCoord.y) },
-                        state_id: currentLeftStateId,
-                        series_id: currentSeriesId,
-                        linked_annotation_id: null,
-                    });
+                    if (isComparisonMode && currentRightStateId) {
+                        // Comparison mode: create two linked records (D-19, D-21)
+                        _createLinkedAnnotationPair(
+                            { x: Math.round(imgCoord.x), y: Math.round(imgCoord.y) },
+                            "point"
+                        ).catch(err => console.error("[main] linked point placement failed:", err));
+                    } else {
+                        // Single-view or no right state: independent annotation
+                        openFormForNew({
+                            type: "point",
+                            coords: { x: Math.round(imgCoord.x), y: Math.round(imgCoord.y) },
+                            state_id: currentLeftStateId,
+                            series_id: currentSeriesId,
+                            linked_annotation_id: null,
+                        });
+                    }
                 };
 
                 viewer.addHandler("canvas-click", _canvasClickHandler);
@@ -495,6 +584,22 @@ async function init() {
     // Sidebar pop-out mode detection (D-18)
     if (new URLSearchParams(location.search).get("sidebar") === "1") {
         _initSidebarPopout();
+    } else {
+        // Main window: open BroadcastChannel so _broadcastAnnotations() can push updates
+        // to any pop-out sidebar window that is open. The channel is created here rather
+        // than at module level so it is only created once per page load.
+        _broadcastChannel = new BroadcastChannel("annotations-update");
+        // Listen for jump-to-annotation requests from the pop-out
+        _broadcastChannel.onmessage = (event) => {
+            if (event.data.type === "jump-to-annotation") {
+                const record = getAnnotationById(event.data.annotationId);
+                if (record) {
+                    _jumpToAnnotation(viewer, record);
+                    highlightSidebarItem(record.id);
+                    openForm(record);
+                }
+            }
+        };
     }
 
     // Load series list and populate dropdown
