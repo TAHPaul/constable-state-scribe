@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Constable State Scribe</title>
+
+  <!-- CSS: tokens first, then layout, then components, then debug -->
+  <link rel="stylesheet" href="/src/styles/tokens.css">
+  <link rel="stylesheet" href="/src/styles/layout.css">
+  <link rel="stylesheet" href="/src/styles/filmstrip.css">
+  <link rel="stylesheet" href="/src/styles/reorder.css">
+  <link rel="stylesheet" href="/src/styles/debug.css">
+
+  <!-- OSD must be a classic script (sets window.OpenSeadragon global) BEFORE main.js runs -->
+  <script src="/vendor/openseadragon.min.js"></script>
+</head>
+<body>
+  <div id="app">
+    <header id="topbar">
+      <span class="series-label">Series:</span>
+      <select id="series-select">
+        <option value="">Loading…</option>
+      </select>
+      <span id="state-label">State: —</span>
+      <button id="reorder-btn">Reorder States</button>
+    </header>
+
+    <!-- viewer-pane--left class is required by D-10: Phase 2 adds viewer-pane--right alongside this -->
+    <div id="viewer-pane" class="viewer-pane viewer-pane--left">
+      <div id="osd-viewer"></div>
+      <!-- Coordinate debug overlay: rendered here by single.js, shown via ?debug=coords or Ctrl+Shift+D -->
+    </div>
+
+    <nav id="filmstrip" aria-label="State sequence">
+      <!-- Filmstrip items rendered by filmstrip.js (Plan 4) -->
+    </nav>
+  </div>
+
+  <!-- ES module entry point — loaded after OSD global is set -->
+  <script type="module" src="/src/main.js"></script>
+</body>
+</html>
