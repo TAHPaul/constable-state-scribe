@@ -1,41 +1,89 @@
 // frontend/src/main.js
-// App entry point. Runs after DOM is ready and window.OpenSeadragon is set.
-// Plan 4 (series/browser, filmstrip, api/client) wires up dynamic series/state loading.
+// App entry point. Wires API, viewer, series browser, and filmstrip together.
 
 import { createViewer, createDebugOverlay, setDebugOverlayVisible } from "./viewer/single.js";
+import { loadState } from "./viewer/single.js";
+import { getSeries, getStates } from "./api/client.js";
+import {
+    populateSeriesDropdown,
+    onSeriesSelectChange,
+    setActiveState,
+} from "./series/browser.js";
+import { renderFilmstrip, updateActiveItem } from "./series/filmstrip.js";
+
+// Module-level state
+let viewer = null;
+let currentStates = [];
+let currentSeriesId = null;
+
+async function loadSeries(seriesId) {
+    currentSeriesId = seriesId;
+    let states = [];
+    try {
+        states = await getStates(seriesId);
+    } catch (err) {
+        console.error("Failed to load states:", err);
+    }
+    currentStates = states;
+
+    const firstState = states[0] || null;
+    const activeId = firstState ? firstState.id : null;
+
+    // Render filmstrip for this series
+    renderFilmstrip(seriesId, states, activeId, (state) => {
+        // User clicked a filmstrip item — load it in the viewer
+        loadState(viewer, state.dzi_url);
+        setActiveState(state.id);
+        updateActiveItem(state.id);
+    });
+
+    // Load first state into viewer
+    if (firstState && viewer) {
+        loadState(viewer, firstState.dzi_url);
+        setActiveState(firstState.id);
+    } else if (!firstState) {
+        setActiveState("—");
+    }
+}
 
 async function init() {
-    // Initialise coordinate debug overlay (D-19)
+    // Coordinate debug overlay (D-19)
     createDebugOverlay("viewer-pane");
 
-    // Check for ?debug=coords in URL (D-19)
     const urlParams = new URLSearchParams(window.location.search);
     if (urlParams.get("debug") === "coords") {
         setDebugOverlayVisible(true);
     }
 
-    // Keyboard shortcut: Ctrl+Shift+D toggles debug overlay (D-19)
     document.addEventListener("keydown", (e) => {
         if (e.ctrlKey && e.shiftKey && e.key === "D") {
             const el = document.getElementById("coord-debug");
-            if (el) {
-                const visible = el.style.display !== "none";
-                setDebugOverlayVisible(!visible);
-            }
+            if (el) setDebugOverlayVisible(el.style.display === "none");
         }
     });
 
-    // Create OSD viewer on the #osd-viewer element.
-    // TEMPORARY: hardcoded .dzi URL for smoke-testing tile loading before Plan 4 wires
-    // up the series API. Replace this URL with the path to a real .dzi under IMAGE_ROOT.
-    // Example: "/tiles/spring/01/image.dzi"
-    // If no real .dzi is available yet, the viewer will log an open-failed error — that is expected.
-    const initialDziUrl = "/tiles/spring/01/image.dzi";
-    const viewer = createViewer("osd-viewer", initialDziUrl);
+    // Create OSD viewer (no initial URL — loaded after API returns first state)
+    viewer = createViewer("osd-viewer", null);
 
-    // Plan 4 imports this viewer instance and replaces the hardcoded URL.
-    // Export viewer on window for Plan 4 integration (temporary coupling point).
-    window.__osdViewer = viewer;
+    // Load series list and populate dropdown
+    let seriesList = [];
+    try {
+        seriesList = await getSeries();
+    } catch (err) {
+        console.error("Failed to load series:", err);
+    }
+
+    populateSeriesDropdown(seriesList);
+
+    // Wire up series change handler
+    onSeriesSelectChange(async (seriesId) => {
+        await loadSeries(seriesId);
+    });
+
+    // Auto-load first series
+    if (seriesList.length > 0) {
+        await loadSeries(seriesList[0].id);
+    }
 }
 
 document.addEventListener("DOMContentLoaded", init);
