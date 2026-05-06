@@ -14,7 +14,9 @@ router = APIRouter(prefix="/api")
 def safe_path(root: Path, *parts: str) -> Path:
     """Resolve path and assert it stays within root. Raises HTTP 400 if not."""
     target = (root / Path(*parts)).resolve()
-    if not str(target).startswith(str(root.resolve())):
+    # is_relative_to() avoids the str.startswith() prefix-collision bug where
+    # /data/images-extra would pass a startswith("/data/images") check.
+    if not target.is_relative_to(root.resolve()):
         raise HTTPException(status_code=400, detail="Invalid path")
     return target
 
@@ -90,7 +92,10 @@ async def get_thumbnail(series_id: str, state_id: str):
 
     # Parse DZI XML to determine thumbnail level
     # DZI namespace: http://schemas.microsoft.com/deepzoom/2008
-    tree = ET.parse(dzi_path)
+    try:
+        tree = ET.parse(dzi_path)
+    except ET.ParseError as exc:
+        raise HTTPException(status_code=500, detail=f"Malformed DZI XML: {exc}") from exc
     root_elem = tree.getroot()
     ns = {"dz": "http://schemas.microsoft.com/deepzoom/2008"}
     size = root_elem.find("dz:Size", ns)
@@ -100,10 +105,14 @@ async def get_thumbnail(series_id: str, state_id: str):
     if size is None:
         raise HTTPException(status_code=500, detail="Cannot parse DZI dimensions")
 
-    width = int(size.get("Width"))
-    height = int(size.get("Height"))
-    tile_size = int(root_elem.get("TileSize", 256))
-    fmt = root_elem.get("Format", "jpg")
+    try:
+        width = int(size.get("Width"))
+        height = int(size.get("Height"))
+        tile_size = int(root_elem.get("TileSize", 256))
+    except (TypeError, ValueError) as exc:
+        raise HTTPException(status_code=500, detail=f"Invalid DZI dimension values: {exc}") from exc
+    raw_fmt = root_elem.get("Format", "jpg")
+    fmt = raw_fmt if raw_fmt in ("jpg", "jpeg", "png") else "jpg"
     img_name = dzi_path.stem  # e.g. "image" from "image.dzi"
 
     # Compute thumbnail level: level where the image fits in ~1 tile on its longest edge
