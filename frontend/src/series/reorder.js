@@ -48,9 +48,10 @@ function getDragAfterElement(list, clientY) {
  * Build the sortable list of state identifiers.
  * @param {Array<{id: string, display: string}>} states
  * @param {string} seriesId
+ * @param {function(string[]): void} [onReorderSave]
  * @returns {HTMLElement} — the <ul> element
  */
-function buildReorderList(states, seriesId) {
+function buildReorderList(states, seriesId, onReorderSave) {
     const list = document.createElement("ul");
     list.id = "reorder-list";
     list.className = "reorder-list";
@@ -103,6 +104,10 @@ function buildReorderList(states, seriesId) {
         e.preventDefault();
         const newOrder = [...list.querySelectorAll("li")].map(li => li.dataset.stateId);
         await saveOrder(seriesId, newOrder);
+        // Notify caller so filmstrip can re-render without page reload (gap closure: Test 5)
+        if (typeof onReorderSave === "function") {
+            onReorderSave(newOrder);
+        }
     });
 
     return list;
@@ -112,8 +117,10 @@ function buildReorderList(states, seriesId) {
  * Open the reorder modal for a series.
  * @param {string} seriesId
  * @param {Array<{id: string, display: string, dzi_url: string}>} states
+ * @param {function(string[]): void} [onReorderSave] — optional callback invoked after each successful save;
+ *   receives the new state order as an array of state id strings.
  */
-export function openReorderModal(seriesId, states) {
+export function openReorderModal(seriesId, states, onReorderSave) {
     // Create scrim
     const scrim = document.createElement("div");
     scrim.className = "reorder-scrim";
@@ -148,7 +155,7 @@ export function openReorderModal(seriesId, states) {
     instruction.textContent = "Drag to reorder. Changes save automatically.";  // Copywriting (UI-SPEC.md)
 
     // Sortable list
-    const list = buildReorderList(states, seriesId);
+    const list = buildReorderList(states, seriesId, onReorderSave);
 
     panel.appendChild(header);
     panel.appendChild(instruction);
