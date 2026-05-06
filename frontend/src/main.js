@@ -1,8 +1,7 @@
 // frontend/src/main.js
 // App entry point. Wires API, viewer, series browser, and filmstrip together.
 
-import { createViewer, createDebugOverlay, setDebugOverlayVisible } from "./viewer/single.js";
-import { loadState } from "./viewer/single.js";
+import { createViewer, createDebugOverlay, setDebugOverlayVisible, loadState, resetViewport } from "./viewer/single.js";
 import { getSeries, getStates } from "./api/client.js";
 import {
     populateSeriesDropdown,
@@ -104,6 +103,12 @@ async function init() {
                 }
             });
         });
+    }
+
+    // Wire reset-btn to return viewer to fit-to-viewer (gap closure: Test 6)
+    const resetBtn = document.getElementById("reset-btn");
+    if (resetBtn && viewer) {
+        resetBtn.addEventListener("click", () => resetViewport(viewer));
     }
 
     // Auto-load first series
