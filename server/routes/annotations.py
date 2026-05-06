@@ -74,15 +74,31 @@ async def get_annotations(series_id: str):
     return _load_annotations(series_id)
 
 
+def _next_auto_number(annotations: list) -> str:
+    """Return the next auto-number label for a new annotation.
+
+    Format: A001, A002, ... A999, A1000 (no upper limit).
+    Count is based on all existing annotations in the series so numbers are
+    globally unique within a series regardless of state.
+    """
+    count = len(annotations) + 1
+    if count <= 999:
+        return f"A{count:03d}"
+    return f"A{count}"
+
+
 @router.post("/series/{series_id}/annotations", status_code=201)
 async def create_annotation(series_id: str, payload: AnnotationPayload):
-    """Create a new annotation. Server assigns id, created, and modified timestamps."""
+    """Create a new annotation. Server assigns id, created, modified, and auto-number if title empty."""
     now = datetime.now(timezone.utc).isoformat()
     record = payload.model_dump()
+    # Auto-number: load list once; assign title if empty (UAT gap D-19)
+    annotations = _load_annotations(series_id)
+    if not record.get("fields", {}).get("title", "").strip():
+        record.setdefault("fields", {})["title"] = _next_auto_number(annotations)
     record["id"] = str(uuid4())
     record["created"] = now
     record["modified"] = now
-    annotations = _load_annotations(series_id)
     annotations.append(record)
     _save_annotations(series_id, annotations)
     return record
