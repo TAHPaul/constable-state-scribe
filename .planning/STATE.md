@@ -3,15 +3,15 @@ gsd_state_version: 1.0
 milestone: v1.0
 milestone_name: milestone
 status: executing
-stopped_at: Phase 2 Plan 09 complete (2026-05-06) — 02-08 remaining
-last_updated: "2026-05-06T19:15:00Z"
-last_activity: 2026-05-06 -- Plan 02-09 complete; viewport sync rAF throttle implemented
+stopped_at: Phase 2 Plan 08 complete (2026-05-06) — Phase 2 all plans done
+last_updated: "2026-05-06T19:30:00Z"
+last_activity: 2026-05-06 -- Plan 02-08 complete; auto-number, linked sync, human-readable linked refs
 progress:
   total_phases: 3
   completed_phases: 1
   total_plans: 15
-  completed_plans: 14
-  percent: 86
+  completed_plans: 15
+  percent: 93
 ---
 
 # Project State
@@ -25,12 +25,12 @@ See: .planning/PROJECT.md (updated 2026-05-05)
 
 ## Current Position
 
-Phase: Phase 2 gap closure
-Plan: 02-08 (Wave 7) remaining; 02-09 complete
-Status: Gap closure executing — 02-07 and 02-09 done; 02-08 (auto-numbering, linked metadata sync, linked-to display) pending
-Last activity: 2026-05-06 -- Plan 02-09 complete: viewport sync rAF throttle added to sync.js
+Phase: Phase 2 gap closure — COMPLETE
+Plan: All 9 plans done (02-01 through 02-09 including 02-08)
+Status: Phase 2 complete — all annotation and comparison features implemented
+Last activity: 2026-05-06 -- Plan 02-08 complete: auto-number A001+ server-side, linked pair metadata sync, human-readable linked refs in form and sidebar
 
-Progress: [█████████░] 86% (Phase 1 complete; Phase 2: 8/9 plans done; Phase 3: 0 started)
+Progress: [█████████░] 93% (Phase 1 complete; Phase 2: 9/9 plans done; Phase 3: 0 started)
 
 ## Performance Metrics
 
@@ -108,6 +108,9 @@ Recent decisions affecting current work:
 - Point annotation tool removed from toolbar per UAT — researcher confirmed confusing UX; point data model preserved in annotations.json for existing records (Plan 02-07)
 - rAF throttle in wireViewportSync uses latest-only coalescing (cancel + re-schedule) — sync reflects final viewport position after rapid kinetic pan; isSyncing inside rAF callback guards actual panTo/zoomTo calls (Plan 02-09)
 - cleanup() in wireViewportSync cancels pending rAFs before removing OSD handlers — prevents stale callbacks calling panTo on destroyed right viewer (T-02P9-02 mitigation) (Plan 02-09)
+- Auto-number counter uses len(annotations)+1 across the whole series (not per-state) for globally unique A001+ labels within a series; assigned server-side in create_annotation (Plan 02-08)
+- Partner sync in form.js _handleSave is fire-and-forget (no await) so form closes immediately; sync failure is console.error only (Plan 02-08)
+- _renderLinkedNotice falls back to raw linked_annotation_id if partner not found in store; sidebar linkedRef IIFE returns empty string in same case (Plan 02-08)
 
 ### Pending Todos
 
@@ -134,6 +137,6 @@ Items acknowledged and carried forward:
 
 ## Session Continuity
 
-Last session: 2026-05-06T19:15:00Z
-Stopped at: Phase 2 Plan 09 complete — 02-08 remaining
+Last session: 2026-05-06T19:30:00Z
+Stopped at: Phase 2 complete — all 9 plans done (02-08 was final plan)
 Resume file: None

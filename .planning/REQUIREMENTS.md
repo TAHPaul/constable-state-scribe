@@ -20,18 +20,18 @@
 - [ ] **ANNOT-01**: User can place a point annotation on a specific location in the image
 - [ ] **ANNOT-02**: User can draw a rectangular area annotation on the image
 - [ ] **ANNOT-03**: User can draw a freehand region annotation on the image
-- [ ] **ANNOT-04**: User can attach a text note to any annotation
-- [ ] **ANNOT-05**: User can tag an annotation with one or more change types from a predefined vocabulary (e.g. burnishing, reworking, degradation) and add custom tags
+- [x] **ANNOT-04**: User can attach a text note to any annotation *(Delivered in Phase 2: Annotation and Comparison — 2026-05-06)*
+- [x] **ANNOT-05**: User can tag an annotation with one or more change types from a predefined vocabulary (e.g. burnishing, reworking, degradation) and add custom tags *(Delivered in Phase 2: Annotation and Comparison — 2026-05-06)*
 - [ ] **ANNOT-06**: User can edit the text, tags, and shape of any existing annotation
 - [ ] **ANNOT-07**: User can delete any annotation
 - [ ] **ANNOT-08**: User can undo and redo annotation actions within a session (Cmd+Z / Cmd+Shift+Z)
-- [ ] **ANNOT-09**: Annotations store created and modified timestamps automatically
-- [ ] **ANNOT-10**: User can view all annotations for a state in a scrollable sidebar list; clicking an annotation in the list jumps the viewer to that annotation's location
+- [x] **ANNOT-09**: Annotations store created and modified timestamps automatically *(Delivered in Phase 2: Annotation and Comparison — 2026-05-06)*
+- [x] **ANNOT-10**: User can view all annotations for a state in a scrollable sidebar list; clicking an annotation in the list jumps the viewer to that annotation's location *(Delivered in Phase 2: Annotation and Comparison — 2026-05-06)*
 
 ### Annotation Types (LINK)
 
 - [x] **LINK-01**: User can place a linked annotation in comparison mode that records the same image-space region on two states simultaneously (annotation placed in synced comparison view; one annotation, two state references) *(Delivered in Phase 2: Annotation and Comparison — 2026-05-06)*
-- [ ] **LINK-02**: User can place an independent (state-specific) annotation on a single state for marks that exist on only one state (e.g. degradation, paper defects)
+- [x] **LINK-02**: User can place an independent (state-specific) annotation on a single state for marks that exist on only one state (e.g. degradation, paper defects) *(Delivered in Phase 2: Annotation and Comparison — 2026-05-06)*
 
 ### Comparison (COMP)
 

@@ -13,7 +13,7 @@ Three phases deliver a working HIROX annotation tool for Fitzwilliam Museum cura
 Decimal phases appear between their surrounding integers in numeric order.
 
 - [x] **Phase 1: Foundation** - Local server, tile serving, single OSD viewer, series/state browser, and drag-and-drop state ordering
-- [x] **Phase 2: Annotation and Comparison** - Full annotation CRUD, sidebar, undo/redo, side-by-side synced comparison, linked and independent annotation types
+- [x] **Phase 2: Annotation and Comparison** - Full annotation CRUD, sidebar, undo/redo, side-by-side synced comparison, linked and independent annotation types — Complete 2026-05-06
 - [ ] **Phase 3: Export** - CSV and PDF annotation report export
 
 ## Phase Details
@@ -93,7 +93,7 @@ Plans:
 - [x] 02-09-PLAN.md — Gap closure: viewport sync rAF throttle (sync.js only — no shared files with 02-07)
 
 **Wave 7** *(gap closure — blocked on Wave 6 completion)*
-- [ ] 02-08-PLAN.md — Gap closure: auto-numbering, linked metadata sync, human-readable linked-to reference
+- [x] 02-08-PLAN.md — Gap closure: auto-numbering, linked metadata sync, human-readable linked-to reference
 
 **Cross-cutting constraints:**
 - Coordinates MUST be stored in image pixel space — `viewerElementToImageCoordinates()` at capture, `imageToViewerElementCoordinates()` at display
@@ -118,5 +118,5 @@ Phases execute in numeric order: 1 → 2 → 3
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
 | 1. Foundation | 6/6 | Complete | 2026-05-06 |
-| 2. Annotation and Comparison | 8/9 | Gap closure in progress | 2026-05-06 |
+| 2. Annotation and Comparison | 9/9 | Complete | 2026-05-06 |
 | 3. Export | 0/TBD | Not started | - |
