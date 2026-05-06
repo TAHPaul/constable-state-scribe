@@ -1,0 +1,525 @@
+/* annotation.css — annotation tool bar, form panel, crosshair, Annotorious pointer-events */
+
+/* Tool buttons in top bar */
+.annot-tools {
+  display: flex;
+  gap: var(--space-xs);
+  align-items: center;
+}
+
+.annot-tool-btn {
+  background: var(--color-surface-raised);
+  color: var(--color-text-secondary);
+  border: 1px solid var(--color-border);
+  border-radius: 3px;
+  padding: 8px 8px;
+  font-size: 14px;
+  cursor: pointer;
+  line-height: 1;
+}
+
+.annot-tool-btn:hover {
+  background: var(--color-border);
+  color: var(--color-text-primary);
+}
+
+.annot-tool-btn[aria-pressed="true"] {
+  background: var(--color-accent-tint);
+  border-color: var(--color-accent);
+  color: var(--color-accent-text);
+}
+
+/* Compare button */
+#compare-btn {
+  background: var(--color-surface-raised);
+  color: var(--color-text-primary);
+  border: 1px solid var(--color-border);
+  border-radius: 3px;
+  padding: 8px 12px;
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+#compare-btn:hover {
+  background: var(--color-border);
+}
+
+#compare-btn.is-active,
+#compare-btn[aria-pressed="true"] {
+  border-color: var(--color-accent);
+}
+
+/* Crosshair cursor when an annotation tool is active */
+.viewer-pane--tool-active {
+  cursor: crosshair;
+}
+
+/* Annotation form panel — positioned absolutely within #sidebar, covers the list */
+.annotation-form {
+  position: absolute;
+  inset: 0;
+  background: var(--color-surface);
+  border-left: 1px solid var(--color-border);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  z-index: 10;
+  transform: translateX(100%);
+  transition: transform 0.15s ease-out;
+}
+
+.annotation-form.is-open {
+  transform: translateX(0);
+  display: flex;
+}
+
+.annot-form-header {
+  height: 40px;
+  flex-shrink: 0;
+  background: var(--color-surface);
+  border-bottom: 1px solid var(--color-border-subtle);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 var(--space-sm);
+}
+
+.annot-form-heading {
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--color-text-primary);
+  margin: 0;
+}
+
+.annot-form-close {
+  background: transparent;
+  border: none;
+  color: var(--color-text-secondary);
+  font-size: 18px;
+  cursor: pointer;
+  padding: 4px 8px;
+  line-height: 1;
+}
+
+.annot-form-close:hover {
+  color: var(--color-text-primary);
+}
+
+.annot-form-body {
+  flex: 1 1 0;
+  overflow-y: auto;
+  padding: var(--space-sm);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-sm);
+}
+
+/* Form field label */
+.annot-field-label {
+  display: block;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--color-text-secondary);
+  margin-bottom: var(--space-xs);
+}
+
+/* Text input and textarea */
+.annot-field-input,
+.annot-field-textarea {
+  width: 100%;
+  background: var(--color-bg);
+  border: 1px solid var(--color-border);
+  border-radius: 3px;
+  color: var(--color-text-primary);
+  font-size: 14px;
+  font-family: inherit;
+  padding: var(--space-xs) var(--space-sm);
+  box-sizing: border-box;
+  resize: none;
+}
+
+.annot-field-input:focus,
+.annot-field-textarea:focus {
+  outline: none;
+  border-color: var(--color-accent);
+}
+
+.annot-field-textarea {
+  min-height: 80px;
+  resize: vertical;
+  line-height: 1.4;
+}
+
+/* Tag input area */
+.tag-input-area {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-xs);
+  padding: var(--space-xs);
+  background: var(--color-bg);
+  border: 1px solid var(--color-border);
+  border-radius: 3px;
+  min-height: 36px;
+  cursor: text;
+  position: relative;
+}
+
+.tag-input-area:focus-within {
+  border-color: var(--color-accent);
+}
+
+.tag-input-area input {
+  background: transparent;
+  border: none;
+  outline: none;
+  color: var(--color-text-primary);
+  font-size: 12px;
+  font-weight: 500;
+  min-width: 80px;
+  flex: 1;
+}
+
+/* Tag chip (in form and sidebar) */
+.tag-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  font-size: 11px;
+  font-weight: 500;
+  padding: 0 4px;
+  border-radius: 10px;
+  background: var(--color-tag-bg);
+  border: 1px solid var(--color-tag-border);
+  color: var(--color-text-secondary);
+  white-space: nowrap;
+  line-height: 1.5;
+}
+
+.tag-chip--removable {
+  cursor: pointer;
+  background: transparent;
+  padding-right: 2px;
+}
+
+.tag-chip--removable:hover {
+  background: var(--color-surface-raised);
+}
+
+/* Tag autocomplete dropdown */
+.tag-autocomplete {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 100%;
+  background: var(--color-surface-raised);
+  border: 1px solid var(--color-border);
+  border-radius: 3px;
+  z-index: 20;
+  list-style: none;
+  margin: 2px 0 0 0;
+  padding: var(--space-xs) 0;
+  max-height: 160px;
+  overflow-y: auto;
+}
+
+.tag-autocomplete li {
+  padding: var(--space-xs) var(--space-sm);
+  font-size: 12px;
+  font-weight: 400;
+  color: var(--color-text-primary);
+  cursor: pointer;
+}
+
+.tag-autocomplete li:hover,
+.tag-autocomplete li[aria-selected="true"] {
+  background: var(--color-border-subtle);
+}
+
+/* Manage vocabulary link */
+.tag-manage-link {
+  font-size: 11px;
+  color: var(--color-text-secondary);
+  text-decoration: underline;
+  background: none;
+  border: none;
+  cursor: pointer;
+  padding: 0;
+  margin-top: var(--space-xs);
+}
+
+.tag-manage-link:hover {
+  color: var(--color-text-primary);
+}
+
+/* Linked annotation notice in form */
+.annot-form-linked-notice {
+  background: var(--color-tag-linked-bg);
+  border: 1px solid var(--color-tag-linked-border);
+  border-radius: 3px;
+  padding: var(--space-xs) var(--space-sm);
+  margin-bottom: var(--space-sm);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-xs);
+}
+
+.annot-form-linked-text {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--color-annot-linked);
+}
+
+.annot-form-break-link {
+  font-size: 12px;
+  font-weight: 500;
+  background: transparent;
+  border: none;
+  color: var(--color-destructive);
+  cursor: pointer;
+  text-decoration: underline;
+  padding: 0;
+  white-space: nowrap;
+}
+
+/* Form footer buttons */
+.annot-form-footer {
+  flex-shrink: 0;
+  padding: var(--space-sm);
+  border-top: 1px solid var(--color-border-subtle);
+  display: flex;
+  gap: var(--space-sm);
+  align-items: center;
+  flex-wrap: wrap;
+}
+
+#annot-save-btn {
+  background: var(--color-accent);
+  color: #1a1a1a;
+  font-size: 12px;
+  font-weight: 500;
+  border: none;
+  border-radius: 3px;
+  padding: 8px 16px;
+  cursor: pointer;
+}
+
+#annot-save-btn:hover {
+  filter: brightness(1.1);
+}
+
+#annot-save-btn:active {
+  filter: brightness(0.9);
+}
+
+#annot-save-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.annot-cancel-btn {
+  background: transparent;
+  color: var(--color-text-secondary);
+  border: 1px solid var(--color-border);
+  border-radius: 3px;
+  padding: 8px 12px;
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.annot-cancel-btn:hover {
+  background: var(--color-surface-raised);
+}
+
+.annot-delete-btn {
+  background: transparent;
+  color: var(--color-destructive);
+  border: 1px solid var(--color-destructive);
+  border-radius: 3px;
+  padding: 8px 12px;
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.annot-delete-btn:hover {
+  background: var(--color-destructive);
+  color: var(--color-text-primary);
+}
+
+/* Inline delete/break-link confirmation row */
+.annot-confirm-row {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+  flex-wrap: wrap;
+  padding-top: var(--space-xs);
+  border-top: 1px solid var(--color-border-subtle);
+  margin-top: var(--space-xs);
+}
+
+.annot-confirm-text {
+  font-size: 12px;
+  font-weight: 400;
+  color: var(--color-destructive);
+  flex: 1;
+}
+
+.annot-confirm-delete {
+  background: var(--color-destructive);
+  color: var(--color-text-primary);
+  border: none;
+  border-radius: 3px;
+  padding: 8px 12px;
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.annot-cancel-delete {
+  background: transparent;
+  color: var(--color-text-secondary);
+  border: 1px solid var(--color-border);
+  border-radius: 3px;
+  padding: 8px 12px;
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+/* Save error message */
+.annot-save-error {
+  font-size: 12px;
+  font-weight: 400;
+  color: var(--color-destructive);
+  width: 100%;
+}
+
+/* Vocabulary editor modal */
+.vocab-editor-scrim {
+  position: fixed;
+  inset: 0;
+  background: var(--color-overlay-bg);
+  z-index: 100;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.vocab-editor-panel {
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: 4px;
+  padding: var(--space-lg);
+  width: 400px;
+  max-height: 80vh;
+  overflow-y: auto;
+  z-index: 101;
+}
+
+.vocab-editor-heading {
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--color-text-primary);
+  margin: 0 0 var(--space-md) 0;
+}
+
+.vocab-editor-instruction {
+  font-size: 12px;
+  font-weight: 400;
+  color: var(--color-text-secondary);
+  margin: 0 0 var(--space-md) 0;
+  line-height: 1.4;
+}
+
+.vocab-editor-list {
+  list-style: none;
+  margin: 0 0 var(--space-md) 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-xs);
+}
+
+.vocab-editor-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: var(--space-xs) var(--space-sm);
+  background: var(--color-bg);
+  border-radius: 3px;
+}
+
+.vocab-editor-term {
+  font-family: ui-monospace, 'Courier New', monospace;
+  font-size: 12px;
+  color: var(--color-text-primary);
+}
+
+.vocab-editor-remove {
+  background: transparent;
+  border: none;
+  color: var(--color-destructive);
+  cursor: pointer;
+  font-size: 14px;
+  padding: 0 4px;
+  line-height: 1;
+}
+
+.vocab-editor-add-row {
+  display: flex;
+  gap: var(--space-sm);
+  margin-bottom: var(--space-md);
+}
+
+.vocab-editor-input {
+  flex: 1;
+  background: var(--color-bg);
+  border: 1px solid var(--color-border);
+  border-radius: 3px;
+  color: var(--color-text-primary);
+  font-size: 14px;
+  font-family: inherit;
+  padding: var(--space-xs) var(--space-sm);
+}
+
+.vocab-editor-input:focus {
+  outline: none;
+  border-color: var(--color-accent);
+}
+
+.vocab-editor-add-btn {
+  background: transparent;
+  color: var(--color-text-primary);
+  border: 1px solid var(--color-border);
+  border-radius: 3px;
+  padding: var(--space-xs) var(--space-sm);
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.vocab-editor-add-btn:hover {
+  background: var(--color-surface-raised);
+}
+
+.vocab-editor-done {
+  display: block;
+  margin-left: auto;
+  background: var(--color-surface-raised);
+  color: var(--color-text-primary);
+  border: 1px solid var(--color-border);
+  border-radius: 3px;
+  padding: 8px 16px;
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.vocab-editor-done:hover {
+  background: var(--color-border);
+}

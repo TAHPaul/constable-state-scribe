@@ -37,3 +37,35 @@
   --color-debug-pass: #27ae60;
   --color-debug-fail: #e74c3c;
 }
+
+/* Phase 2 tokens — appended; Phase 1 tokens above are unchanged */
+:root {
+  /* Layout dimensions — Phase 2 additions */
+  --sidebar-width: 280px;
+  --annot-form-width: 280px;
+  --comparison-label-height: 24px;
+
+  /* Annotation shape colors */
+  --color-annot-point: #c89a3a;
+  --color-annot-rect: #c89a3a;
+  --color-annot-rect-fill: rgba(200, 154, 58, 0.08);
+  --color-annot-hover: rgba(200, 154, 58, 0.25);
+  --color-annot-selected: rgba(200, 154, 58, 0.35);
+
+  /* Linked annotation colors */
+  --color-annot-linked: #5b9bd5;
+  --color-annot-linked-tint: rgba(91, 155, 213, 0.12);
+
+  /* Sidebar colors */
+  --color-sidebar-item-hover: rgba(255, 255, 255, 0.04);
+  --color-sidebar-item-active: rgba(200, 154, 58, 0.10);
+
+  /* Tag chip colors */
+  --color-tag-bg: #3a3220;
+  --color-tag-border: #6a5a28;
+  --color-tag-linked-bg: #1e2d3a;
+  --color-tag-linked-border: #2d4a6a;
+
+  /* Destructive hover */
+  --color-destructive-hover: #e74c3c;
+}

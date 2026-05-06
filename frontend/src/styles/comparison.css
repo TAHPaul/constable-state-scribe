@@ -1,0 +1,74 @@
+/* comparison.css — split viewer layout, pane labels, active pane indicator */
+
+/* Viewer pane state label (comparison mode) */
+.viewer-pane-label {
+  display: none; /* hidden in single-view mode */
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: var(--comparison-label-height);
+  background: rgba(26, 26, 26, 0.85);
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--color-text-secondary);
+  display: flex;
+  align-items: center;
+  padding: 0 var(--space-sm);
+  z-index: 5;
+  pointer-events: none;
+  box-sizing: border-box;
+}
+
+/* In single-view mode, hide pane labels */
+:not(.comparison-mode) .viewer-pane-label {
+  display: none;
+}
+
+/* In comparison mode, show pane labels */
+.comparison-mode .viewer-pane-label {
+  display: flex;
+}
+
+/* Active pane label uses accent text color */
+.viewer-pane--active .viewer-pane-label {
+  color: var(--color-accent-text);
+}
+
+/* Active pane border — left and top edges only */
+.viewer-pane--active {
+  box-shadow: inset 2px 2px 0 var(--color-accent);
+}
+
+/* Divider between split panes */
+.viewer-divider {
+  width: 1px;
+  flex-shrink: 0;
+  background: var(--color-border);
+}
+
+/* State label in top bar for comparison mode */
+/* In comparison mode, #app gets .comparison-mode class */
+.comparison-mode #state-label {
+  display: flex;
+  gap: 4px;
+  align-items: center;
+}
+
+.state-label-left {
+  color: var(--color-text-primary);
+}
+
+.state-label-sep {
+  color: var(--color-text-secondary);
+}
+
+.state-label-right {
+  color: var(--color-text-secondary);
+}
+
+/* Reset button top offset: in comparison mode, pane label (24px) sits above it */
+.comparison-mode .viewer-pane--left #reset-btn,
+.comparison-mode .viewer-pane--right #reset-btn {
+  top: calc(var(--comparison-label-height) + 8px);
+}
