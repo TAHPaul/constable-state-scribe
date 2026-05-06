@@ -421,9 +421,8 @@ async function init() {
                 }
                 _refreshAnnotations(currentLeftStateId);
             },
-            onDelete: (deletedId, partnerRecord) => {
-                const deleted = getAnnotationById(deletedId) || { id: deletedId };
-                undoExecute(new DeleteAnnotation(currentSeriesId, deleted, partnerRecord || null));
+            onDelete: (deletedRecord, partnerRecord) => {
+                undoExecute(new DeleteAnnotation(currentSeriesId, deletedRecord, partnerRecord || null));
                 _refreshAnnotations(currentLeftStateId);
             },
             onBreakLink: (survivingRecord, partnerRecord) => {

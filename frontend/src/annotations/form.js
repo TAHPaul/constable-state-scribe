@@ -9,7 +9,7 @@ import { addAnnotoriousShape, removeAnnotoriousShape } from "./overlay.js";
 
 // Callbacks wired by main.js after init
 let _onSave = null;     // called with (savedRecord, previousRecord) after POST or PUT
-let _onDelete = null;   // called with (deletedId, partnerRecord) after DELETE
+let _onDelete = null;   // called with (deletedRecord, partnerRecord) after DELETE
 let _onBreakLink = null;  // called with (survivingRecord, partnerRecord) after break-link
 let _currentRecord = null;   // null = new placement, object = edit mode
 let _currentSeriesId = null;
@@ -383,7 +383,7 @@ async function _handleDeleteConfirm() {
             await deleteAnnotation(_currentSeriesId, _currentRecord.id);
             removeAnnotoriousShape(_currentRecord.id);
             removeAnnotation(_currentRecord.id);
-            if (_onDelete) _onDelete(_currentRecord.id, partnerRecord);  // pass partner for undo
+            if (_onDelete) _onDelete(_currentRecord, partnerRecord);  // pass full record for undo
             closeForm();
         } catch (err) {
             console.error("[form] delete failed:", err);
