@@ -3,15 +3,15 @@ gsd_state_version: 1.0
 milestone: v1.0
 milestone_name: milestone
 status: executing
-stopped_at: Phase 2 Plan 02 complete (2026-05-06)
-last_updated: "2026-05-06T15:51:00Z"
-last_activity: 2026-05-06 -- Phase 02 Plan 02 executed; HTML/CSS skeleton — viewer-area, sidebar, annotation toolbar, 3 new CSS files
+stopped_at: Phase 2 Plan 03 complete (2026-05-06)
+last_updated: "2026-05-06T15:58:00Z"
+last_activity: 2026-05-06 -- Phase 02 Plan 03 executed; core annotation workflow — store.js, overlay.js, form.js, sidebar.js, main.js wired
 progress:
   total_phases: 3
   completed_phases: 1
   total_plans: 12
-  completed_plans: 8
-  percent: 42
+  completed_plans: 9
+  percent: 50
 ---
 
 # Project State
@@ -26,31 +26,31 @@ See: .planning/PROJECT.md (updated 2026-05-05)
 ## Current Position
 
 Phase: Phase 2 executing
-Plan: 02-02 complete (2/6 Phase 2 plans executed)
-Status: Phase 2 Plan 02 complete — HTML/CSS frontend skeleton shipped (viewer-area, sidebar, annotation toolbar, 3 CSS files)
-Last activity: 2026-05-06 -- 02-02 executed (index.html restructure, tokens.css Phase 2 tokens, layout.css extensions, annotation.css, sidebar.css, comparison.css)
+Plan: 02-03 complete (3/6 Phase 2 plans executed)
+Status: Phase 2 Plan 03 complete — core annotation workflow shipped (store.js, overlay.js, form.js, sidebar.js, main.js wired)
+Last activity: 2026-05-06 -- 02-03 executed (4 annotation modules created; main.js extended with Annotorious init, tool buttons, sidebar popout, _refreshAnnotations, _jumpToAnnotation)
 
-Progress: [████░░░░░░] 42% (Phase 1 complete; Phase 2: 2/6 plans done)
+Progress: [█████░░░░░] 50% (Phase 1 complete; Phase 2: 3/6 plans done)
 
 ## Performance Metrics
 
 **Velocity:**
 
-- Total plans completed: 7
-- Average duration: ~6.1 min
-- Total execution time: ~43 min
+- Total plans completed: 9
+- Average duration: ~5.7 min
+- Total execution time: ~51 min
 
 **By Phase:**
 
 | Phase | Plans | Total | Avg/Plan |
 |-------|-------|-------|----------|
 | 01-foundation | 6 | ~41 min | ~6.8 min |
-| 02-annotation-comparison | 2 | ~17 min | ~8.5 min |
+| 02-annotation-comparison | 3 | ~21 min | ~7.0 min |
 
 **Recent Trend:**
 
-- Last 8 plans: 01-01 (10 min), 01-02 (10 min), 01-03 (3 min), 01-04 (2 min), 01-05 (8 min), 01-06 (8 min), 02-01 (2 min), 02-02 (15 min)
-- Trend: Consistent; 02-02 normal duration (HTML restructure + 5 CSS files)
+- Last 9 plans: 01-01 (10 min), 01-02 (10 min), 01-03 (3 min), 01-04 (2 min), 01-05 (8 min), 01-06 (8 min), 02-01 (2 min), 02-02 (15 min), 02-03 (4 min)
+- Trend: 02-03 fast (4 min) — annotation workflow well-specified; minimal debugging
 
 *Updated after each plan completion*
 
@@ -87,6 +87,11 @@ Recent decisions affecting current work:
 - Phase 2 DOM skeleton: #viewer-area flex row wraps #viewer-split + #sidebar; .annot-tools toolbar between #state-label and #compare-btn; Annotorious loaded as classic script after OSD, before ES module (Plan 02-02)
 - annotation.css holds .annotation-form with transform:translateX(100%) base + translateX(0) on .is-open — enables CSS slide-in transition without JS display toggle (Plan 02-02)
 - comparison.css uses .comparison-mode class on #app to show/hide .viewer-pane-label and switch state label to flex layout (Plan 02-02)
+- Annotorious rectangle geometry is already in image pixel space for createOSDAnnotator — no viewerElementToImageCoordinates() conversion needed for rectangles (Plan 02-03, RESEARCH.md Pitfall 1)
+- activateRectangleTool() promise removes Annotorious-internal annotation before resolving to caller with rounded image-pixel coords (Plan 02-03)
+- initAnnotorious wired via named viewer.addHandler('open', ...) that removes itself after first fire — fires exactly once per page load (Plan 02-03)
+- _refreshAnnotations(stateId) is the single call point for all annotation state changes: loadAnnotations → setOverlayAnnotations → renderSidebarList (Plan 02-03)
+- Sidebar popout: window.open('/?sidebar=1') + _initSidebarPopout() + BroadcastChannel 'annotations-update' implemented in Plan 03 per D-18 (Plan 02-03)
 
 ### Pending Todos
 
@@ -113,6 +118,6 @@ Items acknowledged and carried forward:
 
 ## Session Continuity
 
-Last session: 2026-05-06T15:51:00Z
-Stopped at: Phase 2 Plan 02 complete (2026-05-06)
+Last session: 2026-05-06T15:58:00Z
+Stopped at: Phase 2 Plan 03 complete (2026-05-06)
 Resume file: None
