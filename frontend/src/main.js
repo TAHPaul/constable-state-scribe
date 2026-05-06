@@ -12,7 +12,7 @@ import {
 import { renderFilmstrip, updateActiveItem } from "./series/filmstrip.js";
 import { openReorderModal } from "./series/reorder.js";
 import { loadAnnotations, getAnnotationsForState, getAnnotationById, addAnnotation, clearAnnotations, initBroadcast } from "./annotations/store.js";
-import { initOverlay, setOverlayAnnotations, activateRectangleTool, onAnnotationClick, getAnno, buildAnnotoriousShape } from "./annotations/overlay.js";
+import { initOverlay, setOverlayAnnotations, activateRectangleTool, onAnnotationClick, getAnno, buildAnnotoriousShape, addAnnotoriousShape } from "./annotations/overlay.js";
 import { initForm, openForm, openFormForNew, closeForm, updateFormContext } from "./annotations/form.js";
 import { renderSidebarList, highlightSidebarItem } from "./annotations/sidebar.js";
 import {
@@ -347,7 +347,7 @@ async function _createLinkedAnnotationPair(coords, type) {
 function _initSidebarPopout() {
     // Hide everything except the sidebar
     document.getElementById("topbar")?.style.setProperty("display", "none");
-    document.getElementById("viewer-area")?.style.setProperty("display", "none");
+    document.getElementById("viewer-split")?.style.setProperty("display", "none");
     document.getElementById("filmstrip")?.style.setProperty("display", "none");
     document.getElementById("sidebar")?.style.setProperty("width", "100%");
     document.getElementById("sidebar")?.style.setProperty("border-left", "none");
@@ -497,7 +497,9 @@ async function init() {
             document.getElementById("viewer-pane")?.classList.add("viewer-pane--tool-active");
 
             if (btn.dataset.tool === "rectangle") {
+                viewer.setMouseNavEnabled(false);
                 activateRectangleTool().then(async (coords) => {
+                    viewer.setMouseNavEnabled(true);
                     btn.setAttribute("aria-pressed", "false");
                     document.getElementById("viewer-pane")?.classList.remove("viewer-pane--tool-active");
 
@@ -519,6 +521,7 @@ async function init() {
                         });
                     }
                 }).catch(() => {
+                    viewer.setMouseNavEnabled(true);
                     btn.setAttribute("aria-pressed", "false");
                     document.getElementById("viewer-pane")?.classList.remove("viewer-pane--tool-active");
                 });

@@ -279,7 +279,8 @@ async function _handleSave() {
             const updated = { ..._currentRecord, fields };
             const saved = await putAnnotation(_currentSeriesId, _currentRecord.id, updated);
             updateAnnotation(saved);
-            addAnnotoriousShape(saved);  // refresh shape (update style if link status changed)
+            removeAnnotoriousShape(saved.id);  // remove stale shape before re-adding (Annotorious rejects duplicate IDs)
+            addAnnotoriousShape(saved);
             if (_onSave) _onSave(saved, previousRecord);  // second arg = previousRecord for EditAnnotation undo
             closeForm();
         } else {
