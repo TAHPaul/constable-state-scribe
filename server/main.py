@@ -32,5 +32,10 @@ app.include_router(series.router)
 app.include_router(project_routes.router)
 
 settings = get_settings()
-app.mount("/tiles", StaticFiles(directory=str(settings.image_root)), name="tiles")
+# check_dir=False: defer directory existence check to lifespan startup validation.
+# Starlette StaticFiles validates the directory on construction — with placeholder
+# image_root in config.toml, module import would fail. The lifespan already does
+# image_root.exists() and raises a clear RuntimeError, so check_dir=False here
+# avoids a duplicate (and less helpful) error on import.
+app.mount("/tiles", StaticFiles(directory=str(settings.image_root), check_dir=False), name="tiles")
 app.mount("/", StaticFiles(directory="frontend", html=True), name="frontend")
