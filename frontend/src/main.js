@@ -85,11 +85,24 @@ async function init() {
     const reorderBtn = document.getElementById("reorder-btn");
     if (reorderBtn) {
         reorderBtn.addEventListener("click", () => {
-            // Pass current series and states to the modal
-            // currentSeriesId and currentStates are module-level vars updated by loadSeries()
-            if (currentSeriesId) {
-                openReorderModal(currentSeriesId, currentStates);
-            }
+            if (!currentSeriesId) return;
+            openReorderModal(currentSeriesId, currentStates, async (newOrder) => {
+                // Re-fetch states in their new server-persisted order and re-render filmstrip.
+                // This avoids a page reload while keeping the client in sync with project.json.
+                // (Gap closure: Test 5 — filmstrip must update in-place after reorder)
+                try {
+                    const refreshed = await getStates(currentSeriesId);
+                    currentStates = refreshed;
+                    const activeId = refreshed[0] ? refreshed[0].id : null;
+                    renderFilmstrip(currentSeriesId, refreshed, activeId, (state) => {
+                        loadState(viewer, state.dzi_url);
+                        setActiveState(state.id);
+                        updateActiveItem(state.id);
+                    });
+                } catch (err) {
+                    console.error("[main] Failed to refresh states after reorder:", err);
+                }
+            });
         });
     }
 
