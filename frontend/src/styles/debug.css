@@ -1,0 +1,28 @@
+.coord-debug {
+  position: absolute;
+  top: var(--space-sm);
+  right: var(--space-sm);
+  z-index: 50;
+  background: rgba(0, 0, 0, 0.8);
+  padding: var(--space-sm) var(--space-md);
+  border-radius: 3px;
+  font-family: ui-monospace, 'Courier New', monospace;
+  font-size: 12px;
+  font-weight: 400;
+  line-height: 1.4;
+  color: var(--color-text-primary);
+  pointer-events: none;
+  white-space: pre;
+}
+
+.coord-debug-line {
+  display: block;
+}
+
+.coord-debug-line.pass {
+  color: var(--color-debug-pass);
+}
+
+.coord-debug-line.fail {
+  color: var(--color-debug-fail);
+}
