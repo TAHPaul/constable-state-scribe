@@ -10,11 +10,11 @@ See: .planning/PROJECT.md (updated 2026-05-05)
 ## Current Position
 
 Phase: 1 of 3 (Foundation)
-Plan: 1 of 5 in current phase
+Plan: 2 of 5 in current phase
 Status: Executing — Phase 1
-Last activity: 2026-05-06 — Plan 01 complete: FastAPI server bootstrap (config, lifespan, StaticFiles mounts)
+Last activity: 2026-05-06 — Plan 02 complete: API routes (series, states, thumbnail, project-json) with safe_path() and atomic writes
 
-Progress: [██░░░░░░░░] 7%
+Progress: [████░░░░░░] 13%
 
 ## Performance Metrics
 
@@ -49,7 +49,10 @@ Recent decisions affecting current work:
 - Registration seam: Image registration integration (applied mathematics department, parallel project) must not be built in any phase; architecture must leave a clean hook for future integration
 - Config: tomllib (stdlib) + plain BaseModel + @lru_cache for config.toml loading — no pydantic-settings
 - StaticFiles: /tiles mount deferred to lifespan (after IMAGE_ROOT validation) so module import succeeds with placeholder path
-- Route order: include_router calls must precede all app.mount() calls — enforced by comment in main.py
+- Route order: include_router calls must precede all app.mount() calls — enforced in main.py (lines 31-32 before lines 35-36)
+- safe_path(): raises HTTP 400 for traversal attempts; applied to all handlers using series_id/state_id path params
+- Thumbnail level: max_level - ceil(log2(max_dim/tile_size)); fallback is level+1, never level 0 (1x1 pixel)
+- Atomic writes: os.replace() for project.json; pattern in server/routes/project.py
 
 ### Pending Todos
 
@@ -77,5 +80,5 @@ Items acknowledged and carried forward:
 ## Session Continuity
 
 Last session: 2026-05-06
-Stopped at: Completed Phase 1 Plan 01 — FastAPI server bootstrap
-Resume file: .planning/phases/01-foundation/01-PLAN-02.md
+Stopped at: Completed Phase 1 Plan 02 — API routes (series, thumbnail, project-json)
+Resume file: .planning/phases/01-foundation/01-PLAN-03.md
