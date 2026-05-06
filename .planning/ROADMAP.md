@@ -12,7 +12,7 @@ Three phases deliver a working HIROX annotation tool for Fitzwilliam Museum cura
 
 Decimal phases appear between their surrounding integers in numeric order.
 
-- [ ] **Phase 1: Foundation** - Local server, tile serving, single OSD viewer, series/state browser, and drag-and-drop state ordering
+- [x] **Phase 1: Foundation** - Local server, tile serving, single OSD viewer, series/state browser, and drag-and-drop state ordering
 - [ ] **Phase 2: Annotation and Comparison** - Full annotation CRUD, sidebar, undo/redo, side-by-side synced comparison, linked and independent annotation types
 - [ ] **Phase 3: Export** - CSV and PDF annotation report export
 
@@ -34,17 +34,17 @@ Decimal phases appear between their surrounding integers in numeric order.
 Plans:
 
 **Wave 1**
-- [ ] 01-PLAN-01.md — FastAPI server bootstrap (config.toml, config.py, main.py, StaticFiles mounts)
+- [x] 01-PLAN-01.md — FastAPI server bootstrap (config.toml, config.py, main.py, StaticFiles mounts)
 
 **Wave 2** *(blocked on Wave 1 completion)*
-- [ ] 01-PLAN-02.md — API routes (series listing, state listing, thumbnail serving, project-json CRUD)
-- [ ] 01-PLAN-03.md — OSD viewer frontend (vendor OSD 6.0.2, HTML entry point, 5 CSS files, viewer + coordinate validation)
+- [x] 01-PLAN-02.md — API routes (series listing, state listing, thumbnail serving, project-json CRUD)
+- [x] 01-PLAN-03.md — OSD viewer frontend (vendor OSD 6.0.2, HTML entry point, 5 CSS files, viewer + coordinate validation)
 
 **Wave 3** *(blocked on Wave 2 completion)*
-- [ ] 01-PLAN-04.md — Series browser + filmstrip + API client (dynamic series/state navigation)
+- [x] 01-PLAN-04.md — Series browser + filmstrip + API client (dynamic series/state navigation)
 
 **Wave 4** *(blocked on Wave 3 completion)*
-- [ ] 01-PLAN-05.md — Reorder mode modal (drag-and-drop state ordering, auto-save to project.json)
+- [x] 01-PLAN-05.md — Reorder mode modal (drag-and-drop state ordering, auto-save to project.json)
 
 **Wave 5** *(gap closure — blocked on Wave 4 completion)*
 - [x] 01-PLAN-06.md — Gap closure: filmstrip in-place refresh after reorder + viewport save/restore on state switch + reset button

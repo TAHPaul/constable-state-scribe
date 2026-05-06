@@ -12,13 +12,11 @@ Researchers can annotate differences between states at full HIROX resolution and
 
 ### Validated
 
-(None yet — ship to validate)
+- [x] DeepZoom viewer that handles full HIROX resolution smoothly (.dzi format via OpenSeadragon) — *Validated in Phase 1: Foundation (2026-05-06)*
+- [x] Browse and manage multiple print series, each with an ordered sequence of states — *Validated in Phase 1: Foundation (2026-05-06)*
+- [x] State sequence management: pre-ordered states display correctly; unordered states can be sequenced via drag-and-drop — *Validated in Phase 1: Foundation (2026-05-06)*
 
 ### Active
-
-- [ ] DeepZoom viewer that handles full HIROX resolution smoothly (.dzi format via OpenSeadragon)
-- [ ] Browse and manage multiple print series, each with an ordered sequence of states
-- [ ] State sequence management: pre-ordered states display correctly; unordered states can be sequenced via drag-and-drop
 - [ ] Annotate specific regions on an image (point, area, freehand)
 - [ ] Linked annotations: annotate the same viewport position across two states simultaneously (placed in comparison mode, linked by viewport sync)
 - [ ] Independent (state-specific) annotations for marks that exist on only one state (e.g. degradation)
@@ -63,7 +61,7 @@ Researchers can annotate differences between states at full HIROX resolution and
 | Synced viewport for linked annotations | Researchers place annotations in comparison view — same position links naturally | — Pending |
 
 ---
-*Last updated: 2026-05-05 after initialization*
+*Last updated: 2026-05-06 — Phase 1 Foundation complete*
 
 ## Evolution
 

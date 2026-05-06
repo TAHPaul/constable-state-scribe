@@ -1,5 +1,5 @@
 ---
-status: partial
+status: complete
 phase: 01-foundation
 source: [01-VERIFICATION.md]
 started: 2026-05-06
@@ -8,7 +8,7 @@ updated: 2026-05-06
 
 ## Current Test
 
-[Plan 06 gap closure — awaiting human testing of H6]
+[testing complete — all 7 tests passed or resolved]
 
 ## Setup
 
@@ -50,14 +50,14 @@ severity: minor
 
 ### 7. Plan 06 gap closure behaviors (H6)
 expected: (a) After reorder modal closes (Done or Escape), filmstrip updates in-place to show new state order without page reload. (b) Clicking a filmstrip item to switch states keeps the current zoom level and pan position. (c) Clicking the ⌂ Reset button returns the viewer to fit-to-viewer.
-result: pending
+result: pass
 
 ## Summary
 
 total: 7
-passed: 4
+passed: 5
 issues: 2
-pending: 1
+pending: 0
 skipped: 0
 blocked: 0
 
@@ -76,7 +76,7 @@ blocked: 0
   test: 6
 
 - truth: "Plan 06 behaviors work correctly in the browser (filmstrip in-place refresh, viewport retention, reset button)."
-  status: pending
-  reason: "Plan 06 code verified statically (29/29 automated checks pass) but live browser testing required for drop event timing, OSD open handler, and button click."
+  status: resolved
+  resolution: "Human-approved 2026-05-06 — all three behaviors confirmed in live browser"
   severity: major
   test: 7

@@ -10,10 +10,10 @@
 
 ### Viewer (VIEWER)
 
-- [ ] **VIEWER-01**: User can load and view a DeepZoom (.dzi) image pyramid at full HIROX resolution with smooth tile-based pan and zoom
-- [ ] **VIEWER-02**: User can navigate between print series and their ordered state sequences via a series/state browser
-- [ ] **VIEWER-03**: User can see a filmstrip of state thumbnails for quick visual navigation across all states in a series
-- [ ] **VIEWER-04**: User can reorder states within a series via drag-and-drop (for states whose sequence is not yet established)
+- [x] **VIEWER-01**: User can load and view a DeepZoom (.dzi) image pyramid at full HIROX resolution with smooth tile-based pan and zoom *(Validated in Phase 1: Foundation — 2026-05-06)*
+- [x] **VIEWER-02**: User can navigate between print series and their ordered state sequences via a series/state browser *(Validated in Phase 1: Foundation — 2026-05-06)*
+- [x] **VIEWER-03**: User can see a filmstrip of state thumbnails for quick visual navigation across all states in a series *(Validated in Phase 1: Foundation — 2026-05-06)*
+- [x] **VIEWER-04**: User can reorder states within a series via drag-and-drop (for states whose sequence is not yet established) *(Validated in Phase 1: Foundation — 2026-05-06)*
 
 ### Annotation (ANNOT)
 
