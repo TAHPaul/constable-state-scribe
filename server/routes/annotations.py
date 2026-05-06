@@ -2,12 +2,29 @@ import json
 import os
 from datetime import datetime, timezone
 from pathlib import Path
+from typing import Any, Optional
 from uuid import uuid4
 
 from fastapi import APIRouter, HTTPException
+from pydantic import BaseModel
 
 from server.config import get_settings
 from server.routes.series import safe_path
+
+
+class AnnotationPayload(BaseModel):
+    """Minimal schema for annotation POST and PUT payloads.
+
+    Validates that required fields are present so structurally invalid annotations
+    cannot be persisted and crash the frontend (WR-03).
+    """
+
+    type: str
+    state_id: str
+    series_id: str
+    coords: dict[str, Any]
+    fields: dict[str, Any] = {}
+    linked_annotation_id: Optional[str] = None
 
 router = APIRouter(prefix="/api")
 
@@ -58,32 +75,34 @@ async def get_annotations(series_id: str):
 
 
 @router.post("/series/{series_id}/annotations", status_code=201)
-async def create_annotation(series_id: str, payload: dict):
+async def create_annotation(series_id: str, payload: AnnotationPayload):
     """Create a new annotation. Server assigns id, created, and modified timestamps."""
     now = datetime.now(timezone.utc).isoformat()
-    payload["id"] = str(uuid4())
-    payload["created"] = now
-    payload["modified"] = now
+    record = payload.model_dump()
+    record["id"] = str(uuid4())
+    record["created"] = now
+    record["modified"] = now
     annotations = _load_annotations(series_id)
-    annotations.append(payload)
+    annotations.append(record)
     _save_annotations(series_id, annotations)
-    return payload
+    return record
 
 
 @router.put("/series/{series_id}/annotations/{annotation_id}")
-async def update_annotation(series_id: str, annotation_id: str, payload: dict):
+async def update_annotation(series_id: str, annotation_id: str, payload: AnnotationPayload):
     """Update an existing annotation. Preserves created timestamp; updates modified."""
     now = datetime.now(timezone.utc).isoformat()
     annotations = _load_annotations(series_id)
     idx = next((i for i, a in enumerate(annotations) if a["id"] == annotation_id), None)
     if idx is None:
         raise HTTPException(status_code=404, detail=f"Annotation not found: {annotation_id}")
-    payload["id"] = annotation_id
-    payload["created"] = annotations[idx].get("created", now)
-    payload["modified"] = now
-    annotations[idx] = payload
+    record = payload.model_dump()
+    record["id"] = annotation_id
+    record["created"] = annotations[idx].get("created", now)
+    record["modified"] = now
+    annotations[idx] = record
     _save_annotations(series_id, annotations)
-    return payload
+    return record
 
 
 @router.delete("/series/{series_id}/annotations/{annotation_id}", status_code=204)
