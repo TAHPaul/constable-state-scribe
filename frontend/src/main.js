@@ -52,7 +52,20 @@ function _annotoriousStyleFn(annotation) {
 function _broadcastAnnotations() {
     if (!_broadcastChannel || !currentLeftStateId) return;
     const annotations = getAnnotationsForState(currentLeftStateId);
-    _broadcastChannel.postMessage({ type: "annotations-update", annotations });
+    if (isComparisonMode && currentRightStateId) {
+        // Comparison mode: send full payload so pop-out can render three-section layout (Gap 19).
+        const rightAnnotations = getAnnotationsForState(currentRightStateId);
+        _broadcastChannel.postMessage({
+            type: "annotations-update",
+            annotations,
+            isComparisonMode: true,
+            rightAnnotations,
+            leftStateId: currentLeftStateId,
+            rightStateId: currentRightStateId,
+        });
+    } else {
+        _broadcastChannel.postMessage({ type: "annotations-update", annotations });
+    }
 }
 
 async function _refreshAnnotations(stateId) {
@@ -434,11 +447,27 @@ function _initSidebarPopout() {
     const bc = new BroadcastChannel("annotations-update");
     bc.onmessage = (event) => {
         if (event.data.type === "annotations-update") {
-            renderSidebarList(event.data.annotations, {
-                onItemClick: (record) => {
-                    bc.postMessage({ type: "jump-to-annotation", annotationId: record.id });
-                },
-            });
+            if (event.data.isComparisonMode) {
+                // Comparison mode: render three-section layout mirroring the main sidebar (Gap 19).
+                renderComparisonSidebarList({
+                    leftAnnotations:  event.data.annotations,
+                    rightAnnotations: event.data.rightAnnotations || [],
+                    leftStateId:      event.data.leftStateId,
+                    rightStateId:     event.data.rightStateId,
+                    onLeftItemClick: (record) => {
+                        bc.postMessage({ type: "jump-to-annotation", annotationId: record.id });
+                    },
+                    onRightItemClick: (record) => {
+                        bc.postMessage({ type: "jump-to-annotation", annotationId: record.id });
+                    },
+                });
+            } else {
+                renderSidebarList(event.data.annotations, {
+                    onItemClick: (record) => {
+                        bc.postMessage({ type: "jump-to-annotation", annotationId: record.id });
+                    },
+                });
+            }
         }
     };
     const headingEl = document.querySelector(".sidebar-heading");
