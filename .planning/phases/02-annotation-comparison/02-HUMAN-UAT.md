@@ -1,9 +1,9 @@
 ---
-status: partial
+status: resolved
 phase: 02-annotation-comparison
 source: [02-VERIFICATION.md]
 started: 2026-05-06T00:00:00Z
-updated: 2026-05-07T00:00:00Z
+updated: 2026-05-07T14:00:00Z
 re_verification: true
 gaps_closed:
   - "Point annotation tool button removed from toolbar (plan 07)"
@@ -31,11 +31,12 @@ gaps_closed:
   - "Undo/redo keyboard shortcuts removed per researcher request (Test 3 — plan 18)"
   - "Click+drag during draw now draws rectangle, not pans — pointer-events fix (Test 4 — plan 18)"
   - "Zoom lag fixed: animation-finish event added to viewport sync (Test 2 — plan 19)"
+  - "Linked annotation move/resize syncs partner coords to server; form save uses fresh store record (Gap 15 — plan 20)"
 ---
 
 ## Current Test
 
-[awaiting re-test after gap-closure plans 16-19 — test data reset, fresh start]
+[testing complete]
 
 ## Previous Issues Now Resolved
 
@@ -69,56 +70,64 @@ gaps_closed:
 
 ### 1. Rectangle annotation — draw, save, reload
 expected: Draw a rectangle annotation on a state image. Save it. Reload the page. The annotation overlay must appear at the same image location (same pixel position). Coordinates stored in image pixel space survive any zoom/pan changes between saves.
-result: [pending]
+result: pass
 
 ### 2. Viewport sync — zoom accuracy
 expected: Enter comparison mode. Zoom via scroll in the left viewer (action 1) — the right viewer should mirror that zoom level fully after the scroll animation settles (~0.3s), with no 1-stage lag. Zoom out (action 2) — right viewer follows correctly. Pan should still mirror smoothly. No oscillation between the two viewers.
-result: [pending]
+result: issue
+reported: "Works partially. It does now track the movement and zoom level properly, however, in comparison mode the zoom is quite jumpy and laggy if you zoom in many steps in one time (so a big scroll). A single scroll works fine with the 0.3s delay for the other side. If there is any way to link the two up seamlessly that would be nice, but not entirely necessary. The laggy/jumpiness of the big zoom should be solved, however."
+severity: minor
 
 ### 3. Undo/redo removed
 expected: Cmd+Z and Cmd+Shift+Z do nothing — undo/redo has been removed per your request. Annotations can be deleted individually via the form.
-result: [pending]
+result: pass
 
 ### 4. Navigation disabled during annotation draw
 expected: Select the rectangle draw tool. Single click — no zoom. Click+hold+drag — draws a rectangle (no panning). Scroll — no zoom. Navigation (pan + zoom) restores fully after draw completes or is cancelled. Works in both left and right viewers.
-result: [pending]
+result: issue
+reported: "This works partially. The rectangle tool still only works on one of the two viewers, whichever of the two is active/last clicked when the tool is activated. It should work on either side whenever it is activated. In those cases: single click works (no zoom, starts the corner of the annotation area); click+hold+drag does not work and instead pans; scrolling does not zoom (correct)."
+severity: major
 
 ### 5. Draw tool works on right viewer + provisional shape
 expected: In comparison mode, click the right viewer pane to make it active. Select the rectangle draw tool. Draw a rectangle — it should activate on the right viewer. After drawing (before saving), the rectangle outline appears immediately in the right viewer. In single-view mode, the provisional shape appears in the left viewer. Cancel form — provisional shape disappears cleanly.
-result: [pending]
+result: pass
 
 ### 6. IA/LA auto-number labels
 expected: New independent annotations (single-view or right-viewer-only) receive IA001, IA002... labels. New linked pairs both show the same LA001 label in the sidebar — left and right entries share the same string. Titles can still be overridden manually. Existing A001-style records are unaffected.
-result: [pending]
+result: issue
+reported: "This works. It only now jumps two numbers between new annotations, this should just be one. (So annotation 1 is LA001 on both states, the next is LA002 instead of LA003)"
+severity: minor
 
 ### 7. Sidebar updates on annotation selection
 expected: In comparison mode, click an annotation shape in the left viewer. The sidebar switches to show left-pane annotations and highlights the selected item, even if the right pane was last active.
-result: [pending]
+result: pass
 
 Context: The new sidebar shows all annotations at all times. 
 
 ### 8. Delete / break-link clears right-pane shape immediately
 expected: In comparison mode, delete a linked annotation. Partner shape disappears from the right viewer immediately — no navigate-away needed. Same for break-link. Data is correctly deleted server-side.
-result: [pending]
+result: pass
 
 ### 9. Linked metadata sync — right-pane sidebar updates after save
 expected: In comparison mode, edit a linked annotation's title/note and save. The right-pane sidebar shows the updated title within ~50ms without navigating away. The form's linked-to reference also updates.
-result: [pending]
+result: pass
 
 ### 10. Comparison sidebar shows both states
 expected: In comparison mode with two states loaded, the sidebar shows three sections: "Linked Pairs" at the top (each pair has ← stateId and → stateId jump buttons), a left-state section below, and a right-state section at the bottom. Clicking a jump button navigates the correct viewer to that annotation. In single-view mode, the sidebar is unchanged (one flat list, no sections).
-result: [pending]
+result: pass
 
 ### 11. Sidebar pop-out BroadcastChannel
 expected: Click the sidebar pop-out button. Add a new annotation in the main window. Pop-out sidebar list updates in real time without interaction. Clicking an item in the pop-out navigates the main viewer.
-result: [pending]
+result: issue
+reported: "This works, although the layout is slightly different from the sidebar when in comparison mode. It only shows the annotations of the current selected print instead of the three sections (shared and the independent ones)."
+severity: minor
 
 ## Summary
 
 total: 11
-passed: 0
-issues: 0
-pending: 11
+passed: 7
+issues: 4
+pending: 0
 skipped: 0
 blocked: 0
 
@@ -204,3 +213,63 @@ resolved_by: plan 02-17 — `onAnnotationUpdate` event wired for both left and r
 status: resolved
 description: creating an independent annotation on a different series that I selected does not create it. It creates the area, allows me to fill in the initial metadata, but after clicking save it isn't saved and disappears. console: annotorious-openseadragon.js:1 Attempt to delete missing annotation: f790ed28-9f20-454f-82d3-fedb6ab78718
 resolved_by: plan 02-16 — `updateFormContext()` now called in filmstrip callback and firstState branch so `form.js` always knows the current series before POST
+
+### Gap 15 - annotation resize + move does not update linked annotation
+status: resolved
+description: Gap 13 was resolved partially (plan 02-17). Resizing and moving is possible, but the changes are not copied to the linked annotation. Moreover, if the annotation is moved/resized while also changing metadata or clicking save on the sidebar, it reverts to the old size/position.
+resolved_by: plan 02-20 — onAnnotationUpdate syncs partner coords to server and refreshes partner shape in both viewer directions; form.js _handleSave uses freshRecord from store so dragged coords are preserved on save
+
+### Gap 16 — Viewport sync jumpy/laggy on rapid multi-step zoom
+status: resolved
+resolved_by: plan 02-21 — canvas-scroll zoom handlers removed from wireViewportSync; zoom sync via animation-finish only
+description: In comparison mode, a fast multi-step scroll zoom causes the right viewer to queue up steps, resulting in jumpy/laggy catch-up. Single-step scroll works fine (~0.3s delay). Root cause likely: each scroll event fires a sync immediately with animation, causing queued animations to stack.
+source: Test 2
+severity: minor
+root_cause: "sync.js lines 104+111 register canvas-scroll for zoom sync; each event calls zoomTo(zoom, null, true) on the receiving viewer immediately. On rapid multi-step scroll, right viewer receives a rapid series of instant jumps to intermediate spring values — visually jumpy. animation-finish already handles accurate final sync; canvas-scroll is redundant and harmful here."
+artifacts:
+  - path: "frontend/src/viewer/sync.js"
+    issue: "lines 104 and 111 register canvas-scroll for zoom sync"
+missing:
+  - "Remove viewerLeft canvas-scroll → syncZoomLeftToRight (line 104) and its cleanup (line 118)"
+  - "Remove viewerRight canvas-scroll → syncZoomRightToLeft (line 111) and its cleanup (line 123)"
+
+### Gap 17 — Draw tool locked to viewer active at activation time
+status: resolved
+resolved_by: plan 02-22 — Promise.race over both anno instances; cancelRectangleToolOn on loser (CR-01 also fixed in overlay.js)
+description: The rectangle draw tool only activates on whichever viewer was active when the tool button was clicked. On the non-active viewer: single click correctly suppresses zoom (good), but click+hold+drag pans instead of drawing. The tool should dynamically track which viewer the user draws on, not lock to the activation-time active pane.
+source: Test 4
+severity: major
+root_cause: "main.js:641-644 captures _activePaneSide at button-click time and only calls activateRectangleToolOn on one viewer. The non-active viewer's Annotorious is not in drawing mode so drag falls through to OSD pan. Fix: in comparison mode, activate drawing on BOTH anno instances simultaneously; use the first createAnnotation that fires; disable drawing on the other."
+artifacts:
+  - path: "frontend/src/main.js"
+    issue: "lines 641-644: useRightPane check locks tool to one viewer at activation time"
+missing:
+  - "In comparison mode: enable setDrawingEnabled(true)+setDrawingTool('rectangle') on both anno and annoRight"
+  - "Wire createAnnotation on both; first to fire wins, cancel the other with setDrawingEnabled(false)"
+
+### Gap 18 — Linked pair auto-number skips every other number
+status: resolved
+resolved_by: plan 02-23 — _next_auto_number counts unique titles per prefix via regex; CR-02 (PUT auto_number_prefix leak) and CR-03 (startswith→regex) also fixed
+description: Each linked pair (LA) increments the sequence counter twice — once for the left record POST and once for the right record POST — so pairs go LA001, LA003, LA005 instead of LA001, LA002, LA003.
+source: Test 6
+severity: minor
+root_cause: "_next_auto_number (server/routes/annotations.py:88) uses len(annotations)+1 counting all records globally. After pair 1, both LA records exist; pair 2 left gets count=3→LA003. Fix: count UNIQUE titles starting with the prefix so each pair only occupies one slot."
+artifacts:
+  - path: "server/routes/annotations.py"
+    issue: "_next_auto_number uses len(annotations)+1 instead of unique-title count per prefix"
+missing:
+  - "Replace len(annotations)+1 with len({a['fields']['title'] for a in annotations if a.get('fields',{}).get('title','').startswith(prefix)})+1"
+
+### Gap 19 — Pop-out sidebar doesn't mirror comparison-mode three-section layout
+status: resolved
+resolved_by: plan 02-24 — _broadcastAnnotations sends comparison-mode payload; _initSidebarPopout branches on isComparisonMode to call renderComparisonSidebarList
+description: In comparison mode, the main sidebar renders three sections (Linked Pairs, left-state, right-state). The pop-out window only shows annotations for the currently selected print.
+source: Test 11
+severity: minor
+root_cause: "_broadcastAnnotations() (main.js:52-56) only sends left-state annotations with no comparison flag. Pop-out listener (~line 434) calls renderSidebarList unconditionally. Fix: include isComparisonMode, rightAnnotations, leftStateId, rightStateId in broadcast payload; pop-out listener calls renderComparisonSidebarList when flag is set."
+artifacts:
+  - path: "frontend/src/main.js"
+    issue: "_broadcastAnnotations sends only left-state annotations; pop-out listener renders single-state list unconditionally"
+missing:
+  - "Add isComparisonMode, rightAnnotations, leftStateId, rightStateId to postMessage payload when in comparison mode"
+  - "Pop-out listener: branch on isComparisonMode to call renderComparisonSidebarList with jump callbacks via bc.postMessage"
