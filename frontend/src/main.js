@@ -12,7 +12,7 @@ import {
 import { renderFilmstrip, updateActiveItem } from "./series/filmstrip.js";
 import { openReorderModal } from "./series/reorder.js";
 import { loadAnnotations, getAnnotationsForState, getAnnotationById, addAnnotation, clearAnnotations, initBroadcast } from "./annotations/store.js";
-import { initOverlay, setOverlayAnnotations, activateRectangleTool, onAnnotationClick, buildAnnotoriousShape, addAnnotoriousShape } from "./annotations/overlay.js";
+import { initOverlay, setOverlayAnnotations, activateRectangleTool, activateRectangleToolOn, onAnnotationClick, buildAnnotoriousShape, addAnnotoriousShape, removeAnnotoriousShape } from "./annotations/overlay.js";
 import { initForm, openForm, openFormForNew, closeForm, updateFormContext } from "./annotations/form.js";
 import { renderSidebarList, highlightSidebarItem } from "./annotations/sidebar.js";
 import {
@@ -438,6 +438,8 @@ async function init() {
         initOverlay(viewer);
         initForm(currentSeriesId, currentLeftStateId, {
             onSave: (savedRecord, previousRecord) => {
+                // Remove provisional preview shape if present (added before form opened for new annotations)
+                removeAnnotoriousShape("__provisional__");
                 // previousRecord is null for new placement, object for edit
                 if (previousRecord) {
                     undoExecute(new EditAnnotation(currentSeriesId, previousRecord, savedRecord));
@@ -519,18 +521,37 @@ async function init() {
                     document.getElementById("viewer-pane")?.classList.remove("viewer-pane--tool-active");
                 };
 
-                activateRectangleTool().then(async (coords) => {
+                // Route to correct viewer's Annotorious based on active pane
+                const useRightPane = isComparisonMode && _activePaneSide === "right" && annoRight;
+                const drawPromise = useRightPane
+                    ? activateRectangleToolOn(annoRight)
+                    : activateRectangleTool();
+
+                drawPromise.then(async (coords) => {
                     _restoreNav();
 
                     if (isComparisonMode && currentRightStateId) {
-                        // Comparison mode: create two linked records (D-19, D-21)
+                        // Comparison mode: create linked pair regardless of which pane was drawn on
                         try {
                             await _createLinkedAnnotationPair(coords, "rectangle");
                         } catch (err) {
                             console.error("[main] linked annotation placement failed:", err);
                         }
                     } else {
-                        // Single-view or no right state: independent annotation
+                        // Single-view or no right state: independent annotation.
+                        // Show provisional shape immediately so researcher sees drawn region
+                        // while filling the form (Gap 7 fix).
+                        const provisionalRecord = {
+                            id: "__provisional__",
+                            type: "rectangle",
+                            coords,
+                            state_id: currentLeftStateId,
+                            series_id: currentSeriesId,
+                            linked_annotation_id: null,
+                            fields: { title: "", note: "", tags: [] },
+                        };
+                        addAnnotoriousShape(provisionalRecord);
+
                         openFormForNew({
                             type: "rectangle",
                             coords,

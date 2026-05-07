@@ -70,22 +70,31 @@ export function removeAnnotoriousShape(id) {
 // Rejects if the user cancels (tool deactivated without drawing).
 // Callers should handle both resolve and reject.
 export function activateRectangleTool() {
+    return activateRectangleToolOn(_anno);
+}
+
+/**
+ * Activate rectangle drawing on a specific Annotorious instance.
+ * Used to draw on the right-viewer Annotorious (annoRight) from main.js.
+ * Returns a promise that resolves with image-pixel coords { x, y, w, h }.
+ */
+export function activateRectangleToolOn(anno) {
     return new Promise((resolve, reject) => {
-        if (!_anno) { reject(new Error("Overlay not initialised")); return; }
-        _anno.setDrawingEnabled(true);
-        _anno.setDrawingTool("rectangle");
+        if (!anno) { reject(new Error("Annotorious instance not provided")); return; }
+        anno.setDrawingEnabled(true);
+        anno.setDrawingTool("rectangle");
 
         function onCreateAnnotation(annotatoriousAnnot) {
-            _anno.off("createAnnotation", onCreateAnnotation);
-            _anno.setDrawingEnabled(false);
+            anno.off("createAnnotation", onCreateAnnotation);
+            anno.setDrawingEnabled(false);
             // Remove the Annotorious-internal annotation; we re-add with our own UUID
-            _anno.removeAnnotation(annotatoriousAnnot.id);
+            anno.removeAnnotation(annotatoriousAnnot.id);
             // Geometry is ALREADY in image pixel space for createOSDAnnotator (RESEARCH.md Pitfall 1)
             const { x, y, w, h } = annotatoriousAnnot.target.selector.geometry;
             resolve({ x: Math.round(x), y: Math.round(y), w: Math.round(w), h: Math.round(h) });
         }
 
-        _anno.on("createAnnotation", onCreateAnnotation);
+        anno.on("createAnnotation", onCreateAnnotation);
     });
 }
 

@@ -129,6 +129,9 @@ async function _renderFields(values) {
             if (fieldDef.key !== "note") input.type = "text";
             input.dataset.fieldKey = fieldDef.key;
             input.value = values?.[fieldDef.key] || "";
+            if (!values && fieldDef.key === "title") {
+                input.placeholder = "Auto-assigned on save (e.g. IA001)";
+            }
             input.addEventListener("input", _onFieldChange);
             wrapper.appendChild(input);
         } else if (fieldDef.type === "tags") {
