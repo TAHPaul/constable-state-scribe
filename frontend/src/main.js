@@ -256,10 +256,13 @@ function _enterComparisonMode() {
             }
         });
         // Persist right-viewer annotation move/resize (Gap 13 — right pane).
-        annoRight.on("updateAnnotation", async (newAnnot) => {
+        // Named so _exitComparisonMode can remove it (CR-03).
+        const _rightUpdateHandler = async (newAnnot) => {
+            if (!currentSeriesId || !currentRightStateId) return;  // CR-03: guard stale-callback after exit
+            if (!newAnnot?.target?.selector?.geometry) return;  // CR-02: guard absent geometry
             const { x, y, w, h } = newAnnot.target.selector.geometry;
             const record = getAnnotationById(newAnnot.id);
-            if (!record) return;
+            if (!record || record.type === "point") return;  // CR-02: skip point annotations
             const updated = {
                 ...record,
                 coords: { x: Math.round(x), y: Math.round(y), w: Math.round(w), h: Math.round(h) },
@@ -270,7 +273,9 @@ function _enterComparisonMode() {
             } catch (err) {
                 console.error("[main] right-pane annotation move/resize failed:", err);
             }
-        });
+        };
+        annoRight.on("updateAnnotation", _rightUpdateHandler);
+        annoRight._rightUpdateHandler = _rightUpdateHandler;
         if (currentRightStateId && currentSeriesId) {
             _refreshRightAnnotations(currentRightStateId);
         }
@@ -306,6 +311,9 @@ function _exitComparisonMode() {
     document.getElementById("app")?.classList.remove("comparison-mode");
 
     if (viewportSyncCleanup) { viewportSyncCleanup(); viewportSyncCleanup = null; }
+    if (annoRight?._rightUpdateHandler) {
+        annoRight.off("updateAnnotation", annoRight._rightUpdateHandler);  // CR-03: remove before destroy
+    }
     if (viewerRight) { viewerRight.destroy(); viewerRight = null; }
     annoRight = null;
     currentRightStateId = null;
@@ -531,9 +539,10 @@ async function init() {
         });
         // Persist annotation move/resize to server (Gap 13).
         onAnnotationUpdate(async (newAnnot) => {
+            if (!newAnnot?.target?.selector?.geometry) return;  // CR-02: guard absent geometry
             const { x, y, w, h } = newAnnot.target.selector.geometry;
             const record = getAnnotationById(newAnnot.id);
-            if (!record) return;
+            if (!record || record.type === "point") return;  // CR-02: skip point annotations
             const updated = {
                 ...record,
                 coords: { x: Math.round(x), y: Math.round(y), w: Math.round(w), h: Math.round(h) },
@@ -583,7 +592,9 @@ async function init() {
                     viewer.setMouseNavEnabled(true);
                     viewer.gestureSettingsMouse.clickToZoom = true;
                     viewer.gestureSettingsMouse.scrollToZoom = true;
-                    if (osdCanvas) osdCanvas.style.pointerEvents = "";
+                    // Re-query at restore time (WR-01: avoid stale reference if OSD recreated canvas).
+                    const liveCanvas = document.querySelector("#osd-viewer canvas");
+                    if (liveCanvas) liveCanvas.style.pointerEvents = "";
                     if (viewerRight) {
                         viewerRight.setMouseNavEnabled(true);
                         viewerRight.gestureSettingsMouse.clickToZoom = true;
