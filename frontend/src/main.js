@@ -143,6 +143,7 @@ async function _refreshRightAnnotations(stateId) {
             },
         });
     }
+    _broadcastAnnotations();
 }
 
 function _jumpToAnnotation(viewerInstance, record) {
@@ -373,6 +374,7 @@ function _exitComparisonMode() {
             },
         });
     }
+    _broadcastAnnotations();
 }
 
 // Create two linked annotation records (one per state) and open the left record
@@ -470,6 +472,7 @@ function _initSidebarPopout() {
             }
         }
     };
+    bc.postMessage({ type: "request-annotations" });
     const headingEl = document.querySelector(".sidebar-heading");
     if (headingEl) headingEl.textContent = "Annotations";
     const countEl = document.querySelector(".sidebar-count");
@@ -777,6 +780,8 @@ async function init() {
                     highlightSidebarItem(record.id);
                     openForm(record);
                 }
+            } else if (event.data.type === "request-annotations") {
+                _broadcastAnnotations();
             }
         };
     }
