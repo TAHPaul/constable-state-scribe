@@ -11,8 +11,8 @@ import {
 } from "./series/browser.js";
 import { renderFilmstrip, updateActiveItem } from "./series/filmstrip.js";
 import { openReorderModal } from "./series/reorder.js";
-import { loadAnnotations, getAnnotationsForState, getAnnotationById, addAnnotation, clearAnnotations, initBroadcast } from "./annotations/store.js";
-import { initOverlay, setOverlayAnnotations, activateRectangleTool, activateRectangleToolOn, onAnnotationClick, buildAnnotoriousShape, addAnnotoriousShape, removeAnnotoriousShape } from "./annotations/overlay.js";
+import { loadAnnotations, getAnnotationsForState, getAnnotationById, addAnnotation, updateAnnotation, clearAnnotations, initBroadcast } from "./annotations/store.js";
+import { initOverlay, setOverlayAnnotations, activateRectangleTool, activateRectangleToolOn, onAnnotationClick, onAnnotationUpdate, buildAnnotoriousShape, addAnnotoriousShape, removeAnnotoriousShape } from "./annotations/overlay.js";
 import { initForm, openForm, openFormForNew, closeForm, updateFormContext } from "./annotations/form.js";
 import { renderSidebarList, renderComparisonSidebarList, highlightSidebarItem } from "./annotations/sidebar.js";
 import {
@@ -264,6 +264,22 @@ function _enterComparisonMode() {
                 updateFormContext(currentSeriesId, currentRightStateId);
                 highlightSidebarItem(annotatoriousAnnot.id);
                 openForm(record);
+            }
+        });
+        // Persist right-viewer annotation move/resize (Gap 13 — right pane).
+        annoRight.on("updateAnnotation", async (newAnnot) => {
+            const { x, y, w, h } = newAnnot.target.selector.geometry;
+            const record = getAnnotationById(newAnnot.id);
+            if (!record) return;
+            const updated = {
+                ...record,
+                coords: { x: Math.round(x), y: Math.round(y), w: Math.round(w), h: Math.round(h) },
+            };
+            try {
+                const saved = await putAnnotation(currentSeriesId, updated.id, updated);
+                updateAnnotation(saved);
+            } catch (err) {
+                console.error("[main] right-pane annotation move/resize failed:", err);
             }
         });
         if (currentRightStateId && currentSeriesId) {
@@ -544,6 +560,22 @@ async function init() {
                 }
                 highlightSidebarItem(annotationId);
                 openForm(record);
+            }
+        });
+        // Persist annotation move/resize to server (Gap 13).
+        onAnnotationUpdate(async (newAnnot) => {
+            const { x, y, w, h } = newAnnot.target.selector.geometry;
+            const record = getAnnotationById(newAnnot.id);
+            if (!record) return;
+            const updated = {
+                ...record,
+                coords: { x: Math.round(x), y: Math.round(y), w: Math.round(w), h: Math.round(h) },
+            };
+            try {
+                const saved = await putAnnotation(currentSeriesId, updated.id, updated);
+                updateAnnotation(saved);
+            } catch (err) {
+                console.error("[main] annotation move/resize failed:", err);
             }
         });
         // Set undo mutation callback to refresh sidebar after undo/redo

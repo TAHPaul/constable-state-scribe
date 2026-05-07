@@ -115,6 +115,12 @@ export function onAnnotationClick(callback) {
     });
 }
 
+// Wire updateAnnotation event (drag/resize). Callback receives (newAnnot, prevAnnot).
+export function onAnnotationUpdate(callback) {
+    if (!_anno) return;
+    _anno.on("updateAnnotation", (newAnnot, prevAnnot) => callback(newAnnot, prevAnnot));
+}
+
 // Build the Annotorious shape object from our record format.
 // Point: 1x1 RECTANGLE selector (renders as circle via setStyle).
 // Rectangle: standard RECTANGLE selector.
