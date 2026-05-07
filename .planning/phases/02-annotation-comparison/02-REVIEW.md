@@ -1,278 +1,416 @@
 ---
 phase: 02-annotation-comparison
-reviewed: 2026-05-06T00:00:00Z
+reviewed: 2026-05-07T00:00:00Z
 depth: standard
-files_reviewed: 7
+files_reviewed: 3
 files_reviewed_list:
-  - frontend/index.html
   - frontend/src/main.js
-  - frontend/src/annotations/form.js
-  - server/routes/annotations.py
-  - frontend/src/annotations/sidebar.js
-  - frontend/src/styles/sidebar.css
+  - frontend/src/annotations/overlay.js
   - frontend/src/viewer/sync.js
 findings:
-  critical: 2
-  warning: 4
+  critical: 3
+  warning: 5
   info: 2
-  total: 8
+  total: 10
 status: issues_found
 ---
 
-# Phase 02: Code Review Report
+# Phase 02 (Gap-Closure 02-16 – 02-19): Code Review Report
 
-**Reviewed:** 2026-05-06
+**Reviewed:** 2026-05-07
 **Depth:** standard
-**Files Reviewed:** 7
+**Files Reviewed:** 3
 **Status:** issues_found
 
 ## Summary
 
-Reviewed the Phase 2 gap-closure implementation covering: series-id fix in form.js delete/breaklink handlers, auto-number counter logic in annotations.py, rAF throttle in sync.js, linked-metadata fire-and-forget sync in form.js, and partner title display in sidebar.js and form.js.
+Three source files were reviewed for the gap-closure rounds 02-16 through 02-19: `main.js` (app entry
+point), `overlay.js` (Annotorious OSD wrapper), and `sync.js` (viewport synchronisation). The overall
+architecture is coherent, the flag-guard pattern in `sync.js` is present as required by CLAUDE.md, and
+the series-switch comparison-mode exit, form context sync, and pointer-events fix are all correctly
+implemented. Three blockers and five warnings were found.
 
-The rAF throttle and flag-guard implementation in sync.js are structurally correct. The auto-number counter, partner title display, XSS escaping, and linked metadata sync are correctly implemented. However two blocker-level bugs exist: (1) the right-pane Annotorious overlay is not cleared after a linked-annotation delete or break-link, leaving stale shapes visible; (2) a null `survivingBefore` in the breaklink confirm path passes `null` as the first constructor argument to `BreakLink`, crashing the undo reverse operation with an unhandled TypeError. Four warnings cover: a theoretical ping-pong sync oscillation if OSD fires `update-viewport` on no-op viewport mutations; null `partnerBefore` causing silent undo failure for breaklink; `onSave` not refreshing the right pane after linked-metadata sync; and the auto-number title becoming non-unique after deletions.
+The most serious issue is in `sync.js`: wiring `animation-finish` on both viewers creates a sync loop
+that the existing `isSyncing` guard does not prevent, because the guard is cleared in `finally` before
+the receiving viewer's own `animation-finish` event fires. Two further blockers in `main.js` cover
+unguarded geometry access in the `onAnnotationUpdate` handler (throws on any annotation whose
+`target.selector.geometry` is absent) and a stale-callback risk in the right-pane `updateAnnotation`
+handler that can fire against null series/state IDs after comparison mode exits.
 
 ---
 
 ## Critical Issues
 
-### CR-01: Stale right-pane Annotorious shapes after delete or break-link
+### CR-01: `animation-finish` on the receiving viewer creates a sync loop the `isSyncing` guard does not prevent
 
-**File:** `frontend/src/main.js:449-455` and `frontend/src/annotations/form.js:400,427`
+**File:** `frontend/src/viewer/sync.js:84-91`
 
-**Issue:** When the user deletes a linked annotation pair or breaks a link, `removeAnnotoriousShape(linkedId)` in `form.js` only operates on the left-viewer's `_anno` instance (via `overlay.js`). The right-pane uses a separate `annoRight` instance that is never touched. The `onDelete` and `onBreakLink` callbacks in `main.js` only call `_refreshAnnotations(currentLeftStateId)` — they do not call `_refreshRightAnnotations(currentRightStateId)`. The deleted or unlinked partner shape therefore remains rendered in the right viewer until the user navigates to a different state.
+**Issue:** `animation-finish` is wired on both viewers. When `syncZoomLeftToRight` runs
+(line 55-66), it sets `isSyncing = true`, calls `viewerRight.viewport.zoomTo(...)` and
+`viewerRight.viewport.panTo(...)`, then releases `isSyncing = false` in `finally`. Even
+with `immediately = true`, OSD 4.x dispatches `animation-finish` on the receiving viewer
+after processing the move (the event is fired by the spring animator's update loop on the
+frame the animation completes, which can be the same synchronous call stack or one rAF
+later depending on OSD version). By the time `animation-finish` fires on `viewerRight`,
+`isSyncing` is already `false`, so `syncZoomRightToLeft` runs, calls
+`viewerLeft.viewport.panTo(center, true)`, which triggers `animation-finish` on
+`viewerLeft`, which calls `syncZoomLeftToRight` again. The result is a 2-way ping-pong
+that runs one iteration per animation frame indefinitely.
 
-`overlay.js:62-65` confirms `removeAnnotoriousShape` is scoped to `_anno` only:
+The `canvas-scroll` path does not exhibit this because `panTo` does not re-fire
+`canvas-scroll`. Only the newly-added `animation-finish` path has this property.
+
+**Fix:** Use a separate boolean flag that is held across the entire animation-finish sync
+pair, and remove the `animation-finish` handler from the receiving viewer before
+calling `zoomTo`/`panTo`, then re-add it after:
+
 ```js
-export function removeAnnotoriousShape(id) {
-    if (!_anno) return;          // _anno is left-viewer only
-    _anno.removeAnnotation(id);
-    _linkedIds.delete(id);
+let isAnimFinishSyncing = false;
+
+function syncAnimFinishLeftToRight() {
+    if (isAnimFinishSyncing || isSyncing) return;
+    isAnimFinishSyncing = true;
+    // Temporarily remove the right-viewer animation-finish handler to break the loop
+    viewerRight.removeHandler("animation-finish", syncAnimFinishRightToLeft);
+    try {
+        const zoom   = viewerLeft.viewport.getZoom(true);
+        const center = viewerLeft.viewport.getCenter(true);
+        viewerRight.viewport.zoomTo(zoom, null, true);
+        viewerRight.viewport.panTo(center, true);
+    } finally {
+        viewerRight.addHandler("animation-finish", syncAnimFinishRightToLeft);
+        isAnimFinishSyncing = false;
+    }
+}
+
+function syncAnimFinishRightToLeft() {
+    if (isAnimFinishSyncing || isSyncing) return;
+    isAnimFinishSyncing = true;
+    viewerLeft.removeHandler("animation-finish", syncAnimFinishLeftToRight);
+    try {
+        const zoom   = viewerRight.viewport.getZoom(true);
+        const center = viewerRight.viewport.getCenter(true);
+        viewerLeft.viewport.zoomTo(zoom, null, true);
+        viewerLeft.viewport.panTo(center, true);
+    } finally {
+        viewerLeft.addHandler("animation-finish", syncAnimFinishLeftToRight);
+        isAnimFinishSyncing = false;
+    }
 }
 ```
 
-**Fix:** In `main.js`, add a right-pane refresh inside both `onDelete` and `onBreakLink`:
-```js
-onDelete: (deletedRecord, partnerRecord) => {
-    undoExecute(new DeleteAnnotation(currentSeriesId, deletedRecord, partnerRecord || null));
-    _refreshAnnotations(currentLeftStateId);
-    if (isComparisonMode && currentRightStateId) {
-        _refreshRightAnnotations(currentRightStateId);
-    }
-},
-onBreakLink: (survivingRecord, partnerRecord) => {
-    undoExecute(new BreakLink(currentSeriesId, survivingRecord, partnerRecord));
-    _refreshAnnotations(currentLeftStateId);
-    if (isComparisonMode && currentRightStateId) {
-        _refreshRightAnnotations(currentRightStateId);
-    }
-},
-```
+Use these dedicated functions (not `syncZoomLeftToRight`/`syncZoomRightToLeft`) for the
+`animation-finish` handlers, and update the cleanup function to remove/add the correct
+named references.
 
 ---
 
-### CR-02: Null `survivingBefore` passed to `BreakLink` constructor crashes undo
+### CR-02: Unguarded geometry destructure in `onAnnotationUpdate` throws on absent `target.selector.geometry`
 
-**File:** `frontend/src/annotations/form.js:417-431`
+**File:** `frontend/src/main.js:534-539` (left viewer) and `frontend/src/main.js:260-263` (right viewer)
 
-**Issue:** `survivingBefore = getAnnotationById(recordId)` can return `null` if the annotation is no longer in the in-memory store (e.g., after a `loadAnnotations` reload between the time the user opens the break-link confirm and the time they click "Yes, break link"). When `survivingBefore` is `null`, line 431 still executes unconditionally:
+**Issue:** Both `onAnnotationUpdate` callbacks destructure `newAnnot.target.selector.geometry`
+without a null guard:
 
 ```js
-if (_onBreakLink) _onBreakLink(survivingBefore, partnerBefore);
-// survivingBefore may be null here
+const { x, y, w, h } = newAnnot.target.selector.geometry;
 ```
 
-In `main.js`, this becomes `new BreakLink(currentSeriesId, null, partnerBefore)`. When the user attempts to undo, `BreakLink.reverse()` in `undo.js:233` executes:
+Annotorious 3.x fires `updateAnnotation` in at least two situations where `target`,
+`target.selector`, or `target.selector.geometry` can be absent or structurally different:
+
+1. A synthetic update fired internally during `setAnnotations()` in some OSD annotator
+   builds uses a reduced annotation object without a `selector`.
+2. Point annotations are stored as 1×1 rectangle stubs (`overlay.js:130-137`); they are
+   draggable, and when dragged, Annotorious fires `updateAnnotation` with a geometry that
+   has `w=0` or `w=1` — correct for display, but meaningless as a coordinate update. The
+   destructure succeeds but the subsequent `putAnnotation` silently overwrites the stored
+   point coords with `{x, y, w:1, h:1}`.
+
+If `target.selector` is `undefined`, the line throws a `TypeError`. The outer `try/catch`
+at lines 541-543 catches it and logs, but `updateAnnotation(saved)` is never reached,
+leaving the in-memory store inconsistent with the server.
+
+**Fix:** Guard the access and skip point annotations (whose coords are not updated by drag):
 
 ```js
-const restored = await putAnnotation(this.seriesId, this.survivingRecord.id, {...});
-// TypeError: Cannot read properties of null (reading 'id')
+onAnnotationUpdate(async (newAnnot) => {
+    if (!newAnnot?.target?.selector?.geometry) return;
+    const { x, y, w, h } = newAnnot.target.selector.geometry;
+    const record = getAnnotationById(newAnnot.id);
+    if (!record) return;
+    if (record.type === "point") return;  // point coords managed separately; skip drag update
+    const updated = {
+        ...record,
+        coords: { x: Math.round(x), y: Math.round(y), w: Math.round(w), h: Math.round(h) },
+    };
+    try {
+        const saved = await putAnnotation(currentSeriesId, updated.id, updated);
+        updateAnnotation(saved);
+    } catch (err) {
+        console.error("[main] annotation move/resize failed:", err);
+    }
+});
 ```
 
-The error is caught by the undo stack's catch handler and logged silently, but the annotation state is left inconsistent: the partner was deleted from the server and the surviving annotation still has a dangling `linked_annotation_id` on disk with no undo path.
+Apply the same guard to the right-pane handler at lines 259-273.
 
-**Fix:** Guard against null `survivingBefore` before proceeding with the breaklink mutation. Do not proceed if the surviving record cannot be confirmed:
+---
+
+### CR-03: Right-pane `updateAnnotation` callback fires against null `currentSeriesId`/`currentRightStateId` after comparison mode exits
+
+**File:** `frontend/src/main.js:259-273`
+
+**Issue:** The `annoRight.on("updateAnnotation", ...)` handler is registered inside the
+`initAnnoRight` listener (line 259) and is never explicitly removed. When
+`_exitComparisonMode` runs (line 302), it sets `currentSeriesId` (still populated —
+series does not change on exit) and `currentRightStateId = null` (line 311), then calls
+`viewerRight.destroy()` (line 309). However, OSD's `destroy()` does not guarantee that
+the Annotorious annotator (`annoRight`) tears down its event listeners synchronously;
+Annotorious holds its own listener list. If any in-flight Annotorious event completes
+after `destroy()` returns, the handler fires with `currentRightStateId === null`. The
+handler does not check `currentRightStateId` before calling `putAnnotation`:
 
 ```js
-const survivingBefore = getAnnotationById(recordId);
-const partnerBefore = getAnnotationById(linkedId);
+annoRight.on("updateAnnotation", async (newAnnot) => {
+    const { x, y, w, h } = newAnnot.target.selector.geometry;
+    const record = getAnnotationById(newAnnot.id);
+    if (!record) return;
+    const updated = { ...record, coords: { ... } };
+    // currentSeriesId and currentRightStateId not checked here
+    const saved = await putAnnotation(currentSeriesId, updated.id, updated);
+    updateAnnotation(saved);
+});
+```
 
-if (!survivingBefore) {
-    console.error("[form] break-link aborted: surviving annotation not found in store");
-    closeForm();
-    return;
+`putAnnotation` receives a valid `currentSeriesId` (unchanged by exit), but the annotation
+`record` from the store may belong to a state that is no longer the right state, potentially
+updating the wrong annotation. In the worst case `currentSeriesId` could also be null if a
+series switch immediately follows comparison exit.
+
+**Fix:** Add null guards at the start of the right-pane `updateAnnotation` handler, and
+call `annoRight.off("updateAnnotation", handler)` in `_exitComparisonMode`. Since
+Annotorious requires the exact same function reference for `off()`, use a named variable:
+
+```js
+// inside initAnnoRight:
+const _rightUpdateHandler = async (newAnnot) => {
+    if (!currentSeriesId || !currentRightStateId) return;
+    if (!newAnnot?.target?.selector?.geometry) return;
+    // ... rest unchanged
+};
+annoRight.on("updateAnnotation", _rightUpdateHandler);
+
+// store reference for cleanup:
+annoRight._rightUpdateHandler = _rightUpdateHandler;
+```
+
+In `_exitComparisonMode`, before `viewerRight.destroy()`:
+```js
+if (annoRight?._rightUpdateHandler) {
+    annoRight.off("updateAnnotation", annoRight._rightUpdateHandler);
 }
-// ... rest of breaklink logic unchanged
 ```
 
 ---
 
 ## Warnings
 
-### WR-01: rAF flag-guard does not prevent cross-frame sync oscillation
+### WR-01: `_restoreNav` closure captures `osdCanvas` at tool-activation time; stale if OSD re-creates the canvas element during drawing
 
-**File:** `frontend/src/viewer/sync.js:29-68`
+**File:** `frontend/src/main.js:571-596`
 
-**Issue:** The `isSyncing` flag is set to `true` before `panTo`/`zoomTo` and reset to `false` in the `finally` block within the same rAF callback. Because `panTo(center, true)` with `immediately=true` fires `update-viewport` on the target viewer **synchronously** (OSD calls `update()` inside `panTo`), the opposite sync handler queues a new rAF while `isSyncing` is still `true` — correctly suppressed at queue time. However, `isSyncing` is set back to `false` in `finally` before that queued rAF fires. On the next frame, the opposite handler sees `isSyncing = false` and proceeds to sync back, which again queues a rAF on the first direction, and so on.
+**Issue:** `osdCanvas` is queried once at line 571
+(`document.querySelector("#osd-viewer canvas")`) and closed over by `_restoreNav`. If
+OSD replaces or resets the canvas element during the async draw operation (e.g., on a
+`loadState` call triggered by a concurrent filmstrip click), `_restoreNav` will clear
+`pointerEvents` on a detached node. The live canvas retains `pointer-events: none`,
+leaving the viewer unresponsive after drawing completes.
 
-If OSD fires `update-viewport` even when the resulting viewport state is identical to the current state (OSD's `update()` fires the event unconditionally), this creates an unbounded one-rAF-per-frame ping-pong loop that never terminates. Whether OSD suppresses no-op updates depends on OSD internals and is not guaranteed across versions.
-
-**Fix:** Add a delta-check to skip the sync when the viewports are already in agreement:
+**Fix:** Re-query the canvas at restore time rather than capturing the reference:
 
 ```js
-function syncLeftToRight() {
-    if (rafLeft !== null) { cancelAnimationFrame(rafLeft); rafLeft = null; }
-    rafLeft = requestAnimationFrame(() => {
-        rafLeft = null;
-        if (isSyncing) return;
-        isSyncing = true;
-        try {
-            const center = viewerLeft.viewport.getCenter(true);
-            const zoom   = viewerLeft.viewport.getZoom(true);
-            const rCenter = viewerRight.viewport.getCenter(true);
-            const rZoom   = viewerRight.viewport.getZoom(true);
-            const EPS = 1e-9;
-            if (Math.abs(center.x - rCenter.x) < EPS &&
-                Math.abs(center.y - rCenter.y) < EPS &&
-                Math.abs(zoom - rZoom) < EPS) return;
-            viewerRight.viewport.panTo(center, true);
-            viewerRight.viewport.zoomTo(zoom, null, true);
-        } finally {
-            isSyncing = false;
-        }
-    });
-}
+const _restoreNav = () => {
+    viewer.setMouseNavEnabled(true);
+    viewer.gestureSettingsMouse.clickToZoom = true;
+    viewer.gestureSettingsMouse.scrollToZoom = true;
+    const liveCanvas = document.querySelector("#osd-viewer canvas");
+    if (liveCanvas) liveCanvas.style.pointerEvents = "";
+    if (viewerRight) {
+        viewerRight.setMouseNavEnabled(true);
+        viewerRight.gestureSettingsMouse.clickToZoom = true;
+        viewerRight.gestureSettingsMouse.scrollToZoom = true;
+        const liveCanvasRight = document.querySelector("#osd-viewer-right canvas");
+        if (liveCanvasRight) liveCanvasRight.style.pointerEvents = "";
+    }
+    btn.setAttribute("aria-pressed", "false");
+    document.getElementById("viewer-pane")?.classList.remove("viewer-pane--tool-active");
+};
 ```
-
-Apply the same delta-check to `syncRightToLeft`.
 
 ---
 
-### WR-02: Null `partnerBefore` causes silent undo failure in break-link
+### WR-02: Filmstrip reorder callback omits `currentLeftStateId`, `updateFormContext`, and `_refreshAnnotations`
 
-**File:** `frontend/src/annotations/form.js:418,426,431`
+**File:** `frontend/src/main.js:727-733`
 
-**Issue:** `partnerBefore = getAnnotationById(linkedId)` returns `null` if the partner annotation is not in the in-memory store (e.g., the right-pane state was never loaded). Line 426 handles the DELETE call gracefully via `partnerBefore?.series_id || _currentSeriesId`. However, line 431 passes `null` as the second argument to `_onBreakLink` without any guard:
+**Issue:** The callback passed to `openReorderModal` re-registers the filmstrip click handler
+(line 727), but the inner handler only calls `loadState`, `setActiveState`, and
+`updateActiveItem`. After a reorder, clicking any filmstrip item loads the tile but does
+not update `currentLeftStateId`, does not call `updateFormContext`, and does not call
+`_refreshAnnotations`. The annotation overlay, sidebar, and form therefore show stale
+data from the state that was active before the reorder.
 
+Compare the primary filmstrip callback at lines 448-452 which does all four updates.
+
+**Fix:**
 ```js
-if (_onBreakLink) _onBreakLink(survivingBefore, partnerBefore);
-// partnerBefore may be null
-```
-
-In `undo.js`, `BreakLink.reverse()` at line 224 then executes:
-```js
-const restoredPartner = await postAnnotation(this.seriesId, {
-    ...this.partnerRecord,  // spread of null -> {}
-    id: undefined, created: undefined, modified: undefined,
+renderFilmstrip(currentSeriesId, refreshed, activeId, (state) => {
+    loadState(viewer, state.dzi_url);
+    setActiveState(state.id);
+    updateActiveItem(state.id);
+    currentLeftStateId = state.id;
+    updateFormContext(currentSeriesId, state.id);
+    _refreshAnnotations(state.id);
 });
 ```
-Spreading `null` produces `{}`, so the POST body lacks `type`, `state_id`, `series_id`, and `coords`. The server returns HTTP 422. The undo operation fails silently (caught by the undo stack error handler), leaving the surviving annotation permanently unlinked with no undo path.
-
-**Fix:** Skip the `_onBreakLink` call (and therefore the undo registration) when `partnerBefore` is null, since undo is impossible without the partner's data:
-
-```js
-if (_onBreakLink && partnerBefore) {
-    _onBreakLink(survivingBefore, partnerBefore);
-} else if (!partnerBefore) {
-    console.warn("[form] break-link: partner not in store; undo will not be available");
-}
-```
 
 ---
 
-### WR-03: `onSave` does not refresh the right-pane overlay after linked-metadata sync
+### WR-03: Single-state sidebar fallback in comparison mode omits `updateFormContext` before `openForm`
 
-**File:** `frontend/src/main.js:440-448` and `frontend/src/annotations/form.js:288-296`
+**File:** `frontend/src/main.js:88-95`
 
-**Issue:** When the user edits a linked annotation's fields and saves, `form.js` fire-and-forgets a PUT to the partner annotation to propagate the same fields (lines 288-295). The partner's in-memory record is updated via `updateAnnotation(updatedPartner)`. However, the `onSave` callback in `main.js` (line 447) only calls `_refreshAnnotations(currentLeftStateId)`, which calls `setOverlayAnnotations` on the left viewer. The right-pane Annotorious overlay and sidebar are not refreshed. If the right pane is active, its sidebar list continues to show the partner's old title, and the `sidebar-item-linked-ref` in the left sidebar also shows stale partner data until a manual state navigation.
-
-**Fix:** After a successful save of a linked annotation, also refresh the right pane:
+**Issue:** When `isComparisonMode` is `true` but `currentRightStateId` is `null` (right
+pane not yet loaded), `_refreshAnnotations` falls through to the single-state `else`
+branch and renders the sidebar without calling `updateFormContext`. The comparison
+sidebar click handlers at lines 74 and 80 both call `updateFormContext` before
+`openForm`, but the fallback path at line 89 does not:
 
 ```js
-onSave: (savedRecord, previousRecord) => {
-    if (previousRecord) {
-        undoExecute(new EditAnnotation(currentSeriesId, previousRecord, savedRecord));
-    } else {
-        undoExecute(new PlaceAnnotation(currentSeriesId, savedRecord));
-    }
-    _refreshAnnotations(currentLeftStateId);
-    if (isComparisonMode && currentRightStateId && savedRecord.linked_annotation_id) {
-        _refreshRightAnnotations(currentRightStateId);
-    }
+onItemClick: (record) => {
+    _jumpToAnnotation(viewer, record);
+    // updateFormContext missing here
+    openForm(record);
+    highlightSidebarItem(record.id);
+},
+```
+
+If the user loads comparison mode, clicks a sidebar item before loading a right state,
+and then edits and saves the annotation, `form.js` uses `_currentStateId` which was
+last set during the initial `loadSeries` call and may differ from `currentLeftStateId`
+after any subsequent filmstrip click.
+
+**Fix:**
+```js
+onItemClick: (record) => {
+    _jumpToAnnotation(viewer, record);
+    updateFormContext(currentSeriesId, currentLeftStateId);
+    openForm(record);
+    highlightSidebarItem(record.id);
 },
 ```
 
 ---
 
-### WR-04: Auto-number title is non-unique after annotation deletions
+### WR-04: `_createLinkedAnnotationPair` does not await `_refreshAnnotations` before calling `_refreshRightAnnotations`; sidebar render order is non-deterministic
 
-**File:** `server/routes/annotations.py:77-87`
+**File:** `frontend/src/main.js:396-401`
 
-**Issue:** `_next_auto_number` derives the next label from `len(annotations) + 1`, where `annotations` is the current live list (deleted annotations are not included). If annotations are deleted, the count decreases and the next auto-number can collide with a previously-assigned label. For example: create A001 and A002, then delete A001. The list has length 1. The next annotation created gets `len=1 + 1 = 2` → "A002" — a duplicate of the existing A002. The researcher now sees two annotations both titled "A002" in the sidebar, which is misleading.
+**Issue:** At line 396, `_refreshAnnotations(currentLeftStateId)` is called without
+`await`. It is async and performs a network request (`loadAnnotations`). At line 399,
+`await _refreshRightAnnotations(currentRightStateId)` is called, which also issues
+`loadAnnotations`. Both functions re-render the sidebar (comparison sidebar) on
+completion. Whichever network response arrives last sets the final sidebar state.
+The two concurrent `loadAnnotations` calls can interleave their writes to the shared
+in-memory store (`_annotations` in `store.js`), and the sidebar rendered by the earlier
+settler is immediately overwritten by the later one — but the overwrite may use a
+snapshot that does not include the newly-created records added via `addAnnotation` at
+lines 378-379.
 
-```python
-def _next_auto_number(annotations: list) -> str:
-    count = len(annotations) + 1   # non-monotonic after deletions
-    if count <= 999:
-        return f"A{count:03d}"
-    return f"A{count}"
+**Fix:** Await the left-pane refresh before starting the right-pane refresh:
+
+```js
+await _refreshAnnotations(currentLeftStateId);
+if (isComparisonMode && currentRightStateId) {
+    await _refreshRightAnnotations(currentRightStateId);
+}
 ```
 
-**Fix:** Scan existing auto-number titles to find the highest used number, then increment:
+---
 
-```python
-import re
+### WR-05: `onAnnotationUpdate` and `onAnnotationClick` in `overlay.js` accumulate listeners if called more than once per `_anno` lifetime; no cleanup mechanism is exposed
 
-def _next_auto_number(annotations: list) -> str:
-    max_n = 0
-    for a in annotations:
-        title = a.get("fields", {}).get("title", "")
-        m = re.fullmatch(r"A(\d+)", title)
-        if m:
-            max_n = max(max_n, int(m.group(1)))
-    count = max_n + 1
-    return f"A{count:03d}" if count <= 999 else f"A{count}"
+**File:** `frontend/src/annotations/overlay.js:111-121`
+
+**Issue:** Both exported functions call `_anno.on(...)`, which adds an additional
+listener on every call. Annotorious does not deduplicate handlers. In the current
+`main.js` flow each is called exactly once (inside the one-shot `initAnnotorious`
+handler), so the bug is latent. However:
+
+1. If `initOverlay` is called again (replacing `_anno`), any new call to
+   `onAnnotationClick`/`onAnnotationUpdate` silently registers on the new `_anno`
+   without cleaning up the old one.
+2. There is no way for the caller to unregister a previously-registered callback.
+   This makes testing and future refactoring fragile.
+
+**Fix:** Return a cleanup function from each export:
+
+```js
+export function onAnnotationUpdate(callback) {
+    if (!_anno) return () => {};
+    const handler = (newAnnot, prevAnnot) => callback(newAnnot, prevAnnot);
+    _anno.on("updateAnnotation", handler);
+    return () => { if (_anno) _anno.off("updateAnnotation", handler); };
+}
+
+export function onAnnotationClick(callback) {
+    if (!_anno) return () => {};
+    const handler = (annot) => callback(annot.id);
+    _anno.on("clickAnnotation", handler);
+    return () => { if (_anno) _anno.off("clickAnnotation", handler); };
+}
 ```
 
 ---
 
 ## Info
 
-### IN-01: `config.toml` contains a hardcoded absolute path to a developer machine
+### IN-01: `clearStack` is the only symbol from `undo.js` used in `main.js` after undo/redo removal; import is effectively a dead-code import
 
-**File:** `config.toml:1`
+**File:** `frontend/src/main.js:18` and `frontend/src/main.js:431`
 
-**Issue:** The file committed to the repository contains `image_root = "/Users/paulvanlaar/Documents/Academics/Fitzwilliam/Projects/Constable_Lucas/Prints"` — an absolute path specific to one developer's local filesystem. Anyone else running the project must edit this file before the server starts, and the committed path leaks the developer's filesystem layout.
+**Issue:** `clearStack as undoClearStack` is imported and used once at line 431 to clear the
+undo history on series switch. All other undo module interactions (`execute`, `undo`,
+`redo`, command classes) have been removed. The call to `undoClearStack()` is still
+meaningful as a defensive guard, but the intent is ambiguous — it is not clear to a
+future reader whether undo is temporarily removed or permanently abandoned.
 
-**Fix:** Add `config.toml` to `.gitignore` and provide a `config.toml.example` with a placeholder path:
-```toml
-# config.toml.example — copy to config.toml and set image_root to your local tile directory
-image_root = "/path/to/image_root"
-port = 8000
-```
-
----
-
-### IN-02: `_escapeHtml` is duplicated across three modules
-
-**File:** `frontend/src/main.js:48-50`, `frontend/src/annotations/form.js:520-522`, `frontend/src/annotations/sidebar.js:83-85`
-
-**Issue:** The same four-line `_escapeHtml` function is copy-pasted verbatim into three different modules. Any future change (e.g., adding `"` escaping for attribute contexts) must be applied in three places and could be missed in one.
-
-**Fix:** Extract to a shared utility module and import from it:
+**Fix:** Add a comment near the import noting the intentional removal:
 
 ```js
-// frontend/src/utils/escape.js
-export function escapeHtml(str) {
-    return String(str)
-        .replace(/&/g, "&amp;")
-        .replace(/</g, "&lt;")
-        .replace(/>/g, "&gt;");
-}
+// undoClearStack is retained to flush stale history on series switch;
+// undo/redo keyboard shortcuts removed in plan 02-16 (pending UX decision).
+import { clearStack as undoClearStack } from "./annotations/undo.js";
 ```
 
 ---
 
-_Reviewed: 2026-05-06_
+### IN-02: `onAnnotationUpdate` callback comment says "receives (newAnnot, prevAnnot)" but callers ignore `prevAnnot`
+
+**File:** `frontend/src/annotations/overlay.js:118`
+
+**Issue:** The comment on line 118 documents the callback signature as
+`(newAnnot, prevAnnot)`. The export correctly forwards both arguments. All current
+callers only use `newAnnot`. This is not a bug, but a reader implementing a new
+`onAnnotationUpdate` subscriber expecting `prevAnnot` to be populated would find it
+works as documented. A positive note worth preserving explicitly.
+
+**Fix:** No code change required. Consider adding a note that `prevAnnot` is forwarded
+correctly but intentionally unused by current callers.
+
+---
+
+_Reviewed: 2026-05-07_
 _Reviewer: Claude (gsd-code-reviewer)_
 _Depth: standard_
