@@ -80,12 +80,17 @@ def _next_auto_number(annotations: list, prefix: str = "IA") -> str:
 
     Format: {prefix}{NNN} where NNN is zero-padded to 3 digits up to 999,
     then plain integer above 999.
-    Count is based on all existing annotations in the series so numbers are
-    globally unique within a series regardless of state.
 
-    prefix: "IA" for independent annotations (default), "LA" for linked pairs.
+    Count is based on the number of UNIQUE titles already using this prefix.
+    This ensures linked pairs (which share one title across two records) occupy
+    a single counter slot — consecutive pairs are LA001, LA002, LA003 (Gap 18).
     """
-    count = len(annotations) + 1
+    existing = {
+        a.get("fields", {}).get("title", "")
+        for a in annotations
+        if a.get("fields", {}).get("title", "").startswith(prefix)
+    }
+    count = len(existing) + 1
     if count <= 999:
         return f"{prefix}{count:03d}"
     return f"{prefix}{count}"
