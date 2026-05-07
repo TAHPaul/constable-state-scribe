@@ -249,6 +249,15 @@ function _makeSidebarItem(record, onItemClick) {
     const badgeText = isLinked ? "Linked" : "Independent";
     const shapeSymbol = "▭";
 
+    const linkedRef = isLinked && record.linked_annotation_id
+        ? (() => {
+            const partner = getAnnotationById(record.linked_annotation_id);
+            if (!partner) return "";
+            const partnerTitle = partner.fields?.title || partner.id;
+            return `<span class="sidebar-item-linked-ref">Linked to: ${_escapeHtml(partnerTitle)} (${_escapeHtml(partner.state_id)})</span>`;
+          })()
+        : "";
+
     li.innerHTML = `
         <div class="sidebar-item-header">
             <span class="sidebar-item-shape" aria-hidden="true">${shapeSymbol}</span>
@@ -256,6 +265,7 @@ function _makeSidebarItem(record, onItemClick) {
             <span class="sidebar-item-badge ${badgeClass}">${badgeText}</span>
         </div>
         ${tags.length > 0 ? `<div class="sidebar-item-tags">${tags.map(t => `<span class="tag-chip">${_escapeHtml(t)}</span>`).join("")}</div>` : ""}
+        ${linkedRef}
     `;
 
     li.addEventListener("click", () => {
