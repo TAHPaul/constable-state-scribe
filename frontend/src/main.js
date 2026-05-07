@@ -419,11 +419,11 @@ async function init() {
         // Undo/redo (D-11, ANNOT-08)
         const isMac = navigator.platform.toUpperCase().includes("MAC");
         const mod = isMac ? e.metaKey : e.ctrlKey;
-        if (mod && e.key === "z" && !e.shiftKey) {
+        if (mod && !e.shiftKey && e.key.toLowerCase() === "z") {
             e.preventDefault();
             undoUndo();
         }
-        if (mod && (e.key === "Z" || (e.key === "z" && e.shiftKey))) {
+        if (mod && e.shiftKey && e.key.toLowerCase() === "z") {
             e.preventDefault();
             undoRedo();
         }
@@ -495,11 +495,32 @@ async function init() {
             document.getElementById("viewer-pane")?.classList.add("viewer-pane--tool-active");
 
             if (btn.dataset.tool === "rectangle") {
+                // Disable navigation on left viewer
                 viewer.setMouseNavEnabled(false);
-                activateRectangleTool().then(async (coords) => {
+                viewer.gestureSettingsMouse.clickToZoom = false;
+                viewer.gestureSettingsMouse.scrollToZoom = false;
+                // Also disable on right viewer if open
+                if (viewerRight) {
+                    viewerRight.setMouseNavEnabled(false);
+                    viewerRight.gestureSettingsMouse.clickToZoom = false;
+                    viewerRight.gestureSettingsMouse.scrollToZoom = false;
+                }
+
+                const _restoreNav = () => {
                     viewer.setMouseNavEnabled(true);
+                    viewer.gestureSettingsMouse.clickToZoom = true;
+                    viewer.gestureSettingsMouse.scrollToZoom = true;
+                    if (viewerRight) {
+                        viewerRight.setMouseNavEnabled(true);
+                        viewerRight.gestureSettingsMouse.clickToZoom = true;
+                        viewerRight.gestureSettingsMouse.scrollToZoom = true;
+                    }
                     btn.setAttribute("aria-pressed", "false");
                     document.getElementById("viewer-pane")?.classList.remove("viewer-pane--tool-active");
+                };
+
+                activateRectangleTool().then(async (coords) => {
+                    _restoreNav();
 
                     if (isComparisonMode && currentRightStateId) {
                         // Comparison mode: create two linked records (D-19, D-21)
@@ -519,9 +540,7 @@ async function init() {
                         });
                     }
                 }).catch(() => {
-                    viewer.setMouseNavEnabled(true);
-                    btn.setAttribute("aria-pressed", "false");
-                    document.getElementById("viewer-pane")?.classList.remove("viewer-pane--tool-active");
+                    _restoreNav();
                 });
             }
         });
