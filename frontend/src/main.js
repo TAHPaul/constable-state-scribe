@@ -14,7 +14,7 @@ import { openReorderModal } from "./series/reorder.js";
 import { loadAnnotations, getAnnotationsForState, getAnnotationById, addAnnotation, clearAnnotations, initBroadcast } from "./annotations/store.js";
 import { initOverlay, setOverlayAnnotations, activateRectangleTool, activateRectangleToolOn, onAnnotationClick, buildAnnotoriousShape, addAnnotoriousShape, removeAnnotoriousShape } from "./annotations/overlay.js";
 import { initForm, openForm, openFormForNew, closeForm, updateFormContext } from "./annotations/form.js";
-import { renderSidebarList, highlightSidebarItem } from "./annotations/sidebar.js";
+import { renderSidebarList, renderComparisonSidebarList, highlightSidebarItem } from "./annotations/sidebar.js";
 import {
     execute as undoExecute,
     undo as undoUndo,
@@ -71,13 +71,33 @@ async function _refreshAnnotations(stateId) {
     await loadAnnotations(currentSeriesId);
     const stateAnnots = getAnnotationsForState(stateId);
     setOverlayAnnotations(stateAnnots);
-    // Only update sidebar for left pane when it is the active pane (WR-02):
-    // in comparison mode with right pane active, the sidebar shows right-pane annotations —
-    // overwriting it here would show wrong-pane content and route clicks to the left viewer.
-    if (!isComparisonMode || _activePaneSide === "left") {
+    if (isComparisonMode) {
+        // Comparison mode: render both-state sidebar if right state is loaded
+        if (currentRightStateId) {
+            const rightAnnots = getAnnotationsForState(currentRightStateId);
+            renderComparisonSidebarList({
+                leftAnnotations: getAnnotationsForState(currentLeftStateId),
+                rightAnnotations: rightAnnots,
+                leftStateId: currentLeftStateId,
+                rightStateId: currentRightStateId,
+                onLeftItemClick: (record) => {
+                    _jumpToAnnotation(viewer, record);
+                    updateFormContext(currentSeriesId, currentLeftStateId);
+                    openForm(record);
+                    highlightSidebarItem(record.id);
+                },
+                onRightItemClick: (record) => {
+                    _jumpToAnnotation(viewerRight, record);
+                    updateFormContext(currentSeriesId, currentRightStateId);
+                    openForm(record);
+                    highlightSidebarItem(record.id);
+                },
+            });
+        }
+        // If right not loaded yet, fall through to single-state render below
+    } else {
         renderSidebarList(stateAnnots, {
             onItemClick: (record) => {
-                // Jump to annotation location in viewer
                 _jumpToAnnotation(viewer, record);
                 openForm(record);
                 highlightSidebarItem(record.id);
@@ -99,11 +119,23 @@ async function _refreshRightAnnotations(stateId) {
     const shapes = stateAnnots.map(buildAnnotoriousShape).filter(Boolean);
     annoRight.setAnnotations(shapes);
     annoRight.setStyle(_annotoriousStyleFn);
-    // Update sidebar if right is active pane
-    if (_activePaneSide === "right") {
-        renderSidebarList(stateAnnots, {
-            onItemClick: (record) => {
+    // In comparison mode, always render the dual-state sidebar after right-pane refresh
+    if (currentLeftStateId) {
+        const leftAnnots = getAnnotationsForState(currentLeftStateId);
+        renderComparisonSidebarList({
+            leftAnnotations: leftAnnots,
+            rightAnnotations: stateAnnots,
+            leftStateId: currentLeftStateId,
+            rightStateId: stateId,
+            onLeftItemClick: (record) => {
+                _jumpToAnnotation(viewer, record);
+                updateFormContext(currentSeriesId, currentLeftStateId);
+                openForm(record);
+                highlightSidebarItem(record.id);
+            },
+            onRightItemClick: (record) => {
                 _jumpToAnnotation(viewerRight, record);
+                updateFormContext(currentSeriesId, stateId);
                 openForm(record);
                 highlightSidebarItem(record.id);
             },
@@ -135,6 +167,30 @@ function _setActivePaneSide(side) {
     document.getElementById("viewer-pane")?.classList.toggle("viewer-pane--active", side === "left");
     document.getElementById("viewer-pane-right")?.classList.toggle("viewer-pane--active", side === "right");
 
+    // In comparison mode, always show both states regardless of which pane is active
+    if (isComparisonMode && currentLeftStateId && currentRightStateId) {
+        const leftAnnots  = getAnnotationsForState(currentLeftStateId);
+        const rightAnnots = getAnnotationsForState(currentRightStateId);
+        renderComparisonSidebarList({
+            leftAnnotations: leftAnnots,
+            rightAnnotations: rightAnnots,
+            leftStateId: currentLeftStateId,
+            rightStateId: currentRightStateId,
+            onLeftItemClick: (record) => {
+                _jumpToAnnotation(viewer, record);
+                updateFormContext(currentSeriesId, currentLeftStateId);
+                openForm(record);
+                highlightSidebarItem(record.id);
+            },
+            onRightItemClick: (record) => {
+                _jumpToAnnotation(viewerRight, record);
+                updateFormContext(currentSeriesId, currentRightStateId);
+                openForm(record);
+                highlightSidebarItem(record.id);
+            },
+        });
+        return;  // early return — do not fall through to stateId checks below
+    }
     const stateId = side === "left" ? currentLeftStateId : currentRightStateId;
     if (!stateId) return;
     const stateAnnots = getAnnotationsForState(stateId);

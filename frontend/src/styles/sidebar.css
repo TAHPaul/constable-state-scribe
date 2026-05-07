@@ -153,3 +153,69 @@
   color: var(--color-annot-linked);
   font-style: italic;
 }
+
+/* Comparison sidebar section headers */
+.sidebar-section-header {
+  list-style: none;
+  padding: var(--space-xs) var(--space-sm);
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--color-text-secondary);
+  background: var(--color-surface);
+  border-bottom: 1px solid var(--color-border-subtle);
+  border-top: 2px solid var(--color-border);
+  margin-top: 2px;
+  user-select: none;
+}
+
+.sidebar-section-header:first-child {
+  border-top: none;
+  margin-top: 0;
+}
+
+/* Empty section notice */
+.sidebar-empty-notice {
+  list-style: none;
+  padding: var(--space-xs) var(--space-sm);
+  font-size: 12px;
+  color: var(--color-text-secondary);
+  font-style: italic;
+}
+
+/* Linked pair item — slightly tinted background */
+.sidebar-item--pair {
+  background: color-mix(in srgb, var(--color-annot-linked) 5%, var(--color-surface));
+}
+
+.sidebar-item--pair:hover {
+  background: color-mix(in srgb, var(--color-annot-linked) 10%, var(--color-surface));
+}
+
+/* Jump-to buttons row inside a pair item */
+.sidebar-pair-jump-row {
+  display: flex;
+  gap: var(--space-xs);
+  margin-top: var(--space-xs);
+}
+
+.sidebar-pair-jump {
+  flex: 1;
+  padding: 2px 6px;
+  font-size: 11px;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: 4px;
+  color: var(--color-text-secondary);
+  cursor: pointer;
+  text-align: center;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.sidebar-pair-jump:hover {
+  background: var(--color-sidebar-item-hover);
+  color: var(--color-text-primary);
+}
