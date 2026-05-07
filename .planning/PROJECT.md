@@ -16,13 +16,15 @@ Researchers can annotate differences between states at full HIROX resolution and
 - [x] Browse and manage multiple print series, each with an ordered sequence of states — *Validated in Phase 1: Foundation (2026-05-06)*
 - [x] State sequence management: pre-ordered states display correctly; unordered states can be sequenced via drag-and-drop — *Validated in Phase 1: Foundation (2026-05-06)*
 
+### Validated
+- [x] Annotate specific image regions (rectangle tool; IA-prefix independent, LA-prefix linked) — *Validated in Phase 2: Annotation and Comparison (2026-05-07)*
+- [x] Linked annotations: same image-space region annotated on two states simultaneously via comparison mode — *Validated in Phase 2: Annotation and Comparison (2026-05-07)*
+- [x] Independent (state-specific) annotations for marks existing on only one state — *Validated in Phase 2: Annotation and Comparison (2026-05-07)*
+- [x] Attach text notes and change-type tags (predefined vocabulary + custom) to annotations — *Validated in Phase 2: Annotation and Comparison (2026-05-07)*
+- [x] Side-by-side comparison with synced zoom/pan; linked pairs; comparison sidebar (three sections); pop-out sidebar — *Validated in Phase 2: Annotation and Comparison (2026-05-07)*
+- [x] Annotations persist across sessions (JSON files alongside image pyramids, atomic writes) — *Validated in Phase 2: Annotation and Comparison (2026-05-07)*
+
 ### Active
-- [ ] Annotate specific regions on an image (point, area, freehand)
-- [ ] Linked annotations: annotate the same viewport position across two states simultaneously (placed in comparison mode, linked by viewport sync)
-- [ ] Independent (state-specific) annotations for marks that exist on only one state (e.g. degradation)
-- [ ] Attach text notes to annotations
-- [ ] Tag annotations by change type (hybrid: predefined vocabulary + user-defined custom tags)
-- [ ] Side-by-side comparison with synced zoom/pan as primary comparison mode
 - [ ] Export full annotation report as PDF (thumbnails + annotations grouped by change type or state)
 - [ ] Export annotations as CSV/Excel (annotation metadata: text, type, state, date, coordinates)
 
@@ -61,7 +63,7 @@ Researchers can annotate differences between states at full HIROX resolution and
 | Synced viewport for linked annotations | Researchers place annotations in comparison view — same position links naturally | — Pending |
 
 ---
-*Last updated: 2026-05-06 — Phase 1 Foundation complete*
+*Last updated: 2026-05-08 — Phase 2 Annotation and Comparison complete*
 
 ## Evolution
 
