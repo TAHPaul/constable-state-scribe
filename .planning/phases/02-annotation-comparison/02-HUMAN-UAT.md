@@ -3,7 +3,7 @@ status: partial
 phase: 02-annotation-comparison
 source: [02-VERIFICATION.md]
 started: 2026-05-06T00:00:00Z
-updated: 2026-05-07T12:00:00Z
+updated: 2026-05-07T00:00:00Z
 re_verification: true
 gaps_closed:
   - "Point annotation tool button removed from toolbar (plan 07)"
@@ -25,11 +25,17 @@ gaps_closed:
   - "Right-pane sidebar refreshes after save via setTimeout(0) (plan 14)"
   - "Linked pair both receive same LA-prefixed label (plans 13 + 14)"
   - "Comparison sidebar shows both states simultaneously in three sections (plan 15)"
+  - "Series switch exits comparison mode (Gap 12 — plan 16)"
+  - "updateFormContext called on series/state switch — annotations save to correct series (Gap 14 — plan 16)"
+  - "Annotation move/resize persisted to server via updateAnnotation event (Gap 13 — plan 17)"
+  - "Undo/redo keyboard shortcuts removed per researcher request (Test 3 — plan 18)"
+  - "Click+drag during draw now draws rectangle, not pans — pointer-events fix (Test 4 — plan 18)"
+  - "Zoom lag fixed: animation-finish event added to viewport sync (Test 2 — plan 19)"
 ---
 
 ## Current Test
 
-[awaiting re-test after gap-closure plans 10-15]
+[awaiting re-test after gap-closure plans 16-19 — test data reset, fresh start]
 
 ## Previous Issues Now Resolved
 
@@ -52,59 +58,67 @@ gaps_closed:
 | Partner shape persists after delete/break-link | 14 | `_refreshRightAnnotations` called in onDelete/onBreakLink |
 | Right-pane sidebar not updated after linked edit | 14 | `setTimeout(() => _refreshRightAnnotations(...), 0)` in onSave |
 | Sidebar shows only active pane's annotations in compare mode | 15 | `renderComparisonSidebarList` — three sections with jump buttons |
+| Switching series doesn't exit comparison mode (Gap 12) | 16 | `_exitComparisonMode()` called at start of `loadSeries()` |
+| Annotation saved to wrong series after series switch (Gap 14) | 16 | `updateFormContext()` called in filmstrip callback + firstState branch |
+| Annotation move/resize reverts on reload (Gap 13) | 17 | `onAnnotationUpdate` event wired — PUT to server on drag/resize |
+| Undo/redo shortcuts unwanted (Test 3) | 18 | Cmd+Z / Cmd+Shift+Z handlers removed per researcher request |
+| Click+drag pans instead of draws during annotation draw (Test 4) | 18 | `pointer-events: none` on OSD canvas while draw tool active |
+| Zoom sync 1-stage lag in comparison mode (Test 2) | 19 | `animation-finish` event added to `wireViewportSync` with ping-pong guard |
 
 ## Tests
 
 ### 1. Rectangle annotation — draw, save, reload
 expected: Draw a rectangle annotation on a state image. Save it. Reload the page. The annotation overlay must appear at the same image location (same pixel position). Coordinates stored in image pixel space survive any zoom/pan changes between saves.
-result: [passed]
+result: [pending]
 
-### 2. Viewport sync performance (gesture-class events)
-expected: Enter comparison mode. Pan left viewer — right viewer mirrors immediately with no jitter. Zoom via scroll — mirrors smoothly. Performance should be the same whether DevTools is open or closed. No infinite sync loop (moving one viewer should not oscillate between the two).
-result: [pending — retesting after plan 11 gesture-event rewrite]
+### 2. Viewport sync — zoom accuracy
+expected: Enter comparison mode. Zoom via scroll in the left viewer (action 1) — the right viewer should mirror that zoom level fully after the scroll animation settles (~0.3s), with no 1-stage lag. Zoom out (action 2) — right viewer follows correctly. Pan should still mirror smoothly. No oscillation between the two viewers.
+result: [pending]
 
-### 3. Undo/redo stack
-expected: Place two annotations sequentially. Press Cmd+Z twice — both disappear from viewer and sidebar. Press Cmd+Shift+Z (macOS) / Ctrl+Shift+Z (Windows) twice — both return in correct order.
-result: [pending — retesting after plan 10 redo key fix]
+### 3. Undo/redo removed
+expected: Cmd+Z and Cmd+Shift+Z do nothing — undo/redo has been removed per your request. Annotations can be deleted individually via the form.
+result: [pending]
 
 ### 4. Navigation disabled during annotation draw
-expected: Select the rectangle draw tool. Click in any viewer — no zoom occurs. Drag — no pan occurs. Draw a rectangle — completes correctly. Navigation (click-to-zoom, scroll-to-zoom) restores fully after draw completes or is cancelled. Works in both left and right viewers.
-result: [pending — retesting after plan 10 gestureSettingsMouse fix]
+expected: Select the rectangle draw tool. Single click — no zoom. Click+hold+drag — draws a rectangle (no panning). Scroll — no zoom. Navigation (pan + zoom) restores fully after draw completes or is cancelled. Works in both left and right viewers.
+result: [pending]
 
 ### 5. Draw tool works on right viewer + provisional shape
 expected: In comparison mode, click the right viewer pane to make it active. Select the rectangle draw tool. Draw a rectangle — it should activate on the right viewer. After drawing (before saving), the rectangle outline appears immediately in the right viewer. In single-view mode, the provisional shape appears in the left viewer. Cancel form — provisional shape disappears cleanly.
-result: [pending — retesting after plans 12]
+result: [pending]
 
 ### 6. IA/LA auto-number labels
 expected: New independent annotations (single-view or right-viewer-only) receive IA001, IA002... labels. New linked pairs both show the same LA001 label in the sidebar — left and right entries share the same string. Titles can still be overridden manually. Existing A001-style records are unaffected.
-result: [pending — retesting after plans 13 + 14]
+result: [pending]
 
 ### 7. Sidebar updates on annotation selection
 expected: In comparison mode, click an annotation shape in the left viewer. The sidebar switches to show left-pane annotations and highlights the selected item, even if the right pane was last active.
-result: [pending — retesting after plan 14 _setActivePaneSide fix]
+result: [pending]
+
+Context: The new sidebar shows all annotations at all times. 
 
 ### 8. Delete / break-link clears right-pane shape immediately
 expected: In comparison mode, delete a linked annotation. Partner shape disappears from the right viewer immediately — no navigate-away needed. Same for break-link. Data is correctly deleted server-side.
-result: [pending — retesting after plan 14 _refreshRightAnnotations fix]
+result: [pending]
 
 ### 9. Linked metadata sync — right-pane sidebar updates after save
 expected: In comparison mode, edit a linked annotation's title/note and save. The right-pane sidebar shows the updated title within ~50ms without navigating away. The form's linked-to reference also updates.
-result: [pending — retesting after plan 14 setTimeout(0) fix]
+result: [pending]
 
 ### 10. Comparison sidebar shows both states
 expected: In comparison mode with two states loaded, the sidebar shows three sections: "Linked Pairs" at the top (each pair has ← stateId and → stateId jump buttons), a left-state section below, and a right-state section at the bottom. Clicking a jump button navigates the correct viewer to that annotation. In single-view mode, the sidebar is unchanged (one flat list, no sections).
-result: [pending — retesting after plan 15]
+result: [pending]
 
 ### 11. Sidebar pop-out BroadcastChannel
 expected: Click the sidebar pop-out button. Add a new annotation in the main window. Pop-out sidebar list updates in real time without interaction. Clicking an item in the pop-out navigates the main viewer.
-result: [passed]
+result: [pending]
 
 ## Summary
 
 total: 11
-passed: 2
+passed: 0
 issues: 0
-pending: 9
+pending: 11
 skipped: 0
 blocked: 0
 
@@ -175,3 +189,18 @@ status: resolved
 description: After linked metadata sync, the linked-to reference in the form and sidebar required navigate-away to reflect the change.
 source: Test 9
 resolved_by: plan 02-14 — same `setTimeout(0)` fix as Gap 6
+
+### Gap 12 - Switching print series while in comparison mode should reset the second/comparative state
+status: resolved
+description: When in comparison mode and switching print series, the comparative state is retained (of the old series). This should revert either to single state viewing, or to an empty one
+resolved_by: plan 02-16 — `_exitComparisonMode()` called at the very start of `loadSeries()` before any series state changes
+
+### Gap 13 - Resizing / moving annotations does not work
+status: resolved
+description: resizing / moving an annotation area (after selecting) only works visually, but is not stored anywhere. The linked annotation does not change, nor is the change recorded after refreshing.
+resolved_by: plan 02-17 — `onAnnotationUpdate` event wired for both left and right viewers; drag/resize PUTs updated coords to server and updates store
+
+### Gap 14 - independent annotation creation does not work always
+status: resolved
+description: creating an independent annotation on a different series that I selected does not create it. It creates the area, allows me to fill in the initial metadata, but after clicking save it isn't saved and disappears. console: annotorious-openseadragon.js:1 Attempt to delete missing annotation: f790ed28-9f20-454f-82d3-fedb6ab78718
+resolved_by: plan 02-16 — `updateFormContext()` now called in filmstrip callback and firstState branch so `form.js` always knows the current series before POST
