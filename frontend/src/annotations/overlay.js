@@ -8,6 +8,10 @@ let _anno = null;      // Annotorious annotator instance
 let _viewer = null;    // OSD viewer instance
 let _linkedIds = new Set();  // IDs of linked annotations for setStyle
 
+// Tracks the pending createAnnotation listener per anno instance so cancelRectangleToolOn
+// can remove it without needing a closure reference from the caller.
+const _pendingDrawListeners = new WeakMap();
+
 // initOverlay must be called after viewer.open() fires.
 // Pass the OSD viewer instance.
 export function initOverlay(viewer) {
@@ -79,6 +83,11 @@ export function activateRectangleTool() {
  * Returns a promise that resolves with image-pixel coords { x, y, w, h }.
  */
 export function activateRectangleToolOn(anno) {
+    // Cancel any stale pending listener before registering a new one (CR-01).
+    // Prevents a previous Promise.race loser from accumulating a second listener.
+    const stale = _pendingDrawListeners.get(anno);
+    if (stale) { anno.off("createAnnotation", stale); _pendingDrawListeners.delete(anno); }
+
     return new Promise((resolve, reject) => {
         if (!anno) { reject(new Error("Annotorious instance not provided")); return; }
         anno.setDrawingEnabled(true);
@@ -86,6 +95,7 @@ export function activateRectangleToolOn(anno) {
 
         function onCreateAnnotation(annotatoriousAnnot) {
             anno.off("createAnnotation", onCreateAnnotation);
+            _pendingDrawListeners.delete(anno);
             anno.setDrawingEnabled(false);
             // Remove the Annotorious-internal annotation; we re-add with our own UUID
             anno.removeAnnotation(annotatoriousAnnot.id);
@@ -94,8 +104,24 @@ export function activateRectangleToolOn(anno) {
             resolve({ x: Math.round(x), y: Math.round(y), w: Math.round(w), h: Math.round(h) });
         }
 
+        _pendingDrawListeners.set(anno, onCreateAnnotation);
         anno.on("createAnnotation", onCreateAnnotation);
     });
+}
+
+/**
+ * Cancel a pending rectangle draw on an Annotorious instance.
+ * Safe to call on the winning instance (idempotent — no-op if no listener pending).
+ * Used by Promise.race callers to clean up the losing instance (CR-01).
+ */
+export function cancelRectangleToolOn(anno) {
+    if (!anno) return;
+    const listener = _pendingDrawListeners.get(anno);
+    if (listener) {
+        anno.off("createAnnotation", listener);
+        _pendingDrawListeners.delete(anno);
+    }
+    anno.setDrawingEnabled(false);
 }
 
 // Get the raw Annotorious annotator instance for canvas-click wiring in main.js

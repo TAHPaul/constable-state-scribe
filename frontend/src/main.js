@@ -12,7 +12,7 @@ import {
 import { renderFilmstrip, updateActiveItem } from "./series/filmstrip.js";
 import { openReorderModal } from "./series/reorder.js";
 import { loadAnnotations, getAnnotationsForState, getAnnotationById, addAnnotation, updateAnnotation, clearAnnotations, initBroadcast } from "./annotations/store.js";
-import { initOverlay, setOverlayAnnotations, activateRectangleTool, activateRectangleToolOn, getAnno, onAnnotationClick, onAnnotationUpdate, buildAnnotoriousShape, addAnnotoriousShape, removeAnnotoriousShape } from "./annotations/overlay.js";
+import { initOverlay, setOverlayAnnotations, activateRectangleTool, activateRectangleToolOn, cancelRectangleToolOn, getAnno, onAnnotationClick, onAnnotationUpdate, buildAnnotoriousShape, addAnnotoriousShape, removeAnnotoriousShape } from "./annotations/overlay.js";
 import { initForm, openForm, openFormForNew, closeForm, updateFormContext } from "./annotations/form.js";
 import { renderSidebarList, renderComparisonSidebarList, highlightSidebarItem } from "./annotations/sidebar.js";
 import { clearStack as undoClearStack } from "./annotations/undo.js";
@@ -676,10 +676,10 @@ async function init() {
                     const leftPromise  = activateRectangleTool();
                     const rightPromise = activateRectangleToolOn(annoRight);
                     drawPromise = Promise.race([leftPromise, rightPromise]).then((coords) => {
-                        // Defensively disable both; winner is already disabled by activateRectangleToolOn.
-                        const anno = getAnno();
-                        if (anno) anno.setDrawingEnabled(false);
-                        if (annoRight) annoRight.setDrawingEnabled(false);
+                        // Cancel both instances: removes the loser's pending listener and
+                        // disables drawing. Idempotent on the winner (CR-01 fix).
+                        cancelRectangleToolOn(getAnno());
+                        cancelRectangleToolOn(annoRight);
                         return coords;
                     });
                 } else {

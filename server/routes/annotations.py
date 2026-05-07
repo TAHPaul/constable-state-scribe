@@ -1,5 +1,6 @@
 import json
 import os
+import re
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Optional
@@ -85,10 +86,11 @@ def _next_auto_number(annotations: list, prefix: str = "IA") -> str:
     This ensures linked pairs (which share one title across two records) occupy
     a single counter slot — consecutive pairs are LA001, LA002, LA003 (Gap 18).
     """
+    pattern = re.compile(r"^" + re.escape(prefix) + r"\d+$")
     existing = {
         a.get("fields", {}).get("title", "")
         for a in annotations
-        if a.get("fields", {}).get("title", "").startswith(prefix)
+        if pattern.match(a.get("fields", {}).get("title", ""))
     }
     count = len(existing) + 1
     if count <= 999:
@@ -125,6 +127,7 @@ async def update_annotation(series_id: str, annotation_id: str, payload: Annotat
     if idx is None:
         raise HTTPException(status_code=404, detail=f"Annotation not found: {annotation_id}")
     record = payload.model_dump()
+    record.pop("auto_number_prefix", None)
     record["id"] = annotation_id
     record["created"] = annotations[idx].get("created", now)
     record["modified"] = now
