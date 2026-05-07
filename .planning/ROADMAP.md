@@ -13,7 +13,7 @@ Three phases deliver a working HIROX annotation tool for Fitzwilliam Museum cura
 Decimal phases appear between their surrounding integers in numeric order.
 
 - [x] **Phase 1: Foundation** - Local server, tile serving, single OSD viewer, series/state browser, and drag-and-drop state ordering
-- [x] **Phase 2: Annotation and Comparison** - Full annotation CRUD, sidebar, undo/redo, side-by-side synced comparison, linked and independent annotation types — Complete 2026-05-06
+- [ ] **Phase 2: Annotation and Comparison** - Full annotation CRUD, sidebar, undo/redo, side-by-side synced comparison, linked and independent annotation types — gap closure in progress
 - [ ] **Phase 3: Export** - CSV and PDF annotation report export
 
 ## Phase Details
@@ -68,7 +68,7 @@ Plans:
   3. User can undo and redo annotation actions within a session (Cmd+Z / Cmd+Shift+Z), and annotations display with automatic created/modified timestamps
   4. User can view all annotations for a state in a scrollable sidebar; clicking an annotation jumps the viewer to that annotation's location; linked annotations show the partner title and state name
   5. User can open a side-by-side comparison view for any two states, pan/zoom smoothly in one panel and have it mirror to the other, place a linked annotation that records the same image-space region on both states simultaneously and syncs metadata changes; place independent (single-state) annotations for marks that exist on only one state
-**Plans**: 9 plans
+**Plans**: 21 plans (15 complete + 6 gap-closure round 2)
 
 Plans:
 
@@ -95,6 +95,20 @@ Plans:
 **Wave 7** *(gap closure — blocked on Wave 6 completion)*
 - [x] 02-08-PLAN.md — Gap closure: auto-numbering, linked metadata sync, human-readable linked-to reference
 
+**Wave 8** *(gap closure — blocked on Wave 7 completion; 10 and 11 can run in parallel)*
+- [ ] 02-10-PLAN.md — Gap closure: redo (Cmd+Shift+Z) fix + navigation disabled during annotation draw (main.js)
+- [ ] 02-11-PLAN.md — Gap closure: viewport sync performance — gesture-class OSD events + reduced animationTime (sync.js, single.js)
+
+**Wave 9** *(gap closure — blocked on Wave 8 completion; 12 and 13 can run in parallel)*
+- [ ] 02-12-PLAN.md — Gap closure: draw tool works on right viewer + provisional shape before save (main.js, overlay.js)
+- [ ] 02-13-PLAN.md — Gap closure: LA/IA prefix scheme server-side (annotations.py only)
+
+**Wave 10** *(gap closure — blocked on Wave 9 completion)*
+- [ ] 02-14-PLAN.md — Gap closure: sidebar click fix + right-pane shape refresh + linked sync instant + LA prefix in client (main.js)
+
+**Wave 11** *(gap closure — blocked on Wave 10 completion)*
+- [ ] 02-15-PLAN.md — Gap closure: comparison sidebar shows both states simultaneously (sidebar.js, sidebar.css, main.js)
+
 **Cross-cutting constraints:**
 - Coordinates MUST be stored in image pixel space — `viewerElementToImageCoordinates()` at capture, `imageToViewerElementCoordinates()` at display
 - Atomic JSON writes for annotations.json: `write .tmp → os.replace()` — identical pattern to project.json
@@ -118,5 +132,5 @@ Phases execute in numeric order: 1 → 2 → 3
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
 | 1. Foundation | 6/6 | Complete | 2026-05-06 |
-| 2. Annotation and Comparison | 9/9 | Complete | 2026-05-06 |
+| 2. Annotation and Comparison | 9/15 | Gap closure in progress | - |
 | 3. Export | 0/TBD | Not started | - |
