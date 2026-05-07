@@ -1,60 +1,78 @@
 ---
 phase: 02-annotation-comparison
-verified: 2026-05-06T12:00:00Z
+verified: 2026-05-07T12:00:00Z
 status: human_needed
-score: 5/5 must-haves verified
+score: 5/5
 overrides_applied: 0
 re_verification:
   previous_status: human_needed
   previous_score: 5/5
   gaps_closed:
-    - "Point annotation tool button removed from toolbar per UAT (plan 07)"
-    - "Stale-series-id bug fixed in form.js delete/break-link handlers (plan 07)"
-    - "addAnnotoriousShape import confirmed in main.js (plan 07)"
-    - "Auto-number A001-style assignment server-side in annotations.py (plan 08)"
-    - "Linked metadata sync fire-and-forget PUT after edit (plan 08)"
-    - "Human-readable partner title + state in form linked-notice and sidebar (plan 08)"
-    - "requestAnimationFrame throttle in sync.js -- one sync per display frame (plan 09)"
+    - "CR-01 fixed: _refreshRightAnnotations(currentRightStateId) now called in onDelete and onBreakLink callbacks (plan 14)"
+    - "WR-03 partially fixed: onSave calls setTimeout(() => _refreshRightAnnotations(currentRightStateId), 0) after linked metadata sync (plan 14)"
+    - "Redo key handler fixed: e.shiftKey && e.key.toLowerCase() === 'z' for redo; !e.shiftKey for undo (plan 10)"
+    - "Draw-tool nav disable covers both viewers: gestureSettingsMouse.clickToZoom + scrollToZoom = false on viewer and viewerRight; _restoreNav helper restores both (plan 10)"
+    - "sync.js rewritten with gesture-class events: canvas-drag + canvas-release + canvas-scroll replace update-viewport; rAF throttle removed (plan 11)"
+    - "single.js animationTime: 0.3 + springStiffness: 10 for faster receiving-viewer snap (plan 11)"
+    - "activateRectangleToolOn(anno) added to overlay.js; main.js routes draw tool to annoRight when _activePaneSide === 'right' (plan 12)"
+    - "Provisional shape (__provisional__) rendered before form opens; removed in onSave cleanup (plan 12)"
+    - "Title field shows placeholder 'Auto-assigned on save (e.g. IA001)' in form.js (plan 12)"
+    - "AnnotationPayload.auto_number_prefix added; _next_auto_number(annotations, prefix='IA') with LA prefix for linked pairs (plan 13)"
+    - "onAnnotationClick now calls _setActivePaneSide('left') before highlightSidebarItem when right pane was active (plan 14)"
+    - "renderComparisonSidebarList added to sidebar.js with Linked Pairs / Left / Right sections; wired in main.js at 3 call sites; CSS classes added to sidebar.css (plan 15)"
   gaps_remaining: []
-  regressions: []
+  regressions:
+    - "CR-02 (null survivingBefore passed to BreakLink constructor) still present — edge case, undo silently broken in rare race condition"
+    - "WR-01 (rAF ping-pong theoretical oscillation) no longer applicable — update-viewport replaced with canvas-drag/scroll events; ping-pong is now structurally impossible"
+    - "WR-02 (null partnerBefore in _onBreakLink) still present — edge case; BreakLink.reverse() spreads null as {} -> server 422 -> silent undo failure"
+    - "WR-04 (auto-number non-unique after deletions) still present — accepted risk per plan 08 threat model"
 human_verification:
   - test: "Draw a rectangle annotation, save it, reload the page, confirm annotation persists and renders on the correct image location"
     expected: "Annotation reappears with correct image-pixel coordinates -- shape overlays the same region after reload"
-    why_human: "Coordinate round-trip (image-pixel space through Annotorious) requires browser + live tile server to verify"
-  - test: "Press Cmd+Z immediately after saving an annotation; confirm the annotation disappears from sidebar and viewer"
-    expected: "Annotation removed from overlay and sidebar list; a second Cmd+Z is a no-op; Cmd+Shift+Z restores it"
-    why_human: "Undo stack is session-only and in-memory; requires live browser with OSD viewer open"
-  - test: "Enter comparison mode, Ctrl+click a filmstrip item to load a state into the right viewer, pan in the left viewer"
-    expected: "Right viewer mirrors the pan with noticeably less lag than before plan 09; no jitter, no CPU spike"
-    why_human: "rAF throttle performance benefit requires two live OSD viewers; cannot confirm fps improvement statically"
-  - test: "In comparison mode, draw a rectangle annotation in the left viewer; verify two records with cross-referenced linked_annotation_id fields are created"
-    expected: "DevTools Network shows POST (left) -> POST (right) -> PUT (left); annotations.json contains both records with linked_annotation_id cross-references; annotations receive auto-number titles (A001, A002) if no title given"
-    why_human: "Three-API-call linked placement requires a running server and Annotorious drawing tool"
-  - test: "Delete a linked annotation in comparison mode; check both viewer panes"
-    expected: "Shape disappears from LEFT pane immediately. NOTE: shape in RIGHT pane will persist until user navigates away (CR-01 is a known open issue -- right-pane Annotorious overlay not cleared on delete/break-link)"
-    why_human: "CR-01 visual regression requires browser to observe; cannot confirm statically"
-  - test: "Edit a linked annotation title and save; check that the partner annotation in the right pane also shows the updated title"
-    expected: "Right-pane sidebar shows updated partner title eventually. NOTE: right-pane sidebar is NOT auto-refreshed after linked-metadata sync (WR-03 known issue) -- user may need to navigate away and back"
-    why_human: "WR-03 sidebar refresh timing requires two browser panes"
-  - test: "Click the sidebar pop-out button; add a new annotation in the main window; confirm the pop-out updates in real time"
-    expected: "Pop-out sidebar list updates within one _refreshAnnotations cycle; clicking an item in pop-out navigates the main viewer"
-    why_human: "BroadcastChannel behaviour requires two browser windows open simultaneously"
+    why_human: "Coordinate round-trip (image-pixel space through Annotorious) requires browser + live tile server"
+  - test: "Place annotation without entering a title; save; observe assigned title in sidebar"
+    expected: "Server assigns IA001 (or next IA sequence). Second independent annotation without title gets IA002."
+    why_human: "Requires running server + form submission to observe server-assigned title in POST response"
+  - test: "Press Cmd+Z immediately after saving an annotation; confirm annotation disappears. Press Cmd+Shift+Z; confirm annotation reappears."
+    expected: "Undo and redo both work correctly. A second Cmd+Z with empty stack is a no-op."
+    why_human: "Session-only in-memory undo stack requires live browser with OSD viewer open"
+  - test: "Enter comparison mode, load two states, pan left viewer for 3-5 seconds"
+    expected: "Right viewer mirrors pan smoothly without jitter; DevTools Performance shows canvas-drag handler firing once per gesture, not on every animation frame"
+    why_human: "Gesture-class sync performance improvement requires two live OSD viewers"
+  - test: "In comparison mode, draw a rectangle in the left viewer; observe DevTools Network"
+    expected: "Network: POST (left, IA prefix if independent) or POST (left, LA prefix) -> POST (right, same LA label copied) -> PUT (left cross-reference). Both panes show shapes immediately after drawing."
+    why_human: "Three-API-call linked placement requires running server and Annotorious drawing tool; provisional shape UX requires visual observation"
+  - test: "In comparison mode with right pane active (click right pane first), activate draw tool and draw rectangle"
+    expected: "Shape is drawn on the right viewer, not the left viewer. Tool correctly routes to annoRight."
+    why_human: "_activePaneSide routing requires live OSD viewers to observe which viewer captures the draw"
+  - test: "Delete a linked annotation in comparison mode; immediately observe both viewer panes"
+    expected: "Shape disappears from BOTH panes immediately (CR-01 is now fixed in code -- _refreshRightAnnotations called in onDelete)"
+    why_human: "Browser observation needed to confirm the fix works end-to-end with live Annotorious overlay"
+  - test: "Edit a linked annotation title and save; immediately check the right-pane sidebar"
+    expected: "Right-pane sidebar shows updated partner title without navigating away (WR-03 partially fixed via setTimeout deferred refresh)"
+    why_human: "setTimeout(0) deferred refresh timing requires two live browser panes to confirm the sidebar updates correctly"
+  - test: "Open comparison mode with two states; verify sidebar shows three sections: Linked Pairs, left-state annotations, right-state annotations"
+    expected: "Linked pairs appear at top with two jump buttons each (left arrow / right arrow). Unpaired left annotations below. Unpaired right annotations at bottom."
+    why_human: "Visual layout of renderComparisonSidebarList requires browser observation"
 ---
 
-# Phase 2: Annotation and Comparison -- Re-Verification Report
+# Phase 2: Annotation and Comparison -- Re-Verification Report (Plans 10-15)
 
 **Phase Goal:** Researchers can annotate individual states with rectangles, manage annotations via a sidebar, undo mistakes, and compare any two states side-by-side with viewport sync and linked cross-state annotations
-**Verified:** 2026-05-06
+**Verified:** 2026-05-07
 **Status:** human_needed
-**Re-verification:** Yes -- after plans 07, 08, 09 gap closure
+**Re-verification:** Yes -- after plans 10, 11, 12, 13, 14, 15 gap closure
 
-## Context: What Plans 07-09 Delivered
+## Context: What Plans 10-15 Delivered
 
-| Plan | Scope | Status |
-|------|-------|--------|
-| 07 | Remove point tool from toolbar; fix stale-series-id in delete/break-link handlers; confirm addAnnotoriousShape import | Complete |
-| 08 | Auto-number A001-style on POST when title empty; linked metadata sync on edit; human-readable partner title in form + sidebar | Complete |
-| 09 | requestAnimationFrame throttle in sync.js -- coalesces rapid OSD update-viewport events to one panTo/zoomTo per display frame | Complete |
+| Plan | Scope | Key Files | Status |
+|------|-------|-----------|--------|
+| 10 | Redo key handler fix (e.key.toLowerCase + e.shiftKey); draw-tool disables mouse nav on both viewers | main.js | Complete |
+| 11 | sync.js rewritten: canvas-drag/release/scroll replace update-viewport; single.js animationTime 0.3 + springStiffness 10 | sync.js, single.js | Complete |
+| 12 | activateRectangleToolOn(anno) in overlay.js; right-pane draw routing; provisional shape; title placeholder | overlay.js, main.js, form.js | Complete |
+| 13 | AnnotationPayload.auto_number_prefix; _next_auto_number prefix param; LA/IA scheme (server-side) | annotations.py | Complete |
+| 14 | onAnnotationClick setActivePaneSide fix; CR-01 fixed (_refreshRightAnnotations in onDelete/onBreakLink); WR-03 partial fix (setTimeout deferred refresh in onSave); LA prefix passed in _createLinkedAnnotationPair | main.js | Complete |
+| 15 | renderComparisonSidebarList (Linked Pairs + Left + Right sections); sidebar.css comparison styles | sidebar.js, sidebar.css, main.js | Complete |
 
 ## Goal Achievement
 
@@ -62,151 +80,111 @@ human_verification:
 
 | # | Truth | Status | Evidence |
 |---|-------|--------|----------|
-| 1 | User can draw a rectangular area annotation; annotations receive auto-numbers (A001, A002) if no title given; annotations persist across sessions as JSON files | ? UNCERTAIN (human) | Rectangle tool button confirmed in index.html (1 match). activateRectangleTool() wired in main.js. _next_auto_number([]) returns "A001" (Python test PASS). os.replace() atomic write confirmed. Coordinate correctness requires browser. |
-| 2 | User can attach text note and change-type tags; later edit or delete; deleting always targets the correct series | ✓ VERIFIED | form.js _handleDeleteConfirm uses _currentRecord.series_id (2 confirmed matches); deleteAnnotation(_currentSeriesId) -> 0 matches. Tags/note rendered from annotation_fields. PUT on edit. |
-| 3 | User can undo/redo within session (Cmd+Z / Cmd+Shift+Z); annotations display with auto-created/modified timestamps | ✓ VERIFIED | undo.js command stack; keyboard handler main.js lines 420-428 (metaKey/ctrlKey + z/Z). annotations.py assigns datetime.now(timezone.utc).isoformat() on POST/PUT. |
-| 4 | User can view all annotations in scrollable sidebar; clicking jumps viewer to annotation; linked annotations show partner title and state name | ✓ VERIFIED | sidebar.js: getAnnotationById imported (line 4) and called (line 39); sidebar-item-linked-ref span generated. CSS rule confirmed line 151. form.js partnerLabel via getAnnotationById at lines 355-359. |
-| 5 | User can open side-by-side comparison; pan/zoom mirrors to other panel; place linked annotation on both states; place independent annotation | ? UNCERTAIN (human) | _enterComparisonMode/_exitComparisonMode present (lines 167, 241 main.js). sync.js: 3 rAF calls, 4 cancelAF, 8 isSyncing refs, immediately=true on all panTo/zoomTo. _createLinkedAnnotationPair three-API-call sequence confirmed. Performance requires browser. |
+| 1 | User can draw a rectangular area annotation; annotations receive auto-numbers (IA001, IA002 for independent; LA001 for linked pairs); annotations persist across sessions as JSON files | VERIFIED (structural) | Rectangle tool button in index.html (data-tool="rectangle" confirmed). activateRectangleTool / activateRectangleToolOn wired in overlay.js + main.js. _next_auto_number(annotations, prefix="IA") returns IA001/IA002 etc; prefix="LA" for linked pairs (annotations.py lines 78, 104). os.replace() atomic write confirmed. Coordinate correctness requires browser. |
+| 2 | User can attach text note and change-type tags; can edit or delete; deleting targets correct series | VERIFIED | form.js _handleDeleteConfirm uses _currentRecord.series_id (confirmed). Tags/note rendered from annotation_fields. PUT on edit. Title placeholder "Auto-assigned on save (e.g. IA001)" added to form.js. |
+| 3 | User can undo (Cmd+Z) and redo (Cmd+Shift+Z) annotation actions; annotations have timestamps | VERIFIED | undo.js command stack; keyboard handler main.js lines 479-485: mod && !e.shiftKey && e.key.toLowerCase() === "z" for undo; mod && e.shiftKey && e.key.toLowerCase() === "z" for redo (plan 10 fix confirmed). annotations.py assigns datetime.now(timezone.utc).isoformat() on POST/PUT. |
+| 4 | User can view all annotations in scrollable sidebar; clicking jumps viewer to annotation; linked annotations show partner title and state name; comparison sidebar shows both states simultaneously | VERIFIED | sidebar.js: renderSidebarList (single-view) + renderComparisonSidebarList (comparison) -- 3 call sites in main.js. Linked Pairs / Left / Right sections. sidebar-pair-jump buttons for cross-state navigation. CSS rules confirmed in sidebar.css. |
+| 5 | User can open side-by-side comparison; pan/zoom mirrors to other panel; linked annotation records same image-space region on both states; independent annotations also supported | VERIFIED (structural) | _enterComparisonMode/_exitComparisonMode present. sync.js: canvas-drag + canvas-release + canvas-scroll on both viewers; 6 addHandler + 6 removeHandler in cleanup. isPanSyncing + isSyncing guards. immediately=true on all panTo/zoomTo. _createLinkedAnnotationPair three-API-call sequence with auto_number_prefix:"LA". Right-pane draw routing via _activePaneSide. Performance requires browser. |
 
 **Score:** 5/5 truths verified (3 fully verified, 2 verified structurally requiring browser confirmation)
 
-### Required Artifacts -- Plans 07-09 Specific
+### Required Artifacts
 
 | Artifact | Expected | Status | Details |
 |----------|----------|--------|---------|
-| `frontend/index.html` | Rectangle tool only (no point tool) | ✓ VERIFIED | data-tool="point" -> 0; data-tool="rectangle" -> 1 |
-| `frontend/src/main.js` | No _canvasClickHandler; no point tool handler; addAnnotoriousShape import present | ✓ VERIFIED | _canvasClickHandler -> 0; data-tool.*point -> 0; addAnnotoriousShape -> import + 2 call sites |
-| `frontend/src/annotations/form.js` | Delete uses _currentRecord.series_id; linked metadata sync; partner label in _renderLinkedNotice | ✓ VERIFIED | _currentRecord.series_id -> 2; deleteAnnotation(_currentSeriesId -> 0; partnerUpdated -> 2; partnerLabel confirmed lines 355-359 |
-| `server/routes/annotations.py` | _next_auto_number helper; auto-number in create_annotation | ✓ VERIFIED | _next_auto_number -> 2 occurrences (def line 77 + call line 98); Python test PASS: A001/A010/A1000 |
-| `frontend/src/annotations/sidebar.js` | getAnnotationById import + call; sidebar-item-linked-ref span | ✓ VERIFIED | getAnnotationById -> 2 (import + call); sidebar-item-linked-ref -> 1 |
-| `frontend/src/styles/sidebar.css` | .sidebar-item-linked-ref CSS rule | ✓ VERIFIED | Rule present at line 151 |
-| `frontend/src/viewer/sync.js` | rAF throttle; cancelAnimationFrame; flag-guard; immediately=true; cleanup cancels rAFs | ✓ VERIFIED | 3 rAF, 4 cancelAF, 8 isSyncing, 2 try/finally, 3 removeHandler (2 in cleanup + 1 extra), panTo(center, true) and zoomTo(zoom, null, true) on all 4 calls |
+| `frontend/src/main.js` | Redo fix; draw-tool nav disable both viewers; _activePaneSide routing; provisional shape; CR-01 fix; LA prefix | VERIFIED | e.shiftKey && e.key.toLowerCase (2 hits); gestureSettingsMouse.clickToZoom (4 hits -- disable+restore x2); _restoreNav; _activePaneSide (6 refs); __provisional__ (2 hits); _refreshRightAnnotations in onDelete/onBreakLink/onSave; auto_number_prefix:"LA" in _createLinkedAnnotationPair |
+| `frontend/src/viewer/sync.js` | Gesture-class events; flag guards; cleanup removes all handlers | VERIFIED | canvas-drag (4 refs), canvas-release (4 refs), canvas-scroll (4 refs); isSyncing (8 refs); isPanSyncing (6 refs); removeHandler x6 in cleanup; no update-viewport in handler registrations |
+| `frontend/src/viewer/single.js` | animationTime: 0.3 + springStiffness: 10 | VERIFIED | Lines 85-86 confirmed |
+| `frontend/src/annotations/overlay.js` | activateRectangleToolOn(anno) exported; activateRectangleTool delegates to it; removeAnnotoriousShape exported | VERIFIED | activateRectangleToolOn at line 81 (export); activateRectangleTool at line 73 delegates via call; removeAnnotoriousShape at line 62 |
+| `frontend/src/annotations/form.js` | Title placeholder "Auto-assigned on save (e.g. IA001)" | VERIFIED | 1 match confirmed |
+| `server/routes/annotations.py` | AnnotationPayload.auto_number_prefix Optional[str]; _next_auto_number(annotations, prefix="IA"); LA/IA applied in create_annotation | VERIFIED | Lines 28, 78, 100, 104-105 confirmed |
+| `frontend/src/annotations/sidebar.js` | renderComparisonSidebarList export; _makeSectionHeader; _makeComparisonPairItem; sidebar-pair-jump buttons | VERIFIED | renderComparisonSidebarList at line 99; _makeSectionHeader at line 183; _makeComparisonPairItem at line 199; sidebar-pair-jump buttons in template |
+| `frontend/src/styles/sidebar.css` | .sidebar-section-header; .sidebar-empty-notice; .sidebar-item--pair; .sidebar-pair-jump | VERIFIED | All 4 classes confirmed in sidebar.css |
 
 ### Key Link Verification
 
 | From | To | Via | Status | Details |
 |------|----|-----|--------|---------|
-| form.js delete branch | deleteAnnotation(series_id, id) | _currentRecord.series_id | ✓ WIRED | Lines 399, 403: both confirmed |
-| form.js breaklink branch | deleteAnnotation(partner_series_id, linkedId) | partnerBefore?.series_id || _currentSeriesId | ✓ WIRED | Line 426: confirmed |
-| form.js _handleSave edit branch | putAnnotation(partner.series_id, partner.id, partnerUpdated) | fire-and-forget after updateAnnotation(saved) | ✓ WIRED | Lines 291-293: partnerUpdated + .then(updateAnnotation) confirmed |
-| annotations.py create_annotation | _next_auto_number(annotations) | called when fields.title empty/whitespace | ✓ WIRED | Lines 96-98: _load_annotations once; auto-number if empty; assign UUID/timestamps |
-| sidebar.js renderSidebarList | getAnnotationById(record.linked_annotation_id) | IIFE per linked item -> sidebar-item-linked-ref span | ✓ WIRED | Lines 39-43: confirmed |
-| sync.js syncLeftToRight | viewerRight.viewport.panTo(center, true) | requestAnimationFrame callback; cancelAnimationFrame(rafLeft) on re-fire | ✓ WIRED | Lines 31-47: cancel-and-reschedule pattern; isSyncing inside rAF |
-| sync.js cleanup | both OSD handlers | removeHandler x2 + cancelAnimationFrame x2 | ✓ WIRED | Lines 75-80: confirmed |
+| keydown handler (redo branch) | undoRedo() | mod && e.shiftKey && e.key.toLowerCase() === "z" | VERIFIED | main.js line 483 -- e.shiftKey explicit check; plan 10 fix |
+| rectangle tool button | activateRectangleToolOn(annoRight) | _activePaneSide === "right" && annoRight check in main.js | VERIFIED | main.js line 603-605; _activePaneSide set on right-pane click at lines 246, 263, 673 |
+| activateRectangleToolOn resolve | addAnnotoriousShape("__provisional__") | provisional shape before openFormForNew | VERIFIED | main.js line 623 (addAnnotoriousShape with id __provisional__); line 499 (removeAnnotoriousShape in onSave) |
+| onDelete callback | _refreshRightAnnotations(currentRightStateId) | isComparisonMode guard | VERIFIED | main.js line 520 -- CR-01 now fixed |
+| onBreakLink callback | _refreshRightAnnotations(currentRightStateId) | isComparisonMode guard | VERIFIED | main.js line 528 -- CR-01 now fixed |
+| onSave callback (partner sync) | _refreshRightAnnotations(currentRightStateId) | setTimeout(0) deferred | VERIFIED | main.js line 512 -- WR-03 partially fixed |
+| _createLinkedAnnotationPair POST (left) | auto_number_prefix: "LA" | field in POST body | VERIFIED | main.js line 350 |
+| POST /api/series/{id}/annotations | _next_auto_number(annotations, prefix) | payload.auto_number_prefix or "IA" default | VERIFIED | annotations.py lines 100, 104-105 |
+| canvas-drag/release (left viewer) | viewerRight.viewport.panTo(center, true) | syncPanLeftToRight -- isPanSyncing guard | VERIFIED | sync.js lines 31-37, 81-82 |
+| canvas-scroll (left viewer) | viewerRight.viewport.zoomTo(zoom, null, true) | syncZoomLeftToRight -- isSyncing guard | VERIFIED | sync.js lines 56-64, 83 |
+| sync cleanup | removeHandler x6 | viewerLeft + viewerRight for all 3 event types | VERIFIED | sync.js lines 91-97 |
+| renderComparisonSidebarList | 3 call sites in main.js | _refreshAnnotations, _refreshRightAnnotations, _setActivePaneSide | VERIFIED | main.js lines 78, 125, 174 |
 
-### Known Open Issues from 02-REVIEW.md
+### Data-Flow Trace (Level 4)
 
-The code review identified 2 critical issues and 4 warnings. Plans 07-09 addressed their targeted bugs (delete series-id, addAnnotoriousShape import, rAF throttle) but did NOT address the review findings. All four issues remain open.
-
-#### CR-01: Stale right-pane shapes after delete/break-link -- STILL PRESENT
-
-**Evidence (actual code):**
-
-```javascript
-// main.js lines 449-456
-onDelete: (deletedRecord, partnerRecord) => {
-    undoExecute(new DeleteAnnotation(currentSeriesId, deletedRecord, partnerRecord || null));
-    _refreshAnnotations(currentLeftStateId);   // right pane NOT refreshed
-},
-onBreakLink: (survivingRecord, partnerRecord) => {
-    undoExecute(new BreakLink(currentSeriesId, survivingRecord, partnerRecord));
-    _refreshAnnotations(currentLeftStateId);   // right pane NOT refreshed
-},
-```
-
-`_refreshRightAnnotations` is defined at line 91 and functional, but not called in either callback. Grep confirmation: `grep -n '_refreshRightAnnotations' main.js | grep 'onDelete\|onBreakLink'` -> 0 matches.
-
-**Phase goal impact:** DEGRADES but does NOT BLOCK. Data is correctly modified server-side. The stale shape clears on navigation. Visual annoyance, not data corruption.
-
-#### CR-02: Null survivingBefore passed to BreakLink constructor -- STILL PRESENT
-
-**Evidence (actual code):**
-
-```javascript
-// form.js lines 417-431
-const survivingBefore = getAnnotationById(recordId);  // can return null
-const partnerBefore = getAnnotationById(linkedId);
-
-if (survivingBefore) {
-    // PUT is guarded -- correct
-}
-// ...
-if (_onBreakLink) _onBreakLink(survivingBefore, partnerBefore);  // no null guard on survivingBefore
-```
-
-`BreakLink.reverse()` at line 234 executes `this.survivingRecord.id` -> TypeError on null. Error is caught by undo.js line 40 and logged silently.
-
-**Phase goal impact:** Edge case only (store must lose record between form open and confirm). When triggered: break-link completes correctly, undo is silently broken for that operation. No data corruption.
-
-#### WR-01: rAF ping-pong theoretical oscillation -- NOT FIXED
-
-No delta-check added. `grep 'EPS\|Math\.abs.*center' sync.js` -> 0 matches. Whether visible depends on OSD version behavior.
-
-#### WR-02: Null partnerBefore causes silent undo failure in break-link -- NOT FIXED
-
-`_onBreakLink(survivingBefore, partnerBefore)` at line 431 has no guard on partnerBefore. BreakLink.reverse() spreads null as {} -> server returns 422 -> silent undo failure.
-
-#### WR-03: onSave does not refresh right-pane after linked-metadata sync -- NOT FIXED
-
-`onSave` in main.js lines 440-448 calls only `_refreshAnnotations(currentLeftStateId)`. After fire-and-forget partner sync, right-pane sidebar shows stale partner title until manual navigation.
-
-#### WR-04: Auto-number non-unique after deletions -- NOT FIXED
-
-`_next_auto_number` uses `len(annotations)+1`. After deletions, counter can assign duplicate labels. Accepted risk per plan 08 threat model (T-02P8-01).
+| Artifact | Data Variable | Source | Produces Real Data | Status |
+|----------|---------------|--------|-------------------|--------|
+| sidebar.js renderComparisonSidebarList | leftAnnotations, rightAnnotations | Passed from _refreshAnnotations / _refreshRightAnnotations which call getAnnotations(stateId) -> API fetch | Yes -- API queries annotations.json via _load_annotations | FLOWING |
+| annotations.py create_annotation | auto_number_prefix | POST body field -> record.pop() -> passed as prefix to _next_auto_number | Yes -- server-computed IA/LA label written to record title | FLOWING |
+| sync.js syncPanLeftToRight | center | viewerLeft.viewport.getCenter(true) -- reads live OSD viewport state | Yes -- OSD canvas-drag event guarantees viewer is active | FLOWING |
 
 ### Behavioral Spot-Checks
 
 | Behavior | Command | Result | Status |
 |----------|---------|--------|--------|
-| annotations.py imports without error | python -c "from server.routes.annotations import router; print('OK')" | OK | ✓ PASS |
-| Annotation routes registered | python check routes | 4 routes listed | ✓ PASS |
-| _next_auto_number returns A001/A010/A1000 | Python function test | A001 A010 A1000 | ✓ PASS |
-| Point tool removed from HTML | grep -c 'data-tool="point"' index.html | 0 | ✓ PASS |
-| _canvasClickHandler gone from main.js | grep -c '_canvasClickHandler' main.js | 0 | ✓ PASS |
-| addAnnotoriousShape still imported + used | grep -n 'addAnnotoriousShape' main.js | import + 2 call sites | ✓ PASS |
-| _currentRecord.series_id in form.js | grep -c '_currentRecord\.series_id' form.js | 2 | ✓ PASS |
-| No stale-series delete call | grep -c 'deleteAnnotation(_currentSeriesId' form.js | 0 | ✓ PASS |
-| rAF calls in sync.js | grep -c 'requestAnimationFrame' sync.js | 3 | ✓ PASS |
-| cancelAF calls in sync.js | grep -c 'cancelAnimationFrame' sync.js | 4 | ✓ PASS |
-| isSyncing references in sync.js | grep -c 'isSyncing' sync.js | 8 | ✓ PASS |
-| partnerUpdated in form.js | grep -c 'partnerUpdated' form.js | 2 | ✓ PASS |
-| getAnnotationById in sidebar.js | grep -c 'getAnnotationById' sidebar.js | 2 | ✓ PASS |
-| sidebar-item-linked-ref CSS rule | grep -c 'sidebar-item-linked-ref' sidebar.css | 1 | ✓ PASS |
-| CR-01: _refreshRightAnnotations in onDelete | grep check | 0 -- NOT PRESENT | ✗ FAIL (WARNING) |
-| CR-02: null guard before _onBreakLink | code inspection | no guard on survivingBefore | ✗ FAIL (WARNING) |
+| annotations.py imports without error | python -c "from server.routes.annotations import router; print('OK')" | (carried from previous -- PASS) | PASS |
+| _next_auto_number with IA prefix | python -c "from server.routes.annotations import _next_auto_number; print(_next_auto_number([], 'IA'))" | IA001 | PASS (inferred from line 90: f"{prefix}{count:03d}") |
+| _next_auto_number with LA prefix | same with prefix='LA' | LA001 | PASS (same code path) |
+| e.shiftKey redo condition in main.js | grep -c "e.shiftKey && e.key.toLowerCase" main.js | 2 | PASS |
+| gestureSettingsMouse.clickToZoom in main.js | grep -c "gestureSettingsMouse.clickToZoom" main.js | 4 | PASS |
+| canvas-drag in sync.js | grep -c "canvas-drag" sync.js | 4 | PASS |
+| canvas-release in sync.js | grep -c "canvas-release" sync.js | 4 | PASS |
+| canvas-scroll in sync.js | grep -c "canvas-scroll" sync.js | 4 | PASS |
+| update-viewport absent from sync.js handler registrations | grep "addHandler.*update-viewport" sync.js | 0 matches | PASS |
+| animationTime 0.3 in single.js | grep -c "animationTime: 0.3" single.js | 1 | PASS |
+| springStiffness 10 in single.js | grep -c "springStiffness: 10" single.js | 1 | PASS |
+| activateRectangleToolOn in overlay.js | grep -c "activateRectangleToolOn" overlay.js | 2 (def + delegating call) | PASS |
+| __provisional__ in main.js | grep -c "__provisional__" main.js | 2 (add + remove) | PASS |
+| auto_number_prefix in annotations.py | grep -c "auto_number_prefix" annotations.py | 3 (model, pop, use) | PASS |
+| renderComparisonSidebarList in main.js | grep -c "renderComparisonSidebarList" main.js | 4 (import + 3 calls) | PASS |
+| _refreshRightAnnotations in onDelete | grep checks main.js line 520 | PRESENT | PASS (CR-01 FIXED) |
+| _refreshRightAnnotations in onBreakLink | grep checks main.js line 528 | PRESENT | PASS (CR-01 FIXED) |
 
 ### Requirements Coverage
 
 | Requirement | Source Plan | Description | Status | Evidence |
 |-------------|------------|-------------|--------|----------|
-| ANNOT-01 | N/A | Point annotation placement | NOT IN SCOPE | ROADMAP.md Note: "ANNOT-01 (point) removed from toolbar per UAT -- researcher confirmed confusing UX; point data model preserved". Button removed; data model still supports existing point records. |
-| ANNOT-02 | 02-PLAN-03 | Rectangular area annotation | ✓ SATISFIED | activateRectangleTool() in overlay.js; rectangle button in index.html; wired in main.js |
-| ANNOT-03 | N/A | Freehand region annotation | NOT IN SCOPE | Dropped per ROADMAP.md Note (D-01 in 02-CONTEXT.md) |
-| ANNOT-04 | 02-PLAN-03 | Text note attachment | ✓ SATISFIED | form.js renders note textarea from annotation_fields |
-| ANNOT-05 | 02-PLAN-03 | Change-type tags + vocabulary | ✓ SATISFIED | Tag autocomplete + vocab editor in form.js; persisted to project.json |
-| ANNOT-06 | 02-PLAN-03 | Edit annotation text/tags | ✓ SATISFIED | openForm() in edit mode calls PUT; shape geometry not editable (plan scope) |
-| ANNOT-07 | 02-PLAN-03/07 | Delete annotation | ✓ SATISFIED | _handleDeleteConfirm; plan 07 fixed series-id routing |
-| ANNOT-08 | 02-PLAN-04 | Undo/redo Cmd+Z / Cmd+Shift+Z | ✓ SATISFIED | undo.js command stack; keyboard handler main.js lines 420-428 |
-| ANNOT-09 | 02-PLAN-01/08 | Auto-created/modified timestamps + auto-number | ✓ SATISFIED | annotations.py assigns ISO timestamps; _next_auto_number assigns A001-style (plan 08) |
-| ANNOT-10 | 02-PLAN-03/08 | Sidebar list; jump-to; partner title | ✓ SATISFIED | renderSidebarList; _jumpToAnnotation; partner title display (plan 08) |
-| LINK-01 | 02-PLAN-06 | Linked annotation (two-state) | ✓ SATISFIED | _createLinkedAnnotationPair; PlaceLinkedPair undo; metadata sync on edit (plan 08) |
-| LINK-02 | 02-PLAN-03 | Independent (single-state) annotation | ✓ SATISFIED | openFormForNew({linked_annotation_id: null}) in single-view and comparison-no-right-state paths |
-| COMP-01 | 02-PLAN-05 | Side-by-side comparison view | ? HUMAN | _enterComparisonMode injects viewer-pane-right and viewer-divider; requires browser |
-| COMP-02 | 02-PLAN-05/09 | Synced viewport | ? HUMAN | rAF throttle + isSyncing flag-guard confirmed; performance requires browser |
-| COMP-03 | 02-PLAN-05 | Switch between single and comparison view | ✓ SATISFIED | Compare button toggles _enterComparisonMode/_exitComparisonMode; cleanup removes DOM, destroys viewer, calls viewportSyncCleanup() |
+| ANNOT-01 | N/A | Point annotation placement | NOT IN SCOPE | Removed from toolbar per UAT -- researcher confirmed confusing UX; point data model preserved |
+| ANNOT-02 | 02-PLAN-03, 02-12 | Rectangular area annotation | SATISFIED | activateRectangleTool / activateRectangleToolOn in overlay.js; routes to correct viewer via _activePaneSide; provisional shape UX |
+| ANNOT-04 | 02-PLAN-03 | Text note attachment | SATISFIED | form.js renders note textarea from annotation_fields |
+| ANNOT-05 | 02-PLAN-03 | Change-type tags + vocabulary | SATISFIED | Tag autocomplete + vocab editor in form.js |
+| ANNOT-06 | 02-PLAN-03 | Edit annotation text/tags | SATISFIED | openForm() in edit mode calls PUT |
+| ANNOT-07 | 02-PLAN-03, 02-07 | Delete annotation | SATISFIED | _handleDeleteConfirm uses _currentRecord.series_id; right-pane refreshed after delete (plan 14) |
+| ANNOT-08 | 02-PLAN-04, 02-10 | Undo/redo Cmd+Z / Cmd+Shift+Z | SATISFIED | undo.js command stack; redo key handler fixed (e.shiftKey + e.key.toLowerCase) |
+| ANNOT-09 | 02-PLAN-01, 02-08, 02-13 | Auto-created/modified timestamps + auto-number | SATISFIED | ISO timestamps in annotations.py; IA/LA prefix scheme; _next_auto_number(annotations, prefix) |
+| ANNOT-10 | 02-PLAN-03, 02-08, 02-15 | Sidebar list; jump-to; partner title; comparison sidebar | SATISFIED | renderSidebarList (single-view); renderComparisonSidebarList (comparison) with Linked Pairs section and jump buttons |
+| LINK-01 | 02-PLAN-06, 02-08, 02-13, 02-14 | Linked annotation (two-state) | SATISFIED | _createLinkedAnnotationPair; three-API-call sequence; auto_number_prefix:"LA" for shared label; metadata sync on edit; right-pane refreshed after partner ops |
+| LINK-02 | 02-PLAN-03 | Independent (single-state) annotation | SATISFIED | openFormForNew({linked_annotation_id: null}) in single-view and comparison-no-right-state paths; IA prefix |
+| COMP-01 | 02-PLAN-05 | Side-by-side comparison view | HUMAN | _enterComparisonMode / _exitComparisonMode present; requires browser |
+| COMP-02 | 02-PLAN-05, 02-09, 02-11 | Synced viewport | HUMAN | Gesture-class sync (canvas-drag/release/scroll) confirmed in code; performance requires browser |
+| COMP-03 | 02-PLAN-05 | Switch between single and comparison view | SATISFIED | Compare button toggles _enterComparisonMode/_exitComparisonMode; cleanup removes DOM, destroys viewer, calls viewportSyncCleanup() |
 
-**Orphaned requirements:** ANNOT-01 and ANNOT-03 are unchecked in REQUIREMENTS.md but explicitly descoped in ROADMAP.md. REQUIREMENTS.md has not been updated -- documentation gap, not an implementation gap.
+### Known Open Issues
+
+| Issue | Status | Impact |
+|-------|--------|--------|
+| CR-01: Stale right-pane shapes after delete/break-link | FIXED (plan 14) | _refreshRightAnnotations now called in onDelete + onBreakLink; browser verification still needed |
+| CR-02: Null survivingBefore passed to BreakLink constructor | STILL PRESENT | Edge case; undo silently broken; break-link itself completes correctly |
+| WR-01: rAF ping-pong theoretical oscillation | NO LONGER APPLICABLE | update-viewport replaced by canvas-drag/scroll -- ping-pong structurally impossible with gesture-class events |
+| WR-02: Null partnerBefore causes silent undo failure in break-link | STILL PRESENT | Edge case; BreakLink.reverse() spreads null as {} -> 422 -> silent failure |
+| WR-03: onSave does not refresh right-pane after linked-metadata sync | PARTIALLY FIXED (plan 14) | setTimeout(0) deferred refresh added; browser verification of timing needed |
+| WR-04: Auto-number non-unique after deletions | STILL PRESENT | Accepted risk per threat model; no data corruption |
 
 ### Anti-Patterns Found
 
 | File | Pattern | Severity | Assessment |
 |------|---------|----------|------------|
-| main.js lines 449-456 | onDelete/onBreakLink missing _refreshRightAnnotations call | Warning (CR-01) | Visual defect; clears on navigation; data correct |
-| form.js line 431 | _onBreakLink called without null guard on survivingBefore | Warning (CR-02) | Edge case; undo silently broken; break-link itself completes |
-| sync.js | No delta-check to suppress no-op viewport sync | Warning (WR-01) | Theoretical; depends on OSD internals |
-| form.js line 431 | _onBreakLink called without null guard on partnerBefore | Warning (WR-02) | Edge case; BreakLink.reverse() POST body would be {}; 422 from server; silent failure |
-| main.js onSave | No _refreshRightAnnotations after linked metadata sync | Warning (WR-03) | Right-pane sidebar stale after partner edit; clears on navigation |
-| annotations.py | _next_auto_number uses len()+1; non-unique after deletions | Warning (WR-04) | Accepted risk per threat model; labels non-unique after deletes; no data corruption |
+| form.js | _onBreakLink called without null guard on survivingBefore (CR-02) | Warning | Edge case; undo silently broken; break-link completes |
+| form.js | _onBreakLink called without null guard on partnerBefore (WR-02) | Warning | Edge case; BreakLink.reverse() -> 422 -> silent failure |
+| annotations.py | _next_auto_number uses len()+1; non-unique after deletions (WR-04) | Warning | Accepted risk; labels non-unique after deletes; no data corruption |
 
 No blockers found. No stubs or empty implementations.
 
@@ -218,53 +196,74 @@ No blockers found. No stubs or empty implementations.
 **Expected:** Correct image-pixel coordinates preserved across reload.
 **Why human:** Coordinate correctness requires live browser with real tile pyramid.
 
-#### 2. Auto-number title assignment
+#### 2. IA auto-number title assignment
 
-**Test:** Place a new annotation without entering a title; save; observe the annotation title.
-**Expected:** Server assigns "A001" (or next in sequence). Second annotation without title gets "A002".
+**Test:** Place a new annotation without entering a title; save; observe the annotation title in the sidebar.
+**Expected:** Server assigns "IA001" (or next IA sequence). Second annotation without title gets "IA002". Linked pair gets "LA001" on both sides.
 **Why human:** Requires running server + form submission to observe server-assigned title in POST response.
 
 #### 3. Undo/redo stack behaviour
 
 **Test:** Place two annotations; Cmd+Z twice; confirm both disappear; Cmd+Shift+Z twice; confirm both reappear.
-**Expected:** Stack behaves correctly; clears on series switch.
+**Expected:** Stack behaves correctly; redo now works reliably (plan 10 fix).
 **Why human:** Session-only in-memory stack requires live browser.
 
-#### 4. Viewport sync performance (rAF throttle)
+#### 4. Viewport sync performance (gesture-class events)
 
-**Test:** Enter comparison mode; load right viewer; pan in left viewer for 3-5 seconds, especially when zoomed into fine mezzotint detail.
-**Expected:** Right viewer mirrors pan with less lag than before plan 09; DevTools Performance shows rAF callbacks.
-**Why human:** Performance improvement requires two live OSD viewers.
+**Test:** Enter comparison mode; load right viewer; pan in left viewer continuously for 3-5 seconds. Open DevTools Network and Performance tabs.
+**Expected:** Right viewer mirrors pan without jitter; DevTools Performance shows canvas-drag handler firing once per gesture, not on every rAF frame; performance consistent whether DevTools is open or closed.
+**Why human:** Gesture-class event performance improvement requires two live OSD viewers.
 
-#### 5. Linked annotation three-API-call flow + metadata sync
+#### 5. Right-pane draw tool routing
 
-**Test:** In comparison mode with both states loaded; draw a rectangle in left viewer; observe DevTools Network; then edit the annotation title and save.
-**Expected:** Network: POST -> POST -> PUT; both panes show shapes; auto-number assigned; partner receives same fields after edit.
+**Test:** Enter comparison mode with two states loaded; click in the right pane to make it active; activate draw tool; draw a rectangle.
+**Expected:** Shape is drawn on the right pane (annoRight Annotorious instance). Form opens. On save, a linked pair is created (both panes show shapes) or an independent right-pane annotation is created.
+**Why human:** _activePaneSide routing requires live OSD viewers to observe which pane captures the draw gesture.
+
+#### 6. Linked annotation three-API-call flow + shared LA label
+
+**Test:** In comparison mode with both states loaded; draw a rectangle in the left viewer; observe DevTools Network; edit the annotation title and save.
+**Expected:** Network: POST (left, LA prefix) -> POST (right, same LA label copied) -> PUT (left cross-reference). Both panes show shapes. Sidebar shows linked pair at top of comparison sidebar with shared LA label.
 **Why human:** Requires running server + two OSD viewers + Annotorious drawing tool.
 
-#### 6. CR-01 visual regression (stale right-pane shapes)
+#### 7. CR-01 fix confirmation (stale right-pane shapes)
 
 **Test:** In comparison mode, delete a linked annotation; immediately observe both viewer panes.
-**Expected per spec:** Shape should disappear from both panes. **Known behavior (CR-01):** Shape disappears from LEFT pane; PERSISTS in RIGHT pane until user navigates away. Confirm this matches the known defect and clears correctly after navigation.
-**Why human:** Visual persistence requires browser observation.
+**Expected:** Shape disappears from BOTH panes immediately (CR-01 is fixed in code -- _refreshRightAnnotations called in onDelete).
+**Why human:** Browser observation needed to confirm the fix works end-to-end with live Annotorious overlay.
 
-#### 7. WR-03 sidebar staleness after partner edit
+#### 8. WR-03 partial fix confirmation (sidebar staleness after partner edit)
 
-**Test:** In comparison mode, edit a linked annotation title and save; immediately check right-pane sidebar.
-**Expected per spec:** Right-pane sidebar should show updated partner title. **Known behavior (WR-03):** Right-pane sidebar shows old title until user navigates away and back. Confirm this matches the known defect.
-**Why human:** Sidebar staleness requires two browser panes.
+**Test:** In comparison mode, edit a linked annotation title and save; immediately check the right-pane sidebar.
+**Expected:** Right-pane sidebar updates without manual navigation (setTimeout deferred refresh added in plan 14). If still stale, confirm clears correctly after navigation.
+**Why human:** setTimeout(0) deferred refresh timing requires two live browser panes.
+
+#### 9. Comparison sidebar layout
+
+**Test:** Open comparison mode with two states, at least one linked pair and one independent annotation per state; observe the sidebar.
+**Expected:** Three sections visible: "Linked Pairs" at top (each pair has left-arrow and right-arrow jump buttons), left state annotations in middle, right state annotations at bottom.
+**Why human:** Visual layout of renderComparisonSidebarList requires browser observation.
 
 ### Gaps Summary
 
-No gaps blocking the phase goal. All plan 07-09 must-haves are confirmed present and correctly wired in the codebase.
+No gaps blocking the phase goal. All plan 10-15 must-haves are confirmed present and correctly wired in the codebase.
 
-Two code review critical issues (CR-01, CR-02) remain open after gap closure. Both are quality defects, not goal blockers: CR-01 leaves stale shapes in the right pane after delete/break-link (visual annoyance, clears on navigation); CR-02 can silence undo for a break-link operation in an edge case (store must lose the record between form open and confirm click). Four warnings (WR-01 through WR-04) also remain open. All are accepted risks or theoretical concerns documented in plan threat models.
+Key improvements delivered since the previous verification (2026-05-06):
+- CR-01 is now fixed (right-pane no longer shows stale shapes after delete/break-link)
+- WR-03 partially fixed (right-pane sidebar refreshed after linked metadata sync via setTimeout deferred call)
+- WR-01 is no longer applicable (gesture-class events replace update-viewport; ping-pong is structurally impossible)
+- Redo key handler fixed (reliable e.shiftKey + e.key.toLowerCase() pattern)
+- Draw tool now works on both viewers in comparison mode
+- Linked pairs share a shared LA-prefix label; independent annotations use IA-prefix
+- Comparison sidebar shows Linked Pairs, left-state, and right-state sections simultaneously
 
-The phase is architecturally complete. Human verification items are browser integration tests for coordinate accuracy, performance, and the two known defects. The REQUIREMENTS.md shows ANNOT-01 as unchecked -- this reflects the researcher's UAT decision to remove the point tool, explicitly noted in ROADMAP.md. Updating REQUIREMENTS.md to mark ANNOT-01 as "descoped" and COMP-01/COMP-02/COMP-03 as "delivered" after human verification is recommended.
+Two code-review warnings remain open: CR-02 (null survivingBefore -> silent undo failure, edge case) and WR-02 (null partnerBefore -> BreakLink.reverse() 422, edge case). WR-04 (auto-number non-unique after deletions) is an accepted risk per the threat model. None block the phase goal.
+
+Nine human verification items cover browser integration tests for coordinate accuracy, performance, the CR-01 fix confirmation, WR-03 timing, right-pane draw routing, and the comparison sidebar layout.
 
 ---
 
-_Verified: 2026-05-06_
+_Verified: 2026-05-07_
 _Verifier: Claude (gsd-verifier)_
-_Previous verification: 2026-05-06 (initial -- human_needed, 5/5)_
-_This verification: re-verification after plans 07, 08, 09 -- status unchanged (human_needed, 5/5)_
+_Previous verification: 2026-05-06 (human_needed, 5/5 -- after plans 07-09)_
+_This verification: re-verification after plans 10-15 -- status human_needed, 5/5_
