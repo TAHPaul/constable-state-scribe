@@ -278,8 +278,10 @@ async function _handleSave() {
     try {
         if (_currentRecord) {
             // Edit mode — PUT
-            const previousRecord = _currentRecord;
-            const updated = { ..._currentRecord, fields };
+            // Use freshest record from store: preserves coords if user dragged/resized after opening form (Gap 15).
+            const freshRecord = getAnnotationById(_currentRecord.id) || _currentRecord;
+            const previousRecord = freshRecord;
+            const updated = { ...freshRecord, fields };
             const saved = await putAnnotation(_currentSeriesId, _currentRecord.id, updated);
             updateAnnotation(saved);
             removeAnnotoriousShape(saved.id);  // remove stale shape before re-adding (Annotorious rejects duplicate IDs)
