@@ -291,18 +291,19 @@ async function _createLinkedAnnotationPair(coords, type) {
         state_id: currentLeftStateId,
         series_id: currentSeriesId,
         linked_annotation_id: null,  // will be updated after right record created
+        auto_number_prefix: "LA",    // linked pair — server assigns LA-prefix label
         fields: { title: "", note: "", tags: [] },
     };
     const savedLeft = await postAnnotation(currentSeriesId, leftRecord);
 
-    // Step 2: POST the right record (same image-space coords; viewport sync ensures same visible region)
+    // Step 2: POST the right record with SAME label as left (shared LA label, e.g. LA001 on both)
     const rightRecord = {
         type,
         coords,  // same image-space coords (D-21)
         state_id: currentRightStateId,
         series_id: currentSeriesId,
         linked_annotation_id: savedLeft.id,
-        fields: { title: "", note: "", tags: [] },
+        fields: { title: savedLeft.fields?.title || "", note: "", tags: [] },
     };
     const savedRight = await postAnnotation(currentSeriesId, rightRecord);
 
@@ -447,20 +448,41 @@ async function init() {
                     undoExecute(new PlaceAnnotation(currentSeriesId, savedRecord));
                 }
                 _refreshAnnotations(currentLeftStateId);
+                // Refresh right pane sidebar after any save so linked metadata sync is visible
+                // immediately and linked-to partner title reference updates (Gaps 6 + 11 fix).
+                // setTimeout(0) lets the fire-and-forget PUT in form.js apply partner update
+                // to the store before the sidebar re-renders.
+                if (isComparisonMode && currentRightStateId) {
+                    setTimeout(() => _refreshRightAnnotations(currentRightStateId), 0);
+                }
             },
             onDelete: (deletedRecord, partnerRecord) => {
                 undoExecute(new DeleteAnnotation(currentSeriesId, deletedRecord, partnerRecord || null));
                 _refreshAnnotations(currentLeftStateId);
+                // Refresh right pane so partner shape disappears immediately (Gap 5 fix).
+                if (isComparisonMode && currentRightStateId) {
+                    _refreshRightAnnotations(currentRightStateId);
+                }
             },
             onBreakLink: (survivingRecord, partnerRecord) => {
                 undoExecute(new BreakLink(currentSeriesId, survivingRecord, partnerRecord));
                 _refreshAnnotations(currentLeftStateId);
+                // Refresh right pane so deleted partner shape disappears immediately (Gap 5 fix).
+                if (isComparisonMode && currentRightStateId) {
+                    _refreshRightAnnotations(currentRightStateId);
+                }
             },
         });
         // Wire Annotorious shape click → open form in edit mode
         onAnnotationClick((annotationId) => {
             const record = getAnnotationById(annotationId);
             if (record) {
+                // Ensure sidebar shows LEFT-pane annotations before highlighting.
+                // Without this, if right pane was last active, the sidebar shows right-pane
+                // annotations and highlightSidebarItem finds no matching item.
+                if (_activePaneSide !== "left") {
+                    _setActivePaneSide("left");
+                }
                 highlightSidebarItem(annotationId);
                 openForm(record);
             }
