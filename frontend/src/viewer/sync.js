@@ -81,19 +81,25 @@ export function wireViewportSync(viewerLeft, viewerRight) {
     viewerLeft.addHandler("canvas-drag", syncPanLeftToRight);
     viewerLeft.addHandler("canvas-release", syncPanLeftToRight);
     viewerLeft.addHandler("canvas-scroll", syncZoomLeftToRight);
+    // animation-finish fires after OSD spring animation ends — syncs final zoom/pan accurately.
+    // canvas-scroll gives immediate response; animation-finish corrects any residual offset.
+    viewerLeft.addHandler("animation-finish", syncZoomLeftToRight);
 
     viewerRight.addHandler("canvas-drag", syncPanRightToLeft);
     viewerRight.addHandler("canvas-release", syncPanRightToLeft);
     viewerRight.addHandler("canvas-scroll", syncZoomRightToLeft);
+    viewerRight.addHandler("animation-finish", syncZoomRightToLeft);
 
     // Return cleanup function for comparison mode exit.
     return function cleanup() {
         viewerLeft.removeHandler("canvas-drag", syncPanLeftToRight);
         viewerLeft.removeHandler("canvas-release", syncPanLeftToRight);
         viewerLeft.removeHandler("canvas-scroll", syncZoomLeftToRight);
+        viewerLeft.removeHandler("animation-finish", syncZoomLeftToRight);
 
         viewerRight.removeHandler("canvas-drag", syncPanRightToLeft);
         viewerRight.removeHandler("canvas-release", syncPanRightToLeft);
         viewerRight.removeHandler("canvas-scroll", syncZoomRightToLeft);
+        viewerRight.removeHandler("animation-finish", syncZoomRightToLeft);
     };
 }
