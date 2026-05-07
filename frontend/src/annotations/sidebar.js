@@ -34,13 +34,14 @@ export function renderSidebarList(stateAnnotations, { onItemClick } = {}) {
             ? `Modified ${record.modified.slice(0, 16).replace("T", " ")}`
             : "";
 
-        const linkedRef = isLinked && record.linked_annotation_id
+        const linkedRef = isLinked
             ? (() => {
                 const partner = getAnnotationById(record.linked_annotation_id);
-                if (!partner) return "";
-                const partnerTitle = partner.fields?.title || partner.id;
-                return `<span class="sidebar-item-linked-ref">Linked to: ${_escapeHtml(partnerTitle)} (${_escapeHtml(partner.state_id)})</span>`;
-            })()
+                const partnerTitle = partner?.fields?.title || partner?.id || record._partnerTitle;
+                const partnerStateId = partner?.state_id || record._partnerStateId || "";
+                if (!partnerTitle) return "";
+                return `<span class="sidebar-item-linked-ref">Linked to: ${_escapeHtml(partnerTitle)} (${_escapeHtml(partnerStateId)})</span>`;
+              })()
             : "";
 
         li.innerHTML = `
@@ -247,14 +248,18 @@ function _makeSidebarItem(record, onItemClick) {
     const isLinked = !!record.linked_annotation_id;
     const badgeClass = isLinked ? "badge-linked" : "badge-independent";
     const badgeText = isLinked ? "Linked" : "Independent";
-    const shapeSymbol = "▭";
+    const shapeSymbol = record.type === "point" ? "●" : "▭";
+    const modified = record.modified
+        ? `Modified ${record.modified.slice(0, 16).replace("T", " ")}`
+        : "";
 
-    const linkedRef = isLinked && record.linked_annotation_id
+    const linkedRef = isLinked
         ? (() => {
             const partner = getAnnotationById(record.linked_annotation_id);
-            if (!partner) return "";
-            const partnerTitle = partner.fields?.title || partner.id;
-            return `<span class="sidebar-item-linked-ref">Linked to: ${_escapeHtml(partnerTitle)} (${_escapeHtml(partner.state_id)})</span>`;
+            const partnerTitle = partner?.fields?.title || partner?.id || record._partnerTitle;
+            const partnerStateId = partner?.state_id || record._partnerStateId || "";
+            if (!partnerTitle) return "";
+            return `<span class="sidebar-item-linked-ref">Linked to: ${_escapeHtml(partnerTitle)} (${_escapeHtml(partnerStateId)})</span>`;
           })()
         : "";
 
@@ -266,6 +271,7 @@ function _makeSidebarItem(record, onItemClick) {
         </div>
         ${tags.length > 0 ? `<div class="sidebar-item-tags">${tags.map(t => `<span class="tag-chip">${_escapeHtml(t)}</span>`).join("")}</div>` : ""}
         ${linkedRef}
+        ${modified ? `<span class="sidebar-item-timestamp">${modified}</span>` : ""}
     `;
 
     li.addEventListener("click", () => {
@@ -281,5 +287,10 @@ function _makeSidebarItem(record, onItemClick) {
 }
 
 function _escapeHtml(str) {
-    return String(str).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+    return String(str)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
 }

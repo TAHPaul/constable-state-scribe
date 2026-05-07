@@ -35,7 +35,12 @@ let _broadcastChannel = null;   // BroadcastChannel to pop-out window; initialis
 
 // Escape HTML special characters to prevent XSS when interpolating into innerHTML (CR-05)
 function _escapeHtml(str) {
-    return String(str).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+    return String(str)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
 }
 
 // Shared style function for right-viewer Annotorious instance
@@ -51,10 +56,18 @@ function _annotoriousStyleFn(annotation) {
 // in the pop-out immediately without polling.
 function _broadcastAnnotations() {
     if (!_broadcastChannel || !currentLeftStateId) return;
-    const annotations = getAnnotationsForState(currentLeftStateId);
+
+    const enrich = (annots) => annots.map(a => {
+        if (!a.linked_annotation_id) return a;
+        const partner = getAnnotationById(a.linked_annotation_id);
+        if (!partner) return a;
+        return { ...a, _partnerTitle: partner.fields?.title || partner.id, _partnerStateId: partner.state_id };
+    });
+
+    const annotations = enrich(getAnnotationsForState(currentLeftStateId));
     if (isComparisonMode && currentRightStateId) {
         // Comparison mode: send full payload so pop-out can render three-section layout (Gap 19).
-        const rightAnnotations = getAnnotationsForState(currentRightStateId);
+        const rightAnnotations = enrich(getAnnotationsForState(currentRightStateId));
         _broadcastChannel.postMessage({
             type: "annotations-update",
             annotations,
