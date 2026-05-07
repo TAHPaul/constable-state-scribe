@@ -424,6 +424,7 @@ function _initSidebarPopout() {
 }
 
 async function loadSeries(seriesId) {
+    if (isComparisonMode) _exitComparisonMode();
     currentSeriesId = seriesId;
     undoClearStack();  // clear undo history when switching series
     let states = [];
@@ -444,6 +445,7 @@ async function loadSeries(seriesId) {
         setActiveState(state.id);
         updateActiveItem(state.id);
         currentLeftStateId = state.id;
+        updateFormContext(currentSeriesId, state.id);  // keep form in sync with active state
         _refreshAnnotations(state.id);
     });
 
@@ -452,6 +454,7 @@ async function loadSeries(seriesId) {
         loadState(viewer, firstState.dzi_url);
         setActiveState(firstState.id);
         currentLeftStateId = firstState.id;
+        updateFormContext(currentSeriesId, currentLeftStateId);  // keep form in sync with new series
         _refreshAnnotations(firstState.id);
     } else if (!firstState) {
         setActiveState("—");
