@@ -25,6 +25,7 @@ class AnnotationPayload(BaseModel):
     coords: dict[str, Any]
     fields: dict[str, Any] = {}
     linked_annotation_id: Optional[str] = None
+    auto_number_prefix: Optional[str] = None  # "LA" for linked pairs, "IA" for independent (default)
 
 router = APIRouter(prefix="/api")
 
@@ -74,17 +75,20 @@ async def get_annotations(series_id: str):
     return _load_annotations(series_id)
 
 
-def _next_auto_number(annotations: list) -> str:
+def _next_auto_number(annotations: list, prefix: str = "IA") -> str:
     """Return the next auto-number label for a new annotation.
 
-    Format: A001, A002, ... A999, A1000 (no upper limit).
+    Format: {prefix}{NNN} where NNN is zero-padded to 3 digits up to 999,
+    then plain integer above 999.
     Count is based on all existing annotations in the series so numbers are
     globally unique within a series regardless of state.
+
+    prefix: "IA" for independent annotations (default), "LA" for linked pairs.
     """
     count = len(annotations) + 1
     if count <= 999:
-        return f"A{count:03d}"
-    return f"A{count}"
+        return f"{prefix}{count:03d}"
+    return f"{prefix}{count}"
 
 
 @router.post("/series/{series_id}/annotations", status_code=201)
@@ -92,10 +96,13 @@ async def create_annotation(series_id: str, payload: AnnotationPayload):
     """Create a new annotation. Server assigns id, created, modified, and auto-number if title empty."""
     now = datetime.now(timezone.utc).isoformat()
     record = payload.model_dump()
+    # Strip transport-only field before any persistence path
+    auto_number_prefix = record.pop("auto_number_prefix", None)
     # Auto-number: load list once; assign title if empty (UAT gap D-19)
     annotations = _load_annotations(series_id)
     if not record.get("fields", {}).get("title", "").strip():
-        record.setdefault("fields", {})["title"] = _next_auto_number(annotations)
+        prefix = auto_number_prefix or "IA"
+        record.setdefault("fields", {})["title"] = _next_auto_number(annotations, prefix)
     record["id"] = str(uuid4())
     record["created"] = now
     record["modified"] = now
