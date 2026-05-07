@@ -2,16 +2,16 @@
 gsd_state_version: 1.0
 milestone: v1.0
 milestone_name: milestone
-status: ready_to_execute
-stopped_at: Phase 2 gap closure plans created (2026-05-07) — 6 new plans (02-10 to 02-15) ready to execute
-last_updated: "2026-05-07T10:30:00Z"
-last_activity: 2026-05-07 -- Gap closure planning complete: 11 human UAT gaps captured in 6 plans (waves 8-11)
+status: completed
+stopped_at: context exhaustion at 75% (2026-05-07)
+last_updated: "2026-05-07T11:49:08Z"
+last_activity: "2026-05-07 -- Plan 02-20 complete: linked annotation coord sync on move/resize + form save coord preservation (Gap 15)"
 progress:
   total_phases: 3
   completed_phases: 1
-  total_plans: 21
-  completed_plans: 15
-  percent: 71
+  total_plans: 13
+  completed_plans: 25
+  percent: 100
 ---
 
 # Project State
@@ -26,9 +26,9 @@ See: .planning/PROJECT.md (updated 2026-05-05)
 ## Current Position
 
 Phase: Phase 2 gap closure — COMPLETE
-Plan: All 9 plans done (02-01 through 02-09 including 02-08)
-Status: Phase 2 complete — all annotation and comparison features implemented
-Last activity: 2026-05-06 -- Plan 02-08 complete: auto-number A001+ server-side, linked pair metadata sync, human-readable linked refs in form and sidebar
+Plan: All 20 plans done (02-01 through 02-20)
+Status: Phase 2 complete — all annotation and comparison features implemented including Gap 15 linked move/resize sync
+Last activity: 2026-05-07 -- Plan 02-20 complete: linked annotation coord sync on move/resize + form save coord preservation (Gap 15)
 
 Progress: [█████████░] 93% (Phase 1 complete; Phase 2: 9/9 plans done; Phase 3: 0 started)
 
@@ -110,6 +110,8 @@ Recent decisions affecting current work:
 - cleanup() in wireViewportSync cancels pending rAFs before removing OSD handlers — prevents stale callbacks calling panTo on destroyed right viewer (T-02P9-02 mitigation) (Plan 02-09)
 - Auto-number counter uses len(annotations)+1 across the whole series (not per-state) for globally unique A001+ labels within a series; assigned server-side in create_annotation (Plan 02-08)
 - Partner sync in form.js _handleSave is fire-and-forget (no await) so form closes immediately; sync failure is console.error only (Plan 02-08)
+- onAnnotationUpdate uses putAnnotation(partner.series_id, ...) not currentSeriesId for partner sync — partner may belong to different state but same series (Plan 02-20)
+- Form _handleSave uses freshRecord = getAnnotationById(_currentRecord.id) || _currentRecord — preserves dragged coords from store when user moves shape after opening form (Plan 02-20)
 - _renderLinkedNotice falls back to raw linked_annotation_id if partner not found in store; sidebar linkedRef IIFE returns empty string in same case (Plan 02-08)
 
 ### Pending Todos
@@ -137,6 +139,6 @@ Items acknowledged and carried forward:
 
 ## Session Continuity
 
-Last session: 2026-05-06T19:30:00Z
-Stopped at: Phase 2 complete — all 9 plans done (02-08 was final plan)
+Last session: 2026-05-07T11:28:40.249Z
+Stopped at: Completed 02-20-PLAN.md
 Resume file: None
