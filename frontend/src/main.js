@@ -263,13 +263,27 @@ function _enterComparisonMode() {
             const { x, y, w, h } = newAnnot.target.selector.geometry;
             const record = getAnnotationById(newAnnot.id);
             if (!record || record.type === "point") return;  // CR-02: skip point annotations
-            const updated = {
-                ...record,
-                coords: { x: Math.round(x), y: Math.round(y), w: Math.round(w), h: Math.round(h) },
-            };
+            const newCoords = { x: Math.round(x), y: Math.round(y), w: Math.round(w), h: Math.round(h) };
+            const updated = { ...record, coords: newCoords };
             try {
                 const saved = await putAnnotation(currentSeriesId, updated.id, updated);
                 updateAnnotation(saved);
+                // Sync linked partner coords — linked partner move/resize sync (right pane)
+                if (saved.linked_annotation_id) {
+                    const partner = getAnnotationById(saved.linked_annotation_id);
+                    if (partner) {
+                        const partnerUpdated = { ...partner, coords: newCoords };
+                        try {
+                            const partnerSaved = await putAnnotation(partner.series_id, partner.id, partnerUpdated);
+                            updateAnnotation(partnerSaved);
+                            // Refresh left-viewer shape
+                            removeAnnotoriousShape(partnerSaved.id);
+                            addAnnotoriousShape(partnerSaved);
+                        } catch (err) {
+                            console.error("[main] linked partner move/resize sync failed (right pane):", err);
+                        }
+                    }
+                }
             } catch (err) {
                 console.error("[main] right-pane annotation move/resize failed:", err);
             }
