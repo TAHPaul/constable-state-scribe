@@ -12,7 +12,7 @@ import {
 import { renderFilmstrip, updateActiveItem } from "./series/filmstrip.js";
 import { openReorderModal } from "./series/reorder.js";
 import { loadAnnotations, getAnnotationsForState, getAnnotationById, addAnnotation, updateAnnotation, clearAnnotations, initBroadcast } from "./annotations/store.js";
-import { initOverlay, setOverlayAnnotations, activateRectangleTool, activateRectangleToolOn, onAnnotationClick, onAnnotationUpdate, buildAnnotoriousShape, addAnnotoriousShape, removeAnnotoriousShape } from "./annotations/overlay.js";
+import { initOverlay, setOverlayAnnotations, activateRectangleTool, activateRectangleToolOn, getAnno, onAnnotationClick, onAnnotationUpdate, buildAnnotoriousShape, addAnnotoriousShape, removeAnnotoriousShape } from "./annotations/overlay.js";
 import { initForm, openForm, openFormForNew, closeForm, updateFormContext } from "./annotations/form.js";
 import { renderSidebarList, renderComparisonSidebarList, highlightSidebarItem } from "./annotations/sidebar.js";
 import { clearStack as undoClearStack } from "./annotations/undo.js";
@@ -637,11 +637,25 @@ async function init() {
                     document.getElementById("viewer-pane")?.classList.remove("viewer-pane--tool-active");
                 };
 
-                // Route to correct viewer's Annotorious based on active pane
-                const useRightPane = isComparisonMode && _activePaneSide === "right" && annoRight;
-                const drawPromise = useRightPane
-                    ? activateRectangleToolOn(annoRight)
-                    : activateRectangleTool();
+                // In comparison mode, race both viewers so the researcher can draw
+                // on either pane without needing to click it first (Gap 17).
+                let drawPromise;
+                if (isComparisonMode && annoRight) {
+                    // Activate drawing on both instances simultaneously.
+                    // Promise.race resolves with whichever createAnnotation fires first.
+                    // The losing instance must be disabled immediately after the race.
+                    const leftPromise  = activateRectangleTool();
+                    const rightPromise = activateRectangleToolOn(annoRight);
+                    drawPromise = Promise.race([leftPromise, rightPromise]).then((coords) => {
+                        // Defensively disable both; winner is already disabled by activateRectangleToolOn.
+                        const anno = getAnno();
+                        if (anno) anno.setDrawingEnabled(false);
+                        if (annoRight) annoRight.setDrawingEnabled(false);
+                        return coords;
+                    });
+                } else {
+                    drawPromise = activateRectangleTool();
+                }
 
                 drawPromise.then(async (coords) => {
                     _restoreNav();
