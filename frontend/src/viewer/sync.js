@@ -10,9 +10,11 @@
 // EVENT STRATEGY:
 // canvas-drag + canvas-release handle pan sync (fire on user mouse gesture only —
 // panTo() on the receiving viewer does NOT re-trigger canvas-drag, so no loop).
-// canvas-scroll handles zoom sync (zoomTo CAN re-trigger scroll indirectly on some
-// OSD versions, so isSyncing guards against it).
-// This replaces update-viewport (which fired on every OSD animation step causing jitter).
+// animation-finish handles zoom sync — fires once per completed OSD spring animation,
+// giving the accurate final zoom value. The 50 ms cooldown guard prevents ping-pong
+// between viewers. Zoom sync via animation-finish only (Gap 16 fix): each scroll tick
+// triggered a zoomTo() with an intermediate spring value, causing jitter on rapid
+// multi-step scrolls.
 
 /**
  * Wire bidirectional viewport sync between two OSD viewers.
@@ -50,8 +52,8 @@ export function wireViewportSync(viewerLeft, viewerRight) {
     }
 
     // --- Zoom sync ---
-    // canvas-scroll fires on mouse wheel zoom. zoomTo CAN trigger secondary scroll
-    // events on the receiving viewer in some OSD builds, so isSyncing guards it.
+    // Called by animation-finish handlers below. isSyncing guards against ping-pong
+    // if the receiving viewer's spring fires its own animation-finish immediately after.
     function syncZoomLeftToRight() {
         if (isSyncing) return;
         isSyncing = true;
@@ -101,26 +103,20 @@ export function wireViewportSync(viewerLeft, viewerRight) {
 
     viewerLeft.addHandler("canvas-drag", syncPanLeftToRight);
     viewerLeft.addHandler("canvas-release", syncPanLeftToRight);
-    viewerLeft.addHandler("canvas-scroll", syncZoomLeftToRight);
-    // animation-finish fires after OSD spring animation ends — corrects residual zoom offset.
-    // canvas-scroll gives immediate response; animation-finish provides final accurate value.
     viewerLeft.addHandler("animation-finish", onLeftAnimFinish);
 
     viewerRight.addHandler("canvas-drag", syncPanRightToLeft);
     viewerRight.addHandler("canvas-release", syncPanRightToLeft);
-    viewerRight.addHandler("canvas-scroll", syncZoomRightToLeft);
     viewerRight.addHandler("animation-finish", onRightAnimFinish);
 
     // Return cleanup function for comparison mode exit.
     return function cleanup() {
         viewerLeft.removeHandler("canvas-drag", syncPanLeftToRight);
         viewerLeft.removeHandler("canvas-release", syncPanLeftToRight);
-        viewerLeft.removeHandler("canvas-scroll", syncZoomLeftToRight);
         viewerLeft.removeHandler("animation-finish", onLeftAnimFinish);
 
         viewerRight.removeHandler("canvas-drag", syncPanRightToLeft);
         viewerRight.removeHandler("canvas-release", syncPanRightToLeft);
-        viewerRight.removeHandler("canvas-scroll", syncZoomRightToLeft);
         viewerRight.removeHandler("animation-finish", onRightAnimFinish);
     };
 }
