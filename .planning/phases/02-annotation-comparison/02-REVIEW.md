@@ -2,331 +2,199 @@
 phase: 02-annotation-comparison
 reviewed: 2026-05-07T00:00:00Z
 depth: standard
-files_reviewed: 3
+files_reviewed: 2
 files_reviewed_list:
   - frontend/src/main.js
-  - frontend/src/viewer/sync.js
-  - server/routes/annotations.py
+  - frontend/src/annotations/sidebar.js
 findings:
-  critical: 3
+  critical: 1
   warning: 3
-  info: 1
-  total: 7
+  info: 2
+  total: 6
 status: issues_found
 ---
 
-# Phase 02 (Gap-Closure 02-21 – 02-24): Code Review Report
+# Phase 2: Code Review Report (Plans 02-25 / 02-26)
 
 **Reviewed:** 2026-05-07
 **Depth:** standard
-**Files Reviewed:** 3
+**Files Reviewed:** 2
 **Status:** issues_found
 
 ## Summary
 
-Three files from the Phase 2 gap-closure batch (plans 02-21 through 02-24) were reviewed: `sync.js`
-(Gap 16 — remove canvas-scroll zoom handlers), `main.js` (Gap 17 — Promise.race dual-viewer draw;
-Gap 19 — comparison-mode broadcast and pop-out sidebar), and `annotations.py` (Gap 18 — unique-title
-counter for `_next_auto_number`).
+Review covers the two specific change sets from plans 02-25 and 02-26:
 
-The Gap 16 change (animation-finish only, canvas-scroll removed) is architecturally sound. The Gap 18
-counter change is a genuine improvement over counting total records. Three blockers were found.
+- **02-25 (main.js):** Added `request-annotations` handler to `_broadcastChannel.onmessage`; added `bc.postMessage({ type: "request-annotations" })` in `_initSidebarPopout()`; added `_broadcastAnnotations()` at the end of `_refreshRightAnnotations()` and `_exitComparisonMode()`.
+- **02-26 (sidebar.js):** Added `linkedRef` IIFE block to `_makeSidebarItem()` mirroring the pattern already in `renderSidebarList()`.
 
-The most serious is in the Gap 17 `Promise.race` implementation: the losing Annotorious instance
-retains its `createAnnotation` event listener, so the next rectangle draw on that instance will be
-silently consumed. Two further blockers are in `annotations.py`: the PUT route does not strip
-`auto_number_prefix` before persisting (left-in transport field corrupts stored records), and the
-prefix match in `_next_auto_number` uses `startsWith` rather than a pattern match, meaning any
-user-entered title that begins with the prefix (e.g. `"IA — ink wash"`) is counted as an auto-number
-slot and inflates the counter.
+The broadcast request/response round-trip logic in 02-25 is functionally correct for the main flow. The `linkedRef` block in 02-26 is structurally sound for the main window but silently produces no output in the pop-out window due to store isolation — a defect that is also present in the identical pattern already in `renderSidebarList()`. The pre-existing `_escapeHtml` function is missing double-quote escaping; all four HTML attribute call sites (including the one introduced by 02-26) are exposed to attribute-injection XSS.
 
 ---
 
 ## Critical Issues
 
-### CR-01: Losing `Promise.race` instance retains live `createAnnotation` listener — next draw silently consumed
+### CR-01: `_escapeHtml` does not escape `"` — attribute injection XSS in `title=` and `aria-label=` attributes
 
-**File:** `frontend/src/main.js:676-684`
+**File:** `frontend/src/annotations/sidebar.js:49, 264, 215, 218` and `frontend/src/main.js:37`
 
-**Issue:** `Promise.race([leftPromise, rightPromise])` resolves when the first viewer fires
-`createAnnotation`. The `.then()` handler defensively calls `setDrawingEnabled(false)` on both
-instances (lines 681-682). However it never removes the `createAnnotation` listener from the
-*losing* instance.
+**Issue:** Both copies of `_escapeHtml` (sidebar.js line 283, main.js line 37) escape only `&`, `<`, and `>`. They do not escape `"`. All call sites that embed the result inside a double-quoted HTML attribute in an `innerHTML` template string are vulnerable to attribute injection.
 
-`activateRectangleToolOn` (overlay.js line 88) only removes its own `onCreateAnnotation` listener
-from inside the handler itself — there is no external cancellation path. When the race is won by,
-say, the left viewer, the right viewer's `anno.on("createAnnotation", onCreateAnnotation)` listener
-(overlay.js line 97) is still registered and live. The next time the user draws on the right viewer
-(even in a subsequent tool activation), that stale handler fires, consumes the geometry, resolves the
-already-abandoned promise, and self-removes. The user's freshly drawn rectangle disappears with no
-annotation created and no error surfaced.
+The affected attributes are:
 
-**Fix:** Return a `{ promise, cancel }` pair from `activateRectangleToolOn` (and make
-`activateRectangleTool` a thin wrapper):
+- `sidebar.js:49` — `title="${_escapeHtml(title)}"` in `renderSidebarList` (user-controlled annotation title)
+- `sidebar.js:264` — `title="${_escapeHtml(title)}"` in `_makeSidebarItem` (new in 02-26; same issue)
+- `sidebar.js:215` — `aria-label="Jump to left state: ${_escapeHtml(leftRecord.state_id)}"` in `_makeComparisonPairItem`
+- `sidebar.js:218` — `aria-label="Jump to right state: ${_escapeHtml(rightRecord.state_id)}"` in `_makeComparisonPairItem`
 
-```javascript
-// overlay.js
-export function activateRectangleToolOn(anno) {
-    let onCreateAnnotation;
-    const promise = new Promise((resolve, reject) => {
-        if (!anno) { reject(new Error("Annotorious instance not provided")); return; }
-        anno.setDrawingEnabled(true);
-        anno.setDrawingTool("rectangle");
-        onCreateAnnotation = (annotatoriousAnnot) => {
-            anno.off("createAnnotation", onCreateAnnotation);
-            anno.setDrawingEnabled(false);
-            anno.removeAnnotation(annotatoriousAnnot.id);
-            const { x, y, w, h } = annotatoriousAnnot.target.selector.geometry;
-            resolve({ x: Math.round(x), y: Math.round(y), w: Math.round(w), h: Math.round(h) });
-        };
-        anno.on("createAnnotation", onCreateAnnotation);
-    });
-    const cancel = () => {
-        if (onCreateAnnotation) anno.off("createAnnotation", onCreateAnnotation);
-        anno.setDrawingEnabled(false);
-    };
-    return { promise, cancel };
-}
-
-export function activateRectangleTool() {
-    return activateRectangleToolOn(_anno);
-}
-
-// main.js — race section
-const left  = activateRectangleTool();
-const right = activateRectangleToolOn(annoRight);
-drawPromise = Promise.race([left.promise, right.promise]).then((coords) => {
-    left.cancel();   // no-op on the winner (already cleaned up), removes listener on loser
-    right.cancel();
-    return coords;
-});
+An annotation title of `foo" onmouseover="alert(document.cookie)` produces:
+```html
+<span class="sidebar-item-title" title="foo" onmouseover="alert(document.cookie)"">
 ```
+This is an XSS via event-handler injection. Annotation titles are user-controlled input persisted to `annotations.json` and re-displayed across sessions.
 
-Note: this changes the return type of `activateRectangleTool` and `activateRectangleToolOn`, so the
-single-viewer path at line 686 (`drawPromise = activateRectangleTool()`) also needs updating:
-```javascript
-drawPromise = activateRectangleTool().promise;
-```
+**Fix:** Add `"` (and defensively `'`) escaping to both copies of `_escapeHtml`:
 
----
-
-### CR-02: PUT route does not strip `auto_number_prefix` before persisting — transport field written to `annotations.json`
-
-**File:** `server/routes/annotations.py:127-132`
-
-**Issue:** The POST handler correctly strips the transport-only field before saving (line 105):
-```python
-auto_number_prefix = record.pop("auto_number_prefix", None)
-```
-The PUT handler omits this step:
-```python
-record = payload.model_dump()   # line 127 — auto_number_prefix left in dict
-record["id"] = annotation_id
-record["created"] = annotations[idx].get("created", now)
-record["modified"] = now
-annotations[idx] = record      # persisted with auto_number_prefix: null
-```
-
-`AnnotationPayload.auto_number_prefix` defaults to `None`, so `model_dump()` always includes
-`"auto_number_prefix": null`. Every PUT response and every record updated by PUT will carry this
-key in `annotations.json` forever. This pollutes the schema, and if any future code path ever
-sends `auto_number_prefix` with a non-null value in a PUT (e.g. a client that echoes back a
-POST response), `_next_auto_number` would be confused by the stored prefix values.
-
-**Fix:** Add the pop to `update_annotation`, mirroring the POST handler:
-
-```python
-async def update_annotation(series_id: str, annotation_id: str, payload: AnnotationPayload):
-    now = datetime.now(timezone.utc).isoformat()
-    annotations = _load_annotations(series_id)
-    idx = next((i for i, a in enumerate(annotations) if a["id"] == annotation_id), None)
-    if idx is None:
-        raise HTTPException(status_code=404, detail=f"Annotation not found: {annotation_id}")
-    record = payload.model_dump()
-    record.pop("auto_number_prefix", None)   # transport-only; must not be persisted
-    record["id"] = annotation_id
-    record["created"] = annotations[idx].get("created", now)
-    record["modified"] = now
-    annotations[idx] = record
-    _save_annotations(series_id, annotations)
-    return record
-```
-
----
-
-### CR-03: `_next_auto_number` uses `startsWith` — user-supplied titles that begin with the prefix inflate the counter
-
-**File:** `server/routes/annotations.py:88-96`
-
-**Issue:** The existing-title set is built by matching any title that begins with the prefix:
-```python
-existing = {
-    a.get("fields", {}).get("title", "")
-    for a in annotations
-    if a.get("fields", {}).get("title", "").startswith(prefix)
+```js
+// sidebar.js line 283 and main.js line 37 — replace both:
+function _escapeHtml(str) {
+    return String(str)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
 }
 ```
-A curator title of `"IA — ink wash"`, `"LA: Lucas retouch"`, or `"IAXYZ"` all match
-`startswith("IA")` / `startswith("LA")` and are counted as occupied counter slots. Five such
-manual titles using "IA" cause the next auto-generated label to skip to `IA007` instead of
-`IA002`. The counter gap is permanent and cannot be closed without manual JSON surgery.
 
-Conversely, a curator who renames `"IA003"` to `"Plate mark left edge"` frees the slot in the
-intent model but the renamed title no longer starts with `"IA"` so the counter correctly
-reflects one fewer. That direction works — but the false-positive direction (non-auto titles
-counted as auto) does not.
-
-**Fix:** Match only the `{prefix}{digits}` pattern:
-
-```python
-import re
-
-def _next_auto_number(annotations: list, prefix: str = "IA") -> str:
-    pattern = re.compile(r"^" + re.escape(prefix) + r"\d+$")
-    existing = {
-        a.get("fields", {}).get("title", "")
-        for a in annotations
-        if pattern.match(a.get("fields", {}).get("title", ""))
-    }
-    count = len(existing) + 1
-    if count <= 999:
-        return f"{prefix}{count:03d}"
-    return f"{prefix}{count}"
-```
+All existing and new call sites are then safe for both element content and attribute contexts.
 
 ---
 
 ## Warnings
 
-### WR-01: Pan sync flag guard is cleared synchronously — does not protect against `canvas-drag` fired by `panTo` within the same call stack
+### WR-01: `getAnnotationById` always returns `undefined` in the pop-out window — `linkedRef` silently renders empty for every linked annotation
 
-**File:** `frontend/src/viewer/sync.js:32-51`
+**File:** `frontend/src/annotations/sidebar.js:39–43, 254–258`
 
-**Issue:** Both `syncPanLeftToRight` and `syncPanRightToLeft` check and set `isPanSyncing`, but
-reset it to `false` in the `finally` block within the same synchronous call. The comment justifies
-this by saying `panTo()` on the receiving viewer does not re-fire `canvas-drag`. That is correct
-for OSD 4.x in its current implementation, but the guard is structurally broken: if OSD ever
-delivers a `canvas-drag` event synchronously during `panTo` (or in a microtask that runs before
-the `finally` returns in some engine edge-case), the flag would already be cleared. The two
-direction-handlers also share a single flag — meaning `syncPanLeftToRight` would block
-`syncPanRightToLeft` even though they guard different directions.
+**Issue:** The `linkedRef` IIFE in both `renderSidebarList` (lines 37–44, pre-existing) and `_makeSidebarItem` (lines 252–259, new in 02-26) calls `getAnnotationById(record.linked_annotation_id)` to look up the partner annotation's title and state for the "Linked to: …" line.
 
-This is a latent risk rather than an observed bug. No action is required before shipping, but the
-architecture should be noted for the next sync.js revision.
+In the pop-out window, `sidebar.js` is a fresh module with its own isolated import of `store.js`. The pop-out never calls `loadAnnotations()` — it only receives raw annotation objects over `BroadcastChannel`. Consequently `getAnnotationById()` returns `undefined` for every lookup, the `if (!partner) return ""` branch fires, and `linkedRef` is always `""`. No error is thrown; the feature is just invisible.
 
-**Fix (low-priority):** Use direction-specific flags to avoid cross-blocking, and document the
-OSD-version assumption explicitly:
+The defect exists in the pre-existing `renderSidebarList` code and is now replicated in `_makeSidebarItem`. It affects every pop-out user who views linked annotations in either single-state or comparison mode.
 
-```javascript
-let isSyncingL2R = false;
-let isSyncingR2L = false;
+**Fix:** Embed the partner data in the broadcast payload so the pop-out does not need to query its empty store. In `_broadcastAnnotations()`, enrich annotations before sending:
 
-function syncPanLeftToRight() {
-    if (isSyncingL2R) return;
-    isSyncingL2R = true;
-    try { viewerRight.viewport.panTo(viewerLeft.viewport.getCenter(true), true); }
-    finally { isSyncingL2R = false; }
-}
+```js
+function _broadcastAnnotations() {
+    if (!_broadcastChannel || !currentLeftStateId) return;
 
-function syncPanRightToLeft() {
-    if (isSyncingR2L) return;
-    isSyncingR2L = true;
-    try { viewerLeft.viewport.panTo(viewerRight.viewport.getCenter(true), true); }
-    finally { isSyncingR2L = false; }
-}
-```
+    const enrich = (annots) => annots.map(a => {
+        if (!a.linked_annotation_id) return a;
+        const partner = getAnnotationById(a.linked_annotation_id);
+        if (!partner) return a;
+        return {
+            ...a,
+            _partnerTitle: partner.fields?.title || partner.id,
+            _partnerStateId: partner.state_id,
+        };
+    });
 
----
-
-### WR-02: Pop-out sidebar fires the same `jump-to-annotation` message for left and right pane clicks — main window always navigates the left viewer
-
-**File:** `frontend/src/main.js:457-463`
-
-**Issue:** In `_initSidebarPopout()`, `renderComparisonSidebarList` receives identical handlers for
-both `onLeftItemClick` and `onRightItemClick`:
-```javascript
-onLeftItemClick:  (record) => { bc.postMessage({ type: "jump-to-annotation", annotationId: record.id }); },
-onRightItemClick: (record) => { bc.postMessage({ type: "jump-to-annotation", annotationId: record.id }); },
-```
-The main window's receiver (line 772-780) unconditionally calls `_jumpToAnnotation(viewer, record)` —
-always the left OSD viewer. Clicking a right-pane annotation in the pop-out navigates the left
-viewer, which may not contain or display that annotation.
-
-**Fix:** Include `pane` in the message and branch in the receiver:
-
-```javascript
-// pop-out:
-onLeftItemClick:  (record) => { bc.postMessage({ type: "jump-to-annotation", annotationId: record.id, pane: "left"  }); },
-onRightItemClick: (record) => { bc.postMessage({ type: "jump-to-annotation", annotationId: record.id, pane: "right" }); },
-
-// main window receiver:
-if (event.data.type === "jump-to-annotation") {
-    const record = getAnnotationById(event.data.annotationId);
-    if (record) {
-        const target = event.data.pane === "right" && viewerRight ? viewerRight : viewer;
-        _jumpToAnnotation(target, record);
-        highlightSidebarItem(record.id);
-        openForm(record);
+    const annotations = enrich(getAnnotationsForState(currentLeftStateId));
+    if (isComparisonMode && currentRightStateId) {
+        const rightAnnotations = enrich(getAnnotationsForState(currentRightStateId));
+        _broadcastChannel.postMessage({
+            type: "annotations-update",
+            annotations,
+            isComparisonMode: true,
+            rightAnnotations,
+            leftStateId: currentLeftStateId,
+            rightStateId: currentRightStateId,
+        });
+    } else {
+        _broadcastChannel.postMessage({ type: "annotations-update", annotations });
     }
 }
 ```
 
----
+Then in the `linkedRef` IIFE, fall back to the enriched fields when `getAnnotationById` returns `undefined`:
 
-### WR-03: `_createLinkedAnnotationPair` pushes to in-memory store then immediately issues a full reload — store briefly holds duplicates and broadcasts twice
-
-**File:** `frontend/src/main.js:413-431`
-
-**Issue:** Lines 413-414 explicitly add both new records to the store:
-```javascript
-addAnnotation(updatedLeft);
-addAnnotation(savedRight);
+```js
+const linkedRef = isLinked
+    ? (() => {
+        const partner = getAnnotationById(record.linked_annotation_id);
+        const partnerTitle = partner?.fields?.title || partner?.id || record._partnerTitle || record.linked_annotation_id;
+        const partnerStateId = partner?.state_id || record._partnerStateId || "";
+        if (!partnerTitle) return "";
+        return `<span class="sidebar-item-linked-ref">Linked to: ${_escapeHtml(partnerTitle)} (${_escapeHtml(partnerStateId)})</span>`;
+      })()
+    : "";
 ```
-`addAnnotation` fires `_broadcast()` each time. Then line 431 calls
-`_refreshAnnotations(currentLeftStateId)`, which calls `await loadAnnotations(currentSeriesId)`,
-replacing `_annotations` wholesale from the server. At this point the store has had the two records
-*twice*: once from `addAnnotation` and once from the reload. The window is brief (one network round
-trip) but during it `getAnnotationsForState` would return duplicates if anything reads the store
-between the two events. More practically, the pop-out sidebar receives three rapid broadcast
-messages (two from `addAnnotation`, one from `loadAnnotations`) and renders three times, the first
-two with a doubled list.
 
-**Fix:** Remove the redundant `addAnnotation` calls. `_refreshAnnotations` performs a full
-authoritative reload, making them unnecessary:
+Apply to both the `renderSidebarList` and `_makeSidebarItem` versions.
 
-```javascript
-// lines 413-414 — remove these:
-// addAnnotation(updatedLeft);  // redundant; _refreshAnnotations reloads from server
-// addAnnotation(savedRight);   // redundant; _refreshAnnotations reloads from server
+### WR-02: `_makeSidebarItem` hardcodes shape symbol as `▭` — point annotations in comparison-mode unpaired sections show the wrong symbol
 
-// Keep the shape-render and form calls:
-addAnnotoriousShape(updatedLeft);
-if (annoRight) {
-    const rightShape = buildAnnotoriousShape(savedRight);
-    if (rightShape) annoRight.addAnnotation(rightShape);
-}
-openForm(updatedLeft);
-highlightSidebarItem(updatedLeft.id);
-_refreshAnnotations(currentLeftStateId);
+**File:** `frontend/src/annotations/sidebar.js:250`
+
+**Issue:** `_makeSidebarItem` unconditionally sets `const shapeSymbol = "▭"` regardless of `record.type`. `renderSidebarList` at line 28 correctly uses `record.type === "point" ? "●" : "▭"`. Unpaired point annotations appearing in the Left State and Right State sections of `renderComparisonSidebarList` will display the rectangle symbol instead of the point symbol.
+
+This pre-existing defect in `_makeSidebarItem` was not introduced by 02-26, but that plan touched the function and is the natural moment to repair the parity gap.
+
+**Fix:**
+```js
+// sidebar.js line 250 — replace:
+const shapeSymbol = "▭";
+// with:
+const shapeSymbol = record.type === "point" ? "●" : "▭";
+```
+
+### WR-03: `_makeSidebarItem` omits the modification timestamp — comparison-mode unpaired sections show no `modified` date
+
+**File:** `frontend/src/annotations/sidebar.js:261–269`
+
+**Issue:** `renderSidebarList` computes and renders a `<span class="sidebar-item-timestamp">` for annotations that carry a `modified` field (lines 33–35, 54). `_makeSidebarItem` does not compute or render this field. Annotations in the unpaired Left/Right sections of comparison mode never show their modification time, creating an inconsistent experience relative to single-state view.
+
+Pre-existing omission, same natural fix point as WR-02.
+
+**Fix:** Add the timestamp block to `_makeSidebarItem`:
+
+```js
+// After `const shapeSymbol` declarations, add:
+const modified = record.modified
+    ? `Modified ${record.modified.slice(0, 16).replace("T", " ")}`
+    : "";
+
+// In li.innerHTML template, after the tags line:
+${modified ? `<span class="sidebar-item-timestamp">${modified}</span>` : ""}
 ```
 
 ---
 
 ## Info
 
-### IN-01: `initBroadcast` is imported from `store.js` in `main.js` but is never called
+### IN-01: Redundant condition `isLinked && record.linked_annotation_id` in both `linkedRef` IIFEs
 
-**File:** `frontend/src/main.js:14`
+**File:** `frontend/src/annotations/sidebar.js:37, 252`
 
-**Issue:** `initBroadcast` appears in the import at line 14 but is not invoked anywhere in the
-file. The main window manages its own `_broadcastChannel` directly. The unused import creates
-ambiguity about whether `store.js`'s internal broadcast mechanism is expected to be active.
+**Issue:** `isLinked` is defined as `!!record.linked_annotation_id` on the preceding line in both functions. The ternary guard `isLinked && record.linked_annotation_id ? ... : ""` repeats the same test twice. The double-check adds no correctness value (both terms evaluate identically for any non-empty-string UUID or `null`) and may mislead future maintainers into thinking a falsy-but-non-null value for `linked_annotation_id` is an intentional extra case.
 
-**Fix:** Remove `initBroadcast` from the import:
-```javascript
-import { loadAnnotations, getAnnotationsForState, getAnnotationById,
-         addAnnotation, updateAnnotation, clearAnnotations } from "./annotations/store.js";
+**Fix:** Simplify to just `isLinked`:
+```js
+const linkedRef = isLinked
+    ? (() => { ... })()
+    : "";
 ```
+
+### IN-02: `request-annotations` response is a silent no-op if the pop-out opens before the main window finishes `loadSeries()`
+
+**File:** `frontend/src/main.js:475, 53`
+
+**Issue:** The pop-out sends `{ type: "request-annotations" }` at line 475 immediately after wiring `bc.onmessage`. The main window receives this in its `_broadcastChannel.onmessage` handler and calls `_broadcastAnnotations()`. However, `_broadcastAnnotations()` guards with `if (!_broadcastChannel || !currentLeftStateId) return` at line 53. If the pop-out is opened during the narrow window between the `_broadcastChannel` assignment (line 773) and the completion of `loadSeries()` (line 837), `currentLeftStateId` is still `null` and the response is silently dropped.
+
+The pop-out stays at "Waiting for main window…" until `_refreshAnnotations` fires naturally as part of series load. This recovers on its own — no data is lost — but the "request-annotations" optimisation introduced in 02-25 does not help for this timing window.
+
+No code change is required for v1 internal use. Noted so the assumption is explicit.
 
 ---
 
