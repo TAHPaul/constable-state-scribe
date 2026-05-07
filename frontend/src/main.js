@@ -15,18 +15,7 @@ import { loadAnnotations, getAnnotationsForState, getAnnotationById, addAnnotati
 import { initOverlay, setOverlayAnnotations, activateRectangleTool, activateRectangleToolOn, onAnnotationClick, onAnnotationUpdate, buildAnnotoriousShape, addAnnotoriousShape, removeAnnotoriousShape } from "./annotations/overlay.js";
 import { initForm, openForm, openFormForNew, closeForm, updateFormContext } from "./annotations/form.js";
 import { renderSidebarList, renderComparisonSidebarList, highlightSidebarItem } from "./annotations/sidebar.js";
-import {
-    execute as undoExecute,
-    undo as undoUndo,
-    redo as undoRedo,
-    clearStack as undoClearStack,
-    setUndoMutationCallback,
-    PlaceAnnotation,
-    PlaceLinkedPair,
-    EditAnnotation,
-    DeleteAnnotation,
-    BreakLink,
-} from "./annotations/undo.js";
+import { clearStack as undoClearStack } from "./annotations/undo.js";
 
 // Module-level state
 let viewer = null;
@@ -397,9 +386,6 @@ async function _createLinkedAnnotationPair(coords, type) {
         if (rightShape) annoRight.addAnnotation(rightShape);
     }
 
-    // Push undo command tracking BOTH records so undo removes the right-side orphan too (CR-02)
-    undoExecute(new PlaceLinkedPair(currentSeriesId, updatedLeft, savedRight));
-
     // Open the form for the LEFT record in EDIT mode so user can fill in title/note/tags.
     // openForm() calls PUT on save — the left record already exists on the server.
     // The right record starts with empty fields; the curator can click it separately to edit.
@@ -492,17 +478,6 @@ async function init() {
             const el = document.getElementById("coord-debug");
             if (el) setDebugOverlayVisible(el.style.display === "none");
         }
-        // Undo/redo (D-11, ANNOT-08)
-        const isMac = navigator.platform.toUpperCase().includes("MAC");
-        const mod = isMac ? e.metaKey : e.ctrlKey;
-        if (mod && !e.shiftKey && e.key.toLowerCase() === "z") {
-            e.preventDefault();
-            undoUndo();
-        }
-        if (mod && e.shiftKey && e.key.toLowerCase() === "z") {
-            e.preventDefault();
-            undoRedo();
-        }
     });
 
     // Create OSD viewer (no initial URL — loaded after API returns first state)
@@ -516,12 +491,6 @@ async function init() {
             onSave: (savedRecord, previousRecord) => {
                 // Remove provisional preview shape if present (added before form opened for new annotations)
                 removeAnnotoriousShape("__provisional__");
-                // previousRecord is null for new placement, object for edit
-                if (previousRecord) {
-                    undoExecute(new EditAnnotation(currentSeriesId, previousRecord, savedRecord));
-                } else {
-                    undoExecute(new PlaceAnnotation(currentSeriesId, savedRecord));
-                }
                 _refreshAnnotations(currentLeftStateId);
                 // Refresh right pane sidebar after any save so linked metadata sync is visible
                 // immediately and linked-to partner title reference updates (Gaps 6 + 11 fix).
@@ -532,7 +501,6 @@ async function init() {
                 }
             },
             onDelete: (deletedRecord, partnerRecord) => {
-                undoExecute(new DeleteAnnotation(currentSeriesId, deletedRecord, partnerRecord || null));
                 _refreshAnnotations(currentLeftStateId);
                 // Refresh right pane so partner shape disappears immediately (Gap 5 fix).
                 if (isComparisonMode && currentRightStateId) {
@@ -540,7 +508,6 @@ async function init() {
                 }
             },
             onBreakLink: (survivingRecord, partnerRecord) => {
-                undoExecute(new BreakLink(currentSeriesId, survivingRecord, partnerRecord));
                 _refreshAnnotations(currentLeftStateId);
                 // Refresh right pane so deleted partner shape disappears immediately (Gap 5 fix).
                 if (isComparisonMode && currentRightStateId) {
@@ -578,20 +545,6 @@ async function init() {
                 console.error("[main] annotation move/resize failed:", err);
             }
         });
-        // Set undo mutation callback to refresh sidebar after undo/redo
-        setUndoMutationCallback(() => {
-            if (currentLeftStateId) {
-                const stateAnnots = getAnnotationsForState(currentLeftStateId);
-                setOverlayAnnotations(stateAnnots);
-                renderSidebarList(stateAnnots, {
-                    onItemClick: (record) => {
-                        _jumpToAnnotation(viewer, record);
-                        openForm(record);
-                        highlightSidebarItem(record.id);
-                    },
-                });
-            }
-        });
     });
 
     // Wire annotation tool buttons (rectangle tool; point tool wired in Plan 04)
@@ -614,21 +567,29 @@ async function init() {
                 viewer.setMouseNavEnabled(false);
                 viewer.gestureSettingsMouse.clickToZoom = false;
                 viewer.gestureSettingsMouse.scrollToZoom = false;
+                // Suppress pointer events on OSD canvas so drag goes to Annotorious SVG, not OSD (Test 4 fix).
+                const osdCanvas = document.querySelector("#osd-viewer canvas");
+                if (osdCanvas) osdCanvas.style.pointerEvents = "none";
                 // Also disable on right viewer if open
                 if (viewerRight) {
                     viewerRight.setMouseNavEnabled(false);
                     viewerRight.gestureSettingsMouse.clickToZoom = false;
                     viewerRight.gestureSettingsMouse.scrollToZoom = false;
+                    const osdCanvasRight = document.querySelector("#osd-viewer-right canvas");
+                    if (osdCanvasRight) osdCanvasRight.style.pointerEvents = "none";
                 }
 
                 const _restoreNav = () => {
                     viewer.setMouseNavEnabled(true);
                     viewer.gestureSettingsMouse.clickToZoom = true;
                     viewer.gestureSettingsMouse.scrollToZoom = true;
+                    if (osdCanvas) osdCanvas.style.pointerEvents = "";
                     if (viewerRight) {
                         viewerRight.setMouseNavEnabled(true);
                         viewerRight.gestureSettingsMouse.clickToZoom = true;
                         viewerRight.gestureSettingsMouse.scrollToZoom = true;
+                        const osdCanvasRight = document.querySelector("#osd-viewer-right canvas");
+                        if (osdCanvasRight) osdCanvasRight.style.pointerEvents = "";
                     }
                     btn.setAttribute("aria-pressed", "false");
                     document.getElementById("viewer-pane")?.classList.remove("viewer-pane--tool-active");
