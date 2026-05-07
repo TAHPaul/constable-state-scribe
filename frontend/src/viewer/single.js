@@ -82,7 +82,8 @@ export function createViewer(containerId, dziUrl) {
         prefixUrl: "/vendor/openseadragon-images/",
         tileSources: dziUrl,
         showNavigator: false,
-        animationTime: 0.5,
+        animationTime: 0.3,
+        springStiffness: 10,
         blendTime: 0.1,
         // OSD 6.x: default drawer is 'auto' (WebGL if available, else canvas)
         // Suppress missing icon errors — openseadragon-images/ not vendored in Phase 1
