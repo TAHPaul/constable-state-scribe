@@ -17,14 +17,14 @@
 
 ### Annotation (ANNOT)
 
-- [ ] **ANNOT-01**: User can place a point annotation on a specific location in the image
-- [ ] **ANNOT-02**: User can draw a rectangular area annotation on the image
-- [ ] **ANNOT-03**: User can draw a freehand region annotation on the image
+- [~] **ANNOT-01**: User can place a point annotation on a specific location in the image *(Descoped: removed from toolbar per researcher UAT — confusing UX; point data model preserved for existing records — 2026-05-07)*
+- [x] **ANNOT-02**: User can draw a rectangular area annotation on the image *(Delivered in Phase 2: Annotation and Comparison — 2026-05-07)*
+- [~] **ANNOT-03**: User can draw a freehand region annotation on the image *(Descoped: researcher confirmed not needed; rectangle-only per D-01 in 02-CONTEXT.md — 2026-05-07)*
 - [x] **ANNOT-04**: User can attach a text note to any annotation *(Delivered in Phase 2: Annotation and Comparison — 2026-05-06)*
 - [x] **ANNOT-05**: User can tag an annotation with one or more change types from a predefined vocabulary (e.g. burnishing, reworking, degradation) and add custom tags *(Delivered in Phase 2: Annotation and Comparison — 2026-05-06)*
-- [ ] **ANNOT-06**: User can edit the text, tags, and shape of any existing annotation
-- [ ] **ANNOT-07**: User can delete any annotation
-- [ ] **ANNOT-08**: User can undo and redo annotation actions within a session (Cmd+Z / Cmd+Shift+Z)
+- [x] **ANNOT-06**: User can edit the text, tags, and shape of any existing annotation *(Delivered in Phase 2: Annotation and Comparison — 2026-05-07)*
+- [x] **ANNOT-07**: User can delete any annotation *(Delivered in Phase 2: Annotation and Comparison — 2026-05-07)*
+- [~] **ANNOT-08**: User can undo and redo annotation actions within a session (Cmd+Z / Cmd+Shift+Z) *(Descoped: removed per researcher request — Test 3, plan 02-18 — 2026-05-07)*
 - [x] **ANNOT-09**: Annotations store created and modified timestamps automatically *(Delivered in Phase 2: Annotation and Comparison — 2026-05-06)*
 - [x] **ANNOT-10**: User can view all annotations for a state in a scrollable sidebar list; clicking an annotation in the list jumps the viewer to that annotation's location *(Delivered in Phase 2: Annotation and Comparison — 2026-05-06)*
 
@@ -35,9 +35,9 @@
 
 ### Comparison (COMP)
 
-- [ ] **COMP-01**: User can open a side-by-side comparison view with any two states from the same series
-- [ ] **COMP-02**: Panning or zooming in one comparison panel mirrors instantly to the other panel (synced viewport)
-- [ ] **COMP-03**: User can switch between single-image view and comparison view at any time
+- [x] **COMP-01**: User can open a side-by-side comparison view with any two states from the same series *(Delivered in Phase 2: Annotation and Comparison — 2026-05-07)*
+- [x] **COMP-02**: Panning or zooming in one comparison panel mirrors instantly to the other panel (synced viewport) *(Delivered in Phase 2: Annotation and Comparison — 2026-05-07)*
+- [x] **COMP-03**: User can switch between single-image view and comparison view at any time *(Delivered in Phase 2: Annotation and Comparison — 2026-05-07)*
 
 ### Export (EXPORT)
 

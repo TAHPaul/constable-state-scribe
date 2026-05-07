@@ -13,7 +13,7 @@ Three phases deliver a working HIROX annotation tool for Fitzwilliam Museum cura
 Decimal phases appear between their surrounding integers in numeric order.
 
 - [x] **Phase 1: Foundation** - Local server, tile serving, single OSD viewer, series/state browser, and drag-and-drop state ordering
-- [ ] **Phase 2: Annotation and Comparison** - Full annotation CRUD, sidebar, undo/redo, side-by-side synced comparison, linked and independent annotation types — gap closure in progress
+- [x] **Phase 2: Annotation and Comparison** - Full annotation CRUD, sidebar, side-by-side synced comparison, linked and independent annotation types — complete
 - [ ] **Phase 3: Export** - CSV and PDF annotation report export
 
 ## Phase Details
@@ -68,7 +68,7 @@ Plans:
   3. User can undo and redo annotation actions within a session (Cmd+Z / Cmd+Shift+Z), and annotations display with automatic created/modified timestamps
   4. User can view all annotations for a state in a scrollable sidebar; clicking an annotation jumps the viewer to that annotation's location; linked annotations show the partner title and state name
   5. User can open a side-by-side comparison view for any two states, pan/zoom smoothly in one panel and have it mirror to the other, place a linked annotation that records the same image-space region on both states simultaneously and syncs metadata changes; place independent (single-state) annotations for marks that exist on only one state
-**Plans**: 20 plans (all complete)
+**Plans**: 26 plans (all complete)
 
 Plans:
 
@@ -122,6 +122,18 @@ Plans:
 **Wave 15** *(gap closure — blocked on Wave 14 completion)*
 - [x] 02-20-PLAN.md — Gap closure: linked annotation coord sync on move/resize + form save coord preservation (Gap 15)
 
+**Wave 15.5** *(gap closure — blocked on Wave 15 completion; 21 and 23 can run in parallel)*
+- [x] 02-21-PLAN.md — Gap closure: remove canvas-scroll zoom handlers; zoom sync via animation-finish only (Gap 16)
+- [x] 02-22-PLAN.md — Gap closure: Promise.race dual-viewer draw tool + cancelRectangleToolOn (Gap 17)
+- [x] 02-23-PLAN.md — Gap closure: _next_auto_number unique-title regex count; auto_number_prefix PUT fix (Gap 18)
+- [x] 02-24-PLAN.md — Gap closure: _broadcastAnnotations comparison payload; pop-out three-section layout (Gap 19 partial)
+
+**Wave 16** *(gap closure — blocked on Wave 15.5 completion)*
+- [x] 02-25-PLAN.md — Gap closure: pop-out sidebar request-annotations trigger paths (Gap 19 complete)
+
+**Wave 17** *(gap closure — blocked on Wave 16 completion)*
+- [x] 02-26-PLAN.md — Gap closure: unpaired linked annotations show partner title + state in comparison sidebar (Gap 20)
+
 **Cross-cutting constraints:**
 - Coordinates MUST be stored in image pixel space — `viewerElementToImageCoordinates()` at capture, `imageToViewerElementCoordinates()` at display
 - Atomic JSON writes for annotations.json: `write .tmp → os.replace()` — identical pattern to project.json
@@ -145,5 +157,5 @@ Phases execute in numeric order: 1 → 2 → 3
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
 | 1. Foundation | 6/6 | Complete | 2026-05-06 |
-| 2. Annotation and Comparison | 20/20 | Complete | 2026-05-07 |
+| 2. Annotation and Comparison | 26/26 | Complete | 2026-05-07 |
 | 3. Export | 0/TBD | Not started | - |

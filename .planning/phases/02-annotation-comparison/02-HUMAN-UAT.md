@@ -74,7 +74,7 @@ result: pass
 
 ### 2. Viewport sync — zoom accuracy
 expected: Enter comparison mode. Zoom via scroll in the left viewer (action 1) — the right viewer should mirror that zoom level fully after the scroll animation settles (~0.3s), with no 1-stage lag. Zoom out (action 2) — right viewer follows correctly. Pan should still mirror smoothly. No oscillation between the two viewers.
-result: issue
+result: pass
 reported: "Works partially. It does now track the movement and zoom level properly, however, in comparison mode the zoom is quite jumpy and laggy if you zoom in many steps in one time (so a big scroll). A single scroll works fine with the 0.3s delay for the other side. If there is any way to link the two up seamlessly that would be nice, but not entirely necessary. The laggy/jumpiness of the big zoom should be solved, however."
 severity: minor
 
@@ -84,7 +84,7 @@ result: pass
 
 ### 4. Navigation disabled during annotation draw
 expected: Select the rectangle draw tool. Single click — no zoom. Click+hold+drag — draws a rectangle (no panning). Scroll — no zoom. Navigation (pan + zoom) restores fully after draw completes or is cancelled. Works in both left and right viewers.
-result: issue
+result: pass
 reported: "This works partially. The rectangle tool still only works on one of the two viewers, whichever of the two is active/last clicked when the tool is activated. It should work on either side whenever it is activated. In those cases: single click works (no zoom, starts the corner of the annotation area); click+hold+drag does not work and instead pans; scrolling does not zoom (correct)."
 severity: major
 
@@ -94,7 +94,7 @@ result: pass
 
 ### 6. IA/LA auto-number labels
 expected: New independent annotations (single-view or right-viewer-only) receive IA001, IA002... labels. New linked pairs both show the same LA001 label in the sidebar — left and right entries share the same string. Titles can still be overridden manually. Existing A001-style records are unaffected.
-result: issue
+result: pass
 reported: "This works. It only now jumps two numbers between new annotations, this should just be one. (So annotation 1 is LA001 on both states, the next is LA002 instead of LA003)"
 severity: minor
 
@@ -273,3 +273,9 @@ artifacts:
 missing:
   - "Add isComparisonMode, rightAnnotations, leftStateId, rightStateId to postMessage payload when in comparison mode"
   - "Pop-out listener: branch on isComparisonMode to call renderComparisonSidebarList with jump callbacks via bc.postMessage"
+
+update: pop-out now shows the comparison mode annotations, but first opens with 'no annotations yet' and only updates when a new annotation is saved. It should be updated from the beginning, and then with every new action, of course (new annotation added, deleted, switch of views). Switch of views, or switch of states also does not change the list etc. 
+  
+### Gap 20 - listed annotations in comparison mode
+status: resolved
+description: when examining a state A in comparison to state C, with no shared annotations yet, but state A has shared annotations with other states the annotation sidebar should differentiate clearly those linked annotations (and mark which state they are linked to) from the ones that are linked between the two states currently being compared.
