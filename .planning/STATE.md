@@ -3,14 +3,14 @@ gsd_state_version: 1.0
 milestone: v1.0
 milestone_name: milestone
 status: in_progress
-last_updated: "2026-05-08T06:49:00Z"
-last_activity: "2026-05-08 -- Phase 3 Plan 02 tasks complete (awaiting human verify): browser export panel (scope toggle + CSV + ZIP buttons)"
+last_updated: "2026-05-08T08:00:00Z"
+last_activity: "2026-05-08 -- Phase 3 Plan 02 complete (human verify approved): browser export panel fully verified by researcher"
 progress:
   total_phases: 3
-  completed_phases: 2
+  completed_phases: 3
   total_plans: 31
-  completed_plans: 28
-  percent: 90
+  completed_plans: 29
+  percent: 100
 ---
 
 # Project State
@@ -20,16 +20,16 @@ progress:
 See: .planning/PROJECT.md (updated 2026-05-05)
 
 **Core value:** Researchers can annotate differences between states at full HIROX resolution and export a permanent, software-independent record of their findings — without any tool handling the image scale.
-**Current focus:** Phase 3 — Export (2 of 2 plans tasks done; human verify checkpoint pending)
+**Current focus:** Phase 3 — Export (2 of 2 plans complete; human verify checkpoint approved — v1.0 COMPLETE)
 
 ## Current Position
 
-Phase: Phase 3 — Export (in progress)
-Plan: Phase 3 Plan 02 tasks complete; awaiting human verification checkpoint
-Status: 03-PLAN-02 tasks done — human verify checkpoint reached (Task 3)
-Last activity: 2026-05-08 -- Phase 3 Plan 02 tasks complete (awaiting human verify): browser export panel (scope toggle + CSV + ZIP buttons)
+Phase: Phase 3 — Export (COMPLETE)
+Plan: Phase 3 Plan 02 complete — human verify checkpoint approved by researcher
+Status: ALL PHASES COMPLETE — v1.0 milestone achieved
+Last activity: 2026-05-08 -- Phase 3 Plan 02 complete (human verify approved): browser export panel fully verified
 
-Progress: [█████████████] 90% (Phase 1 complete; Phase 2: 26/26 plans done; Phase 3: 2/2 plans tasks done)
+Progress: [███████████████] 100% (Phase 1 complete; Phase 2: 26/26 plans done; Phase 3: 2/2 plans done)
 
 ## Performance Metrics
 
@@ -148,6 +148,6 @@ Items acknowledged and carried forward:
 
 ## Session Continuity
 
-Last session: 2026-05-08T06:49:00Z
-Stopped at: 03-PLAN-02 Task 3 checkpoint:human-verify (export UI built; awaiting visual verification)
-Resume file: .planning/phases/03-export/03-PLAN-02.md (resume at Task 3 after human approval)
+Last session: 2026-05-08T08:00:00Z
+Stopped at: v1.0 milestone complete — all 3 phases done
+Resume file: None — all plans complete
