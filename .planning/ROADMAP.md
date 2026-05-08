@@ -155,7 +155,7 @@ Plans:
 - [x] 03-PLAN-01.md — Pillow install + server/routes/export.py (CSV route, ZIP route, _build_thumbnail DZI stitching, _merge_linked_pairs) + main.py router registration
 
 **Wave 2** *(blocked on Wave 1 completion)*
-- [ ] 03-PLAN-02.md — Browser export panel (export.js, export.css, index.html injection, main.js wiring) + human-verify checkpoint
+- [x] 03-PLAN-02.md — Browser export panel (export.js, export.css, index.html injection, main.js wiring) + human-verify checkpoint
 
 **Cross-cutting constraints:**
 - `get_settings().image_root` used for all tile and DZI path construction — never hardcode
@@ -172,4 +172,4 @@ Phases execute in numeric order: 1 → 2 → 3
 |-------|----------------|--------|-----------|
 | 1. Foundation | 6/6 | Complete | 2026-05-06 |
 | 2. Annotation and Comparison | 26/26 | Complete | 2026-05-07 |
-| 3. Export | 1/2 | In progress | - |
+| 3. Export | 2/2 | Awaiting human verify | - |

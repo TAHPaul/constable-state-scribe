@@ -3,14 +3,14 @@ gsd_state_version: 1.0
 milestone: v1.0
 milestone_name: milestone
 status: in_progress
-last_updated: "2026-05-08T06:43:00Z"
-last_activity: "2026-05-08 -- Phase 3 Plan 01 complete: server export routes (CSV + ZIP + DZI thumbnail stitching)"
+last_updated: "2026-05-08T06:49:00Z"
+last_activity: "2026-05-08 -- Phase 3 Plan 02 tasks complete (awaiting human verify): browser export panel (scope toggle + CSV + ZIP buttons)"
 progress:
   total_phases: 3
   completed_phases: 2
   total_plans: 31
-  completed_plans: 27
-  percent: 87
+  completed_plans: 28
+  percent: 90
 ---
 
 # Project State
@@ -20,16 +20,16 @@ progress:
 See: .planning/PROJECT.md (updated 2026-05-05)
 
 **Core value:** Researchers can annotate differences between states at full HIROX resolution and export a permanent, software-independent record of their findings — without any tool handling the image scale.
-**Current focus:** Phase 3 — Export (1 of 2 plans complete)
+**Current focus:** Phase 3 — Export (2 of 2 plans tasks done; human verify checkpoint pending)
 
 ## Current Position
 
 Phase: Phase 3 — Export (in progress)
-Plan: Phase 3 Plan 01 complete; Plan 02 (browser export panel) is next
-Status: 03-PLAN-01 done — ready for 03-PLAN-02
-Last activity: 2026-05-08 -- Phase 3 Plan 01 complete: server export routes (CSV + ZIP + DZI thumbnail stitching)
+Plan: Phase 3 Plan 02 tasks complete; awaiting human verification checkpoint
+Status: 03-PLAN-02 tasks done — human verify checkpoint reached (Task 3)
+Last activity: 2026-05-08 -- Phase 3 Plan 02 tasks complete (awaiting human verify): browser export panel (scope toggle + CSV + ZIP buttons)
 
-Progress: [████████████] 87% (Phase 1 complete; Phase 2: 26/26 plans done; Phase 3: 1/2 plans done)
+Progress: [█████████████] 90% (Phase 1 complete; Phase 2: 26/26 plans done; Phase 3: 2/2 plans tasks done)
 
 ## Performance Metrics
 
@@ -45,7 +45,7 @@ Progress: [████████████] 87% (Phase 1 complete; Phase 2:
 |-------|-------|-------|----------|
 | 01-foundation | 6 | ~41 min | ~6.8 min |
 | 02-annotation-comparison | 6 | ~35 min | ~5.8 min |
-| 03-export | 1/2 | ~3 min | ~3 min |
+| 03-export | 2/2 | ~5 min | ~2.5 min |
 
 **Recent Trend:**
 
@@ -119,6 +119,9 @@ Recent decisions affecting current work:
 - Two-format thumbnail filenames: linked pairs use {title}.jpg (globally unique per series); independent annotations use {state_id}_{title}.jpg — prevents Pitfall 8 ZIP collision (Plan 03-01)
 - _build_thumbnail wraps all OSError in return None so ZIP builder skips failed thumbnails without aborting the archive (Plan 03-01)
 - Phase 3 blocker RESOLVED: "Phase 3 must validate pdfmake thumbnail" — PDF deferred to v2 (CONTEXT.md D-12); thumbnail validation is via DZI tile stitching in _build_thumbnail (Plan 03-01)
+- initExportPanel placed outside viewer.addHandler('open', ...) — export panel does not depend on OSD viewer; DOM elements are always present in static HTML (Plan 03-02)
+- triggerDownload uses synchronous synthetic anchor click — no timeout needed; browser handles Content-Disposition: attachment header from server (Plan 03-02)
+- Scope state (_scope) is module-private to initExportPanel closure — consistent with Phase 2 module encapsulation pattern (Plan 03-02)
 
 ### Pending Todos
 
@@ -145,6 +148,6 @@ Items acknowledged and carried forward:
 
 ## Session Continuity
 
-Last session: 2026-05-08T06:43:00Z
-Stopped at: Completed 03-PLAN-01 (server export logic)
-Resume file: .planning/phases/03-export/03-PLAN-02.md
+Last session: 2026-05-08T06:49:00Z
+Stopped at: 03-PLAN-02 Task 3 checkpoint:human-verify (export UI built; awaiting visual verification)
+Resume file: .planning/phases/03-export/03-PLAN-02.md (resume at Task 3 after human approval)
