@@ -2,7 +2,7 @@
 
 ## Overview
 
-Three phases deliver a working HIROX annotation tool for Fitzwilliam Museum curators. Phase 1 establishes the local tile server and single-viewer foundation — nothing else can be tested without HTTP tile serving. Phase 2 builds the tool's two core differentiators: a full annotation system and synced side-by-side comparison with linked cross-state annotations. Phase 3 completes the archival mission with CSV and PDF exports. The architecture leaves a clean seam for future image registration integration (a parallel mathematics department project) without building it now.
+Three phases deliver a working HIROX annotation tool for Fitzwilliam Museum curators. Phase 1 establishes the local tile server and single-viewer foundation — nothing else can be tested without HTTP tile serving. Phase 2 builds the tool's two core differentiators: a full annotation system and synced side-by-side comparison with linked cross-state annotations. Phase 3 completes the archival mission with CSV and ZIP exports. The architecture leaves a clean seam for future image registration integration (a parallel mathematics department project) without building it now.
 
 ## Phases
 
@@ -14,7 +14,7 @@ Decimal phases appear between their surrounding integers in numeric order.
 
 - [x] **Phase 1: Foundation** - Local server, tile serving, single OSD viewer, series/state browser, and drag-and-drop state ordering
 - [x] **Phase 2: Annotation and Comparison** - Full annotation CRUD, sidebar, side-by-side synced comparison, linked and independent annotation types — complete
-- [ ] **Phase 3: Export** - CSV and PDF annotation report export
+- [ ] **Phase 3: Export** - CSV annotation export and ZIP archive with thumbnail images
 
 ## Phase Details
 
@@ -141,13 +141,27 @@ Plans:
 - Registration seam: do not build image registration; comparison mode is pure side-by-side viewing
 
 ### Phase 3: Export
-**Goal**: Researchers can produce a permanent, software-independent archival record of all annotation work as both a CSV data file and a PDF report with embedded thumbnail images
+**Goal**: Researchers can produce a permanent, software-independent archival record of all annotation work as both a CSV data file and a ZIP archive with embedded thumbnail images
 **Depends on**: Phase 2
 **Requirements**: EXPORT-01, EXPORT-02
 **Success Criteria** (what must be TRUE):
   1. User can export all annotations for a series as a CSV/Excel file containing: annotation ID, type (linked/independent), state(s), change type tags, text note, image coordinates, created date, modified date — the file opens correctly in Excel and Numbers without this software
-  2. User can export a PDF annotation report containing annotation thumbnail images (cropped from the tile pyramid at a low zoom level) and text notes, grouped by state or by change type — the PDF is self-contained and readable without this software
-**Plans**: TBD
+  2. User can export a ZIP archive containing annotation thumbnail images (cropped from the tile pyramid), the CSV, and a plain-text README — the ZIP is self-contained and readable without this software (v1 pivot: ZIP replaces PDF per D-08/D-12)
+**Plans**: 2 plans
+
+Plans:
+
+**Wave 1**
+- [ ] 03-PLAN-01.md — Pillow install + server/routes/export.py (CSV route, ZIP route, _build_thumbnail DZI stitching, _merge_linked_pairs) + main.py router registration
+
+**Wave 2** *(blocked on Wave 1 completion)*
+- [ ] 03-PLAN-02.md — Browser export panel (export.js, export.css, index.html injection, main.js wiring) + human-verify checkpoint
+
+**Cross-cutting constraints:**
+- `get_settings().image_root` used for all tile and DZI path construction — never hardcode
+- `safe_path()` applied to `series_id` in both export route handlers — HTTP 400 on traversal
+- `Image.Resampling.LANCZOS` (not ANTIALIAS — removed in Pillow 10) for thumbnail resize
+- PDF (pdfmake) deferred to v2 — do NOT add any PDF code in this phase
 
 ## Progress
 
@@ -158,4 +172,4 @@ Phases execute in numeric order: 1 → 2 → 3
 |-------|----------------|--------|-----------|
 | 1. Foundation | 6/6 | Complete | 2026-05-06 |
 | 2. Annotation and Comparison | 26/26 | Complete | 2026-05-07 |
-| 3. Export | 0/TBD | Not started | - |
+| 3. Export | 0/2 | Not started | - |

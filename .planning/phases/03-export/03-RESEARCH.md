@@ -730,17 +730,19 @@ def _merge_linked_pairs(annotations: list) -> list:
 
 ---
 
-## Open Questions
+## Open Questions (RESOLVED)
 
-1. **ZIP thumbnail filename for linked pairs**
+1. **ZIP thumbnail filename for linked pairs** — RESOLVED
    - What we know: D-09 says `{annotation_id}.jpg` where annotation_id = `fields.title` (e.g. `LA001`)
    - What's unclear: A linked pair produces ONE thumbnail (from primary record); the single file is unambiguous. But if linked pair spans two states, should filename include state? E.g. `LA001_state03.jpg`?
    - Recommendation: Use `{title}.jpg` for linked pairs (one file covers both states). Use `{state_id}_{title}.jpg` for independent annotations to prevent state-level collisions (Pitfall 8). Document in README.txt.
+   - **RESOLVED:** Two-format convention adopted as a Pitfall 8 mitigation (deliberate deviation from D-09 literal). Linked pairs: `{title}.jpg` (e.g. `LA001.jpg`). Independent annotations: `{state_id}_{title}.jpg` (e.g. `state03_IA002.jpg`). D-09 literal (`{annotation_id}.jpg` for all) would cause silent overwrite collisions in the ZIP for independent annotations that share a title across states. The README.txt documents both formats.
 
-2. **Scope toggle in comparison mode**
+2. **Scope toggle in comparison mode** — RESOLVED
    - What we know: The "This state / Whole series" toggle (D-04) refers to the left-pane state when in comparison mode
    - What's unclear: Should "This state" export annotations for BOTH states visible in comparison mode, or only the left?
    - Recommendation: "This state" = left-pane state only (simpler; researcher can re-scope for right pane). Clarify in export.js tooltip text.
+   - **RESOLVED:** "This state" = left-pane state only. Implemented via `currentLeftStateId` closure in `initExportPanel({ getStateId: () => currentLeftStateId })`. The researcher can switch panes and export again if they need the right-pane state.
 
 ---
 
