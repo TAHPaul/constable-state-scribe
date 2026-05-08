@@ -16,6 +16,7 @@ import { initOverlay, setOverlayAnnotations, activateRectangleTool, activateRect
 import { initForm, openForm, openFormForNew, closeForm, updateFormContext } from "./annotations/form.js";
 import { renderSidebarList, renderComparisonSidebarList, highlightSidebarItem } from "./annotations/sidebar.js";
 import { clearStack as undoClearStack } from "./annotations/undo.js";
+import { initExportPanel } from "./export.js";
 
 // Module-level state
 let viewer = null;
@@ -798,6 +799,11 @@ async function init() {
             }
         };
     }
+
+    initExportPanel({
+        getSeriesId: () => currentSeriesId,
+        getStateId:  () => currentLeftStateId,
+    });
 
     // Load series list and populate dropdown
     let seriesList = [];

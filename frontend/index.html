@@ -14,6 +14,7 @@
   <link rel="stylesheet" href="/src/styles/annotation.css">
   <link rel="stylesheet" href="/src/styles/sidebar.css">
   <link rel="stylesheet" href="/src/styles/comparison.css">
+  <link rel="stylesheet" href="/src/styles/export.css">
   <!-- Annotorious CSS (sets default shape styles; overridden by setStyle JS) -->
   <link rel="stylesheet" href="/vendor/annotorious-openseadragon.css">
 
@@ -78,6 +79,19 @@
               <button class="annot-cancel-delete">Keep Annotation</button>
             </div>
           </div>
+        </div>
+        <div id="export-panel" class="export-panel">
+            <div class="export-scope-row">
+                <span class="export-scope-label">Export scope:</span>
+                <div class="export-scope-toggle" role="group" aria-label="Export scope">
+                    <button class="export-scope-btn is-active" data-scope="series">Whole series</button>
+                    <button class="export-scope-btn" data-scope="state">This state</button>
+                </div>
+            </div>
+            <div class="export-actions">
+                <button id="export-csv-btn" class="export-btn">Export CSV</button>
+                <button id="export-zip-btn" class="export-btn">Export ZIP</button>
+            </div>
         </div>
       </aside>
     </div>

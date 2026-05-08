@@ -1,0 +1,67 @@
+/* export.css — export panel: scope toggle and download buttons */
+
+.export-panel {
+  border-top: 2px solid var(--color-border);
+  padding: var(--space-sm);
+  flex-shrink: 0;   /* prevent squeeze when sidebar-list is long */
+}
+
+.export-scope-row {
+  margin-bottom: var(--space-sm);
+}
+
+.export-scope-label {
+  display: block;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--color-text-secondary);
+  margin-bottom: var(--space-xs);
+}
+
+.export-scope-toggle {
+  display: flex;
+  gap: var(--space-xs);
+}
+
+.export-scope-btn {
+  background: var(--color-surface-raised);
+  color: var(--color-text-primary);
+  border: 1px solid var(--color-border);
+  border-radius: 3px;
+  padding: 4px 10px;
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.export-scope-btn:hover {
+  background: var(--color-border);
+}
+
+.export-scope-btn.is-active {
+  background: var(--color-accent-tint);
+  border-color: var(--color-accent);
+  color: var(--color-accent-text);
+}
+
+.export-actions {
+  display: flex;
+  gap: var(--space-xs);
+  flex-wrap: wrap;
+}
+
+.export-btn {
+  background: var(--color-surface-raised);
+  color: var(--color-text-primary);
+  border: 1px solid var(--color-border);
+  border-radius: 3px;
+  padding: 8px 12px;
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+  flex: 1;
+}
+
+.export-btn:hover {
+  background: var(--color-border);
+}
