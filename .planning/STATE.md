@@ -3,14 +3,14 @@ gsd_state_version: 1.0
 milestone: v1.0
 milestone_name: milestone
 status: in_progress
-last_updated: "2026-05-08T00:00:00Z"
-last_activity: "2026-05-08 -- Phase 3 planned: 2 plans in 2 waves (03-PLAN-01 server export logic, 03-PLAN-02 browser export panel)"
+last_updated: "2026-05-08T06:43:00Z"
+last_activity: "2026-05-08 -- Phase 3 Plan 01 complete: server export routes (CSV + ZIP + DZI thumbnail stitching)"
 progress:
   total_phases: 3
   completed_phases: 2
   total_plans: 31
-  completed_plans: 26
-  percent: 67
+  completed_plans: 27
+  percent: 87
 ---
 
 # Project State
@@ -20,16 +20,16 @@ progress:
 See: .planning/PROJECT.md (updated 2026-05-05)
 
 **Core value:** Researchers can annotate differences between states at full HIROX resolution and export a permanent, software-independent record of their findings — without any tool handling the image scale.
-**Current focus:** Phase 2 — Annotation and Comparison (gap closure — ready to execute)
+**Current focus:** Phase 3 — Export (1 of 2 plans complete)
 
 ## Current Position
 
-Phase: Phase 3 — Export (planned — ready to execute)
-Plan: Phase 2 complete (all 26 plans done); Phase 3 planned (2 plans in 2 waves)
-Status: Phase 3 planned — ready for /gsd-execute-phase 3
-Last activity: 2026-05-08 -- Phase 3 planned: 2 plans in 2 waves (03-PLAN-01 server export logic, 03-PLAN-02 browser export panel)
+Phase: Phase 3 — Export (in progress)
+Plan: Phase 3 Plan 01 complete; Plan 02 (browser export panel) is next
+Status: 03-PLAN-01 done — ready for 03-PLAN-02
+Last activity: 2026-05-08 -- Phase 3 Plan 01 complete: server export routes (CSV + ZIP + DZI thumbnail stitching)
 
-Progress: [██████████] 67% (Phase 1 complete; Phase 2: 26/26 plans done — complete; Phase 3: 2 plans ready to execute)
+Progress: [████████████] 87% (Phase 1 complete; Phase 2: 26/26 plans done; Phase 3: 1/2 plans done)
 
 ## Performance Metrics
 
@@ -45,11 +45,13 @@ Progress: [██████████] 67% (Phase 1 complete; Phase 2: 26/26
 |-------|-------|-------|----------|
 | 01-foundation | 6 | ~41 min | ~6.8 min |
 | 02-annotation-comparison | 6 | ~35 min | ~5.8 min |
+| 03-export | 1/2 | ~3 min | ~3 min |
 
 **Recent Trend:**
 
 - Last 10 plans: 01-03 (3 min), 01-04 (2 min), 01-05 (8 min), 01-06 (8 min), 02-01 (2 min), 02-02 (15 min), 02-03 (4 min), 02-04 (7 min), 02-05 (3 min), 02-06 (4 min)
-- Trend: 02-06 fast (4 min) — single file modification; well-specified linked placement pattern; missing import auto-fixed
+- 03-01 (3 min) — three files, well-specified; DZI tile stitching from RESEARCH.md Pattern 3; no deviations
+- Trend: 03-01 fast (3 min) — comprehensive plan spec with exact code blocks reduced implementation decision overhead
 
 *Updated after each plan completion*
 
@@ -112,6 +114,11 @@ Recent decisions affecting current work:
 - onAnnotationUpdate uses putAnnotation(partner.series_id, ...) not currentSeriesId for partner sync — partner may belong to different state but same series (Plan 02-20)
 - Form _handleSave uses freshRecord = getAnnotationById(_currentRecord.id) || _currentRecord — preserves dragged coords from store when user moves shape after opening form (Plan 02-20)
 - _renderLinkedNotice falls back to raw linked_annotation_id if partner not found in store; sidebar linkedRef IIFE returns empty string in same case (Plan 02-08)
+- export_routes.router registered at line 34 in main.py — after annotation_routes (line 33) and before app.mount calls (lines 42-43) (Plan 03-01)
+- _merge_linked_pairs carries _primary_state_id through to ZIP thumbnail loop — state comes from server annotation data, not user input; satisfies T-03P1-02 (Plan 03-01)
+- Two-format thumbnail filenames: linked pairs use {title}.jpg (globally unique per series); independent annotations use {state_id}_{title}.jpg — prevents Pitfall 8 ZIP collision (Plan 03-01)
+- _build_thumbnail wraps all OSError in return None so ZIP builder skips failed thumbnails without aborting the archive (Plan 03-01)
+- Phase 3 blocker RESOLVED: "Phase 3 must validate pdfmake thumbnail" — PDF deferred to v2 (CONTEXT.md D-12); thumbnail validation is via DZI tile stitching in _build_thumbnail (Plan 03-01)
 
 ### Pending Todos
 
@@ -138,6 +145,6 @@ Items acknowledged and carried forward:
 
 ## Session Continuity
 
-Last session: 2026-05-08T00:00:00Z
-Stopped at: Phase 3 context gathered
-Resume file: .planning/phases/03-export/03-CONTEXT.md
+Last session: 2026-05-08T06:43:00Z
+Stopped at: Completed 03-PLAN-01 (server export logic)
+Resume file: .planning/phases/03-export/03-PLAN-02.md

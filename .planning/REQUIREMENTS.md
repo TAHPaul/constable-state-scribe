@@ -41,8 +41,8 @@
 
 ### Export (EXPORT)
 
-- [ ] **EXPORT-01**: User can export all annotations for a series as a CSV/Excel file with columns: annotation ID, type (linked/independent), state(s), change type tags, text note, image coordinates, created date, modified date
-- [ ] **EXPORT-02**: User can export a PDF annotation report containing annotation thumbnails (cropped from the tile pyramid) and text notes, grouped by state or by change type
+- [~] **EXPORT-01**: User can export all annotations for a series as a CSV/Excel file with columns: annotation ID, type (linked/independent), state(s), change type tags, text note, image coordinates, created date, modified date *(Server route complete in Phase 3 Plan 01 — browser export panel pending Phase 3 Plan 02)*
+- [~] **EXPORT-02**: User can export a PDF annotation report containing annotation thumbnails (cropped from the tile pyramid) and text notes, grouped by state or by change type *(v1 pivot: ZIP archive replaces PDF per D-08/D-12 in 03-CONTEXT.md; server ZIP route complete in Phase 3 Plan 01 — browser trigger pending Phase 3 Plan 02; PDF deferred to v2)*
 
 ---
 
