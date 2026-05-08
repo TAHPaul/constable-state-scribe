@@ -3,7 +3,7 @@ from fastapi import FastAPI
 from fastapi.staticfiles import StaticFiles
 from fastapi.middleware.cors import CORSMiddleware
 from server.config import get_settings
-from server.routes import series, project as project_routes, annotations as annotation_routes
+from server.routes import series, project as project_routes, annotations as annotation_routes, export as export_routes
 
 
 @asynccontextmanager
@@ -31,6 +31,7 @@ app.add_middleware(
 app.include_router(series.router)
 app.include_router(project_routes.router)
 app.include_router(annotation_routes.router)   # must precede app.mount calls
+app.include_router(export_routes.router)        # must precede app.mount calls
 
 settings = get_settings()
 # check_dir=False: defer directory existence check to lifespan startup validation.
