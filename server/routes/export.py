@@ -1,6 +1,7 @@
 import csv
 import io
 import math
+import re
 import zipfile
 import xml.etree.ElementTree as ET
 from datetime import datetime, timezone
@@ -55,8 +56,7 @@ def _merge_linked_pairs(annotations: list) -> list:
                 "linked_to_id": "",
                 "x": primary["coords"]["x"],
                 "y": primary["coords"]["y"],
-                "width": primary["coords"]["w"],   # rename w -> width (D-05)
-                "height": primary["coords"]["h"],  # rename h -> height (D-05)
+                "coords": primary["coords"],
                 "tags": "; ".join(primary["fields"].get("tags", [])),
                 "note": primary["fields"].get("note", ""),
                 "created": primary["created"],
@@ -75,8 +75,7 @@ def _merge_linked_pairs(annotations: list) -> list:
                 "linked_to_id": partner_id or "",
                 "x": ann["coords"]["x"],
                 "y": ann["coords"]["y"],
-                "width": ann["coords"]["w"],   # rename w -> width (D-05)
-                "height": ann["coords"]["h"],  # rename h -> height (D-05)
+                "coords": ann["coords"],
                 "tags": "; ".join(ann["fields"].get("tags", [])),
                 "note": ann["fields"].get("note", ""),
                 "created": ann["created"],
@@ -109,8 +108,8 @@ def _build_csv(annotations: list) -> str:
             row["linked_to_id"],
             row["x"],
             row["y"],
-            row["width"],
-            row["height"],
+            row["coords"].get("w", ""),
+            row["coords"].get("h", ""),
             row["tags"],
             row["note"],
             row["created"],
@@ -169,8 +168,10 @@ def _build_thumbnail(
         # 3. Apply 20% padding and clamp to image bounds (Pitfall 2)
         ann_x = coords["x"]
         ann_y = coords["y"]
-        ann_w = coords["w"]
-        ann_h = coords["h"]
+        ann_w = coords.get("w")
+        ann_h = coords.get("h")
+        if not ann_w or not ann_h:
+            return None  # point annotations have no bounding box; skip thumbnail
         pad_x = ann_w * padding
         pad_y = ann_h * padding
         crop_x0 = max(0, int(ann_x - pad_x))
@@ -255,19 +256,29 @@ def _build_thumbnail(
         return None  # missing tiles, bad image data — ZIP builder skips
 
 
+_ZIP_UNSAFE = re.compile(r'[/\\:*?"<>|]|\.\.+')
+
+
+def _sanitize_zip_component(s: str) -> str:
+    """Strip characters that could produce path traversal in a ZIP entry name."""
+    return _ZIP_UNSAFE.sub("_", s)
+
+
 def _thumbnail_filename(row: dict) -> str:
     """Return the base filename (without .jpg extension) for a thumbnail ZIP entry.
 
     Linked pairs: use title alone (e.g. "LA001") — globally unique within a series.
     Independent / orphaned annotations: prefix with state_id to prevent collisions
     across states that share the same auto-number title (Pitfall 8 mitigation).
+
+    Both components are sanitised to prevent ZIP-slip via malicious annotation titles.
     """
     if row["type"] == "LA" and not row["linked_to_id"]:
-        # Fully merged linked pair — title is globally unique
-        return row["annotation_id"]
+        return _sanitize_zip_component(row["annotation_id"])
     else:
-        # Independent or orphaned: state-prefixed for uniqueness
-        return f"{row['_primary_state_id']}_{row['annotation_id']}"
+        safe_state = _sanitize_zip_component(str(row["_primary_state_id"]))
+        safe_title = _sanitize_zip_component(row["annotation_id"])
+        return f"{safe_state}_{safe_title}"
 
 
 def _build_readme(series_id: str, annotations: list) -> str:
@@ -343,15 +354,8 @@ async def export_zip(series_id: str, scope: str = "series", state_id: str = ""):
     with zipfile.ZipFile(buf, mode="w", compression=zipfile.ZIP_DEFLATED) as zf:
         zf.writestr("annotations.csv", csv_text)
         for row in merged:
-            # Reconstruct coords dict with single-letter keys expected by _build_thumbnail
-            primary_coords = {
-                "x": row["x"],
-                "y": row["y"],
-                "w": row["width"],
-                "h": row["height"],
-            }
             jpeg_bytes = _build_thumbnail(
-                settings.image_root, series_id, row["_primary_state_id"], primary_coords
+                settings.image_root, series_id, row["_primary_state_id"], row["coords"]
             )
             if jpeg_bytes:
                 fname = _thumbnail_filename(row)

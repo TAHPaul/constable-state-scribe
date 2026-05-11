@@ -123,7 +123,13 @@ Recent decisions affecting current work:
 - triggerDownload uses synchronous synthetic anchor click — no timeout needed; browser handles Content-Disposition: attachment header from server (Plan 03-02)
 - Scope state (_scope) is module-private to initExportPanel closure — consistent with Phase 2 module encapsulation pattern (Plan 03-02)
 
-### Pending Todos
+### Quick Tasks Completed
+
+| Date | Slug | Summary |
+|------|------|---------|
+| 2026-05-11 | export-bugfixes | Fixed CR-01 (point annotation crash in export.py), CR-02 (ZIP-slip in _thumbnail_filename), and post-reorder filmstrip callback missing currentLeftStateId/updateFormContext/_refreshAnnotations |
+
+## Pending Todos
 
 None yet.
 

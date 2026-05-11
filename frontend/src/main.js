@@ -837,6 +837,9 @@ async function init() {
                         loadState(viewer, state.dzi_url);
                         setActiveState(state.id);
                         updateActiveItem(state.id);
+                        currentLeftStateId = state.id;
+                        updateFormContext(currentSeriesId, state.id);
+                        _refreshAnnotations(state.id);
                     });
                 } catch (err) {
                     console.error("[main] Failed to refresh states after reorder:", err);
