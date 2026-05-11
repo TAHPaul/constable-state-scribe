@@ -1,0 +1,13 @@
+# Path to the directory containing your HIROX print series folders.
+#
+#   Windows (local drive):  C:/HIROX/Prints
+#   Windows (shared drive): Z:/HIROX/Prints   (once the shared drive is mapped)
+#   Mac (local):            /Users/yourname/Documents/HIROX/Prints
+#   Mac (external drive):   /Volumes/HIROX/Prints
+#
+# Use forward slashes (/) — these work on both Windows and Mac.
+image_root = "/path/to/your/hirox/images"
+
+# Port the web server listens on.
+# Leave as 8000 unless another programme on this machine already uses it.
+port = 8000
