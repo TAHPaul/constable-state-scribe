@@ -1,35 +1,34 @@
 ---
 gsd_state_version: 1.0
-milestone: v1.0
-milestone_name: milestone
-status: in_progress
-last_updated: "2026-05-08T08:00:00Z"
-last_activity: "2026-05-08 -- Phase 3 Plan 02 complete (human verify approved): browser export panel fully verified by researcher"
+milestone: v2
+milestone_name: next milestone
+status: not_started
+last_updated: "2026-05-11T00:00:00Z"
+last_activity: "2026-05-11 -- v1 milestone archived and tagged; v2 not yet defined"
 progress:
-  total_phases: 3
-  completed_phases: 3
-  total_plans: 31
-  completed_plans: 29
-  percent: 100
+  total_phases: 0
+  completed_phases: 0
+  total_plans: 0
+  completed_plans: 0
+  percent: 0
 ---
 
 # Project State
 
 ## Project Reference
 
-See: .planning/PROJECT.md (updated 2026-05-05)
+See: .planning/PROJECT.md (updated 2026-05-11)
 
 **Core value:** Researchers can annotate differences between states at full HIROX resolution and export a permanent, software-independent record of their findings — without any tool handling the image scale.
-**Current focus:** Phase 3 — Export (2 of 2 plans complete; human verify checkpoint approved — v1.0 COMPLETE)
+**Current focus:** v1 archived (2026-05-11). Run `/gsd-new-milestone` to start v2.
 
 ## Current Position
 
-Phase: Phase 3 — Export (COMPLETE)
-Plan: Phase 3 Plan 02 complete — human verify checkpoint approved by researcher
-Status: ALL PHASES COMPLETE — v1.0 milestone achieved
-Last activity: 2026-05-08 -- Phase 3 Plan 02 complete (human verify approved): browser export panel fully verified
+Phase: v1 archived — awaiting v2 definition
+Status: v1 COMPLETE AND ARCHIVED — git tag v1.0 created 2026-05-11
+Last activity: 2026-05-11 -- v1 milestone archived; 3 blockers fixed (CR-01, CR-02, INT-01); milestone audit passed
 
-Progress: [███████████████] 100% (Phase 1 complete; Phase 2: 26/26 plans done; Phase 3: 2/2 plans done)
+Progress: v1 SHIPPED — run `/gsd-new-milestone` to begin v2
 
 ## Performance Metrics
 
