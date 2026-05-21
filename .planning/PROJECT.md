@@ -4,6 +4,20 @@
 
 An internal research tool for the Fitzwilliam Museum that enables curators to annotate, sequence, and compare ultra-high-resolution mezzotint print images delivered as DeepZoom image pyramids (HIROX scans). The primary research focus is documenting the iterative collaborative process between John Constable and David Lucas across 20–25 states of mezzotint prints. The tool manages multiple print series, each with its own ordered state sequence, and produces permanent software-independent export records of the annotation work.
 
+## Current Milestone: v2.0 Scholarly Refinement
+
+**Goal:** Tighten the annotation workflow and make the export a durable scholarly record, based on beta-tester feedback.
+
+**Target features:**
+- Bug fix: linked annotation ID numbering (no repeats, correct auto-increment across a series)
+- Linked annotation resize reliability + visual feedback while the partner box updates
+- Annotation Settings panel: opacity, colour picker, colour groups (by change type / linked vs independent), visibility toggles, outline-only mode, filter to current states
+- State and series notes: structured fields (paper, condition, inking, Shirley catalogue ref) + free-text area; per state and per series; included in export
+- State reordering + adding prints to existing series: verify behaviour is correct, fix if broken, document
+- Export restructure: per-annotation crops (two per linked pair, one per independent), quality/resolution setting, clean folder hierarchy (/csv, /metadata, /crops, README)
+- DeepZoom loading performance: investigate OSD settings for slow network drives
+- Documentation update across all new features
+
 ## Core Value
 
 Researchers can annotate differences between states at full HIROX resolution and export a permanent, software-independent record of their findings — without any tool handling the image scale.
@@ -83,7 +97,24 @@ See [v1 archive](.planning/milestones/v1-ROADMAP.md) for full phase details, dec
 | Point annotation removed from UI | Researcher UAT: confusing UX; data model preserved for existing records | Validated (researcher-confirmed) |
 | Undo/redo removed | Researcher explicit request; individual deletion satisfies "undo mistakes" goal | Validated (researcher-waived) |
 
+## Evolution
+
+This document evolves at phase transitions and milestone boundaries.
+
+**After each phase transition** (via `/gsd-transition`):
+1. Requirements invalidated? → Move to Out of Scope with reason
+2. Requirements validated? → Move to Validated with phase reference
+3. New requirements emerged? → Add to Active
+4. Decisions to log? → Add to Key Decisions
+5. "What This Is" still accurate? → Update if drifted
+
+**After each milestone** (via `/gsd-complete-milestone`):
+1. Full review of all sections
+2. Core Value check — still the right priority?
+3. Audit Out of Scope — reasons still valid?
+4. Update Context with current state
+
 ---
 
 *v1 shipped: 2026-05-11*
-*Next: `/gsd-new-milestone` to define v2 goals and requirements*
+*v2.0 started: 2026-05-21*

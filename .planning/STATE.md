@@ -1,10 +1,10 @@
 ---
 gsd_state_version: 1.0
-milestone: v2
-milestone_name: next milestone
-status: not_started
-last_updated: "2026-05-11T00:00:00Z"
-last_activity: "2026-05-11 -- v1 milestone archived and tagged; v2 not yet defined"
+milestone: v2.0
+milestone_name: Scholarly Refinement
+status: planning
+last_updated: "2026-05-21T00:00:00Z"
+last_activity: "2026-05-21 -- Milestone v2.0 started; defining requirements"
 progress:
   total_phases: 0
   completed_phases: 0
@@ -17,18 +17,17 @@ progress:
 
 ## Project Reference
 
-See: .planning/PROJECT.md (updated 2026-05-11)
+See: .planning/PROJECT.md (updated 2026-05-21)
 
 **Core value:** Researchers can annotate differences between states at full HIROX resolution and export a permanent, software-independent record of their findings — without any tool handling the image scale.
-**Current focus:** v1 archived (2026-05-11). Run `/gsd-new-milestone` to start v2.
+**Current focus:** v2.0 Scholarly Refinement — annotation workflow improvements and export as durable scholarly record.
 
 ## Current Position
 
-Phase: v1 archived — awaiting v2 definition
-Status: v1 COMPLETE AND ARCHIVED — git tag v1.0 created 2026-05-11
-Last activity: 2026-05-11 -- v1 milestone archived; 3 blockers fixed (CR-01, CR-02, INT-01); milestone audit passed
-
-Progress: v1 SHIPPED — run `/gsd-new-milestone` to begin v2
+Phase: Not started (defining requirements)
+Plan: —
+Status: Defining requirements
+Last activity: 2026-05-21 — Milestone v2.0 started
 
 ## Performance Metrics
 
