@@ -4,7 +4,7 @@ milestone: v2.0
 milestone_name: Scholarly Refinement
 status: in_progress
 last_updated: "2026-05-21T00:00:00Z"
-last_activity: "2026-05-21 -- Phase 5 planned; 3/3 plans verified (vis-settings.js infra, panel UI, main.js wiring)"
+last_activity: "2026-05-21 -- Phase 5 Plan 01 executed; vis-settings.js created + overlay.js refactored"
 progress:
   total_phases: 5
   completed_phases: 1
@@ -25,9 +25,9 @@ See: .planning/PROJECT.md (updated 2026-05-21)
 ## Current Position
 
 Phase: Phase 5 — Annotation Visual Settings
-Plan: PLANNED (3/3 plans, 3 waves — ready to execute)
-Status: Phase 5 planned — ready to execute
-Last activity: 2026-05-21 — Phase 5 planned; 05-01 vis-settings.js infra + overlay.js refactor, 05-02 topbar panel UI (HTML/CSS/JS), 05-03 main.js wiring + human verify checkpoint; plan checker passed all 12 dimensions
+Plan: 05-02 (1/3 plans complete)
+Status: In progress — Plan 05-01 complete; executing Plan 05-02 next
+Last activity: 2026-05-21 — Plan 05-01 executed: vis-settings.js created (shared _styleParams + named _styleFunction, localStorage persistence, computeVisibleAnnotations filter), overlay.js refactored (delegates style to vis-settings, syncs shared _linkedIdSet)
 
 ## Performance Metrics
 
@@ -126,6 +126,9 @@ Recent decisions affecting current work:
 - v2.0 pitfall guard: ID migration must only renumber fields.title strings; never touch id (UUID) or linked_annotation_id fields (P10)
 - v2.0 pitfall guard: resize sync must apply optimistic UI update before both PUTs return; guard partner refresh with currentRightStateId === partner.state_id check (P11)
 - v2.0 export: tile overlap must be subtracted from paste_x/paste_y for interior tiles — WR-01 fix included in Phase 7 (P12)
+- vis-settings.js _styleFunction: fill multiplied by 0.25 (slider 0–1 → 0–0.25 effective fill opacity) matching prior visual range; strokeOpacity always 1; outlineOnly and opacity are independent controls (Plan 05-01)
+- vis-settings.js _styleParams mutation pattern: callers obtain live ref via getStyleParams(), mutate in place, then call setStyleParams() or applyStyle() — never replace _styleFunction closure (P14 guard, Plan 05-01)
+- setLinkedIdSet called from overlay.js setLinkedIds, addAnnotoriousShape, AND removeAnnotoriousShape — three sync points keep shared set from drifting from local _linkedIds (Plan 05-01)
 
 ### Quick Tasks Completed
 
@@ -157,5 +160,5 @@ Items acknowledged and carried forward:
 ## Session Continuity
 
 Last session: 2026-05-21
-Stopped at: Phase 5 planned — 3 plans verified by plan checker (all 12 dimensions PASS)
-Resume file: `.planning/phases/05-annotation-visual-settings/05-01-PLAN.md`
+Stopped at: Phase 5, Plan 01 complete — vis-settings.js infrastructure + overlay.js refactor committed
+Resume file: `.planning/phases/05-annotation-visual-settings/05-02-PLAN.md`

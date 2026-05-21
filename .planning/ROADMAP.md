@@ -95,8 +95,8 @@ Plans:
 
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
-| 4. Data Foundation and Bug Fixes | 0/3 | Ready to execute | - |
-| 5. Annotation Visual Settings | 0/3 | Ready to execute | - |
+| 4. Data Foundation and Bug Fixes | 3/3 | Complete | 2026-05-21 |
+| 5. Annotation Visual Settings | 1/3 | In progress | - |
 | 6. State and Series Notes | 0/? | Not started | - |
 | 7. Export Restructure | 0/? | Not started | - |
 | 8. Verification, Documentation, and Polish | 0/? | Not started | - |
