@@ -4,9 +4,9 @@ milestone: v2.0
 milestone_name: Scholarly Refinement
 status: planning
 last_updated: "2026-05-21T00:00:00Z"
-last_activity: "2026-05-21 -- Milestone v2.0 started; defining requirements"
+last_activity: "2026-05-21 -- Milestone v2.0 roadmap created; 5 phases defined (Phases 4–8)"
 progress:
-  total_phases: 0
+  total_phases: 5
   completed_phases: 0
   total_plans: 0
   completed_plans: 0
@@ -24,10 +24,10 @@ See: .planning/PROJECT.md (updated 2026-05-21)
 
 ## Current Position
 
-Phase: Not started (defining requirements)
+Phase: Not started (roadmap created; ready to plan Phase 4)
 Plan: —
-Status: Defining requirements
-Last activity: 2026-05-21 — Milestone v2.0 started
+Status: Roadmap created
+Last activity: 2026-05-21 — v2.0 roadmap written; Phases 4–8 defined; all 23 requirements mapped
 
 ## Performance Metrics
 
@@ -120,6 +120,12 @@ Recent decisions affecting current work:
 - initExportPanel placed outside viewer.addHandler('open', ...) — export panel does not depend on OSD viewer; DOM elements are always present in static HTML (Plan 03-02)
 - triggerDownload uses synchronous synthetic anchor click — no timeout needed; browser handles Content-Disposition: attachment header from server (Plan 03-02)
 - Scope state (_scope) is module-private to initExportPanel closure — consistent with Phase 2 module encapsulation pattern (Plan 03-02)
+- v2.0 metadata storage: per-state and series metadata stored in annotations.json as a keyed object (wrapping the existing flat array); backward compatible — v1 flat-list files auto-migrated on first save (STACK.md Capability Area 4)
+- v2.0 annotation style settings stored in project.json under annotation_style key; absent key falls back to v1 defaults (ARCHITECTURE.md Feature Area 2)
+- v2.0 pitfall guard: setStyle must be called on both _anno (overlay.js) and annoRight (main.js) when settings change; never replace the style function closure — mutate the shared params object (P14)
+- v2.0 pitfall guard: ID migration must only renumber fields.title strings; never touch id (UUID) or linked_annotation_id fields (P10)
+- v2.0 pitfall guard: resize sync must apply optimistic UI update before both PUTs return; guard partner refresh with currentRightStateId === partner.state_id check (P11)
+- v2.0 export: tile overlap must be subtracted from paste_x/paste_y for interior tiles — WR-01 fix included in Phase 7 (P12)
 
 ### Quick Tasks Completed
 
@@ -133,10 +139,9 @@ None yet.
 
 ### Blockers/Concerns
 
-- Phase 1 must verify image-space coordinate round-trip before Phase 2 begins (critical pitfall: wrong coordinate space) — RESOLVED: Plan 03 — correct coordinate chain implemented and validated in single.js runCoordinateValidation()
-- Phase 2 must validate Annotorious freehand plugin simplification tolerance against a real HIROX image before committing (fallback: custom SVG overlay)
-- Phase 3 must validate pdfmake thumbnail embedding with a minimal test before building full report (medium-confidence component)
-- IMAGE_ROOT must be configurable via config.toml or environment variable; validate it exists and fail fast — never hardcode (RESOLVED: Plan 01 — config.toml + lifespan validation implemented)
+None at roadmap stage. Per-phase concerns noted in research docs:
+- Phase 5 (Settings panel): P14 (setStyle must reach both Annotorious instances) and P15 (settings must persist to project.json) are HIGH likelihood — address in Phase 5 plan
+- Phase 7 (Export): P12 (tile overlap in paste stride) is HIGH — WR-01 fix is a hard requirement for Phase 7; P13 (level selection off-by-one) is MEDIUM — validate against real HIROX files
 
 ## Deferred Items
 
@@ -146,12 +151,11 @@ Items acknowledged and carried forward:
 |----------|------|--------|-------------|
 | Scope | Image registration integration | Future milestone — seam reserved | Roadmap |
 | Scope | Opacity blend / butterfly overlay comparison | Requires registration; deferred post-v1 | Requirements |
-| v2 | Multiple PDF grouping options | v1 ships one grouping | Requirements |
-| v2 | State metadata fields (date, title, provenance) | After core validation | Requirements |
-| v2 | Annotator attribution / keyboard shortcut panel | Not needed for solo use | Requirements |
+| v3+ | Multiple PDF grouping options | v1 ships one grouping | Requirements |
+| v3+ | Annotator attribution / keyboard shortcut panel | Not needed for solo use | Requirements |
 
 ## Session Continuity
 
-Last session: 2026-05-08T08:00:00Z
-Stopped at: v1.0 milestone complete — all 3 phases done
-Resume file: None — all plans complete
+Last session: 2026-05-21
+Stopped at: v2.0 roadmap created — Phases 4–8 defined, all 23 requirements mapped
+Resume file: Run `/gsd-plan-phase 4` to begin Phase 4 planning

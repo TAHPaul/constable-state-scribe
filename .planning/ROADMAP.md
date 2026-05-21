@@ -3,17 +3,92 @@
 ## Milestones
 
 - [x] **v1 (2026-05-11)** — Complete annotation and comparison tool with archival export: HIROX tile server + OSD viewer, full annotation CRUD, side-by-side comparison with linked annotations, CSV + ZIP export — [archive](.planning/milestones/v1-ROADMAP.md)
+- [ ] **v2.0 — Scholarly Refinement** — Annotation data integrity, visual settings, state/series metadata, durable export, verification
 
 ---
 
-## v2 (Next Milestone)
+## v2.0 — Scholarly Refinement
 
-> Not yet planned. Run `/gsd-new-milestone` to define goals, requirements, and roadmap.
+**Goal:** Tighten the annotation workflow and make the export a durable scholarly record, based on beta-tester feedback.
 
-**Candidate items from v1 tech debt and deferred requirements:**
-- PDF annotation report (pdfmake) — deferred from v1 per D-08/D-12
-- Tile paste stride fix for DZI Overlap > 0 (WR-01) — thumbnail pixel-accuracy
-- state_id safe_path validation in _build_thumbnail (CR-03)
-- ValueError/TypeError guard for malformed DZI dimensions in _build_thumbnail (WR-03)
-- State metadata fields (date, title, provenance per state)
-- Image registration integration seam (applied mathematics department parallel project)
+### Phases
+
+- [ ] **Phase 4: Data Foundation and Bug Fixes** — Fix annotation ID numbering, resize sync reliability, and OSD performance configuration
+- [ ] **Phase 5: Annotation Visual Settings** — Full Annotation Settings panel: opacity, colour groups, visibility toggles, outline-only mode, session persistence
+- [ ] **Phase 6: State and Series Notes** — Structured metadata fields and free-text notes per state and per series
+- [ ] **Phase 7: Export Restructure** — Per-annotation crops, quality setting, new folder hierarchy, metadata in export, SHA-256 manifest
+- [ ] **Phase 8: Verification, Documentation, and Polish** — Verify reordering and series-add behaviour; update user-facing documentation
+
+---
+
+## Phase Details
+
+### Phase 4: Data Foundation and Bug Fixes
+**Goal**: Annotation data is reliable — IDs never duplicate, resize syncs cleanly across linked pairs, and tile loading is tuned for slow network drives
+**Depends on**: Nothing (first v2 phase; all v1 phases complete)
+**Requirements**: BUG-01, BUG-02, BUG-03, PERF-01
+**Success Criteria** (what must be TRUE):
+  1. Creating consecutive linked annotation pairs on a series produces non-duplicate IDs (LA001/LA001, LA002/LA002 — not LA001/LA002)
+  2. Existing annotations.json files with duplicate linked IDs have their titles repaired on first use without any UUIDs or linked_annotation_id back-references being altered
+  3. Resizing a linked annotation box causes the partner box to update reliably, with no state-mismatch error in the console and no stale shape left on screen
+  4. OSD tile loading on a slow network drive is noticeably smoother — configurable cache size, request limit, and tile-per-frame settings applied in the viewer constructor
+**Plans**: TBD
+
+### Phase 5: Annotation Visual Settings
+**Goal**: Researchers can control how annotations appear on-screen — opacity, colour by type or tag, visibility by category, and outline-only mode — and those preferences survive page reload
+**Depends on**: Phase 4
+**Requirements**: VIS-01, VIS-02, VIS-03, VIS-04, VIS-05, VIS-06
+**Success Criteria** (what must be TRUE):
+  1. User can open an Annotation Settings panel and drag an opacity slider; all annotation overlays update in real time on both viewers
+  2. User can toggle annotations to outline-only mode; filled rectangles disappear and only stroke borders remain, in both single and comparison views
+  3. User can assign a distinct colour to each change-type tag group; annotations coloured by their tag are immediately distinguishable on screen
+  4. User can independently hide linked annotations or independent annotations; the hidden type disappears from the overlay without being deleted
+  5. User can filter the overlay to show only annotations belonging to the currently open state(s); annotations from other states are hidden
+  6. After page reload, all annotation visual settings are restored exactly as the researcher left them
+**Plans**: TBD
+**UI hint**: yes
+
+### Phase 6: State and Series Notes
+**Goal**: Researchers can record structured cataloguing metadata and free-text observations for each state and for each series, persisted in the data store
+**Depends on**: Phase 5
+**Requirements**: META-01, META-02, META-03
+**Success Criteria** (what must be TRUE):
+  1. User can open a Notes panel for the currently loaded state and fill in structured fields (Shirley catalogue ref, paper type, condition, inking, watermark, edition/proof designation); values persist across sessions
+  2. User can add a free-text notes area to the current state for observations not tied to any annotation; text persists across sessions
+  3. User can add a free-text notes area at the series level; text persists and is accessible whenever that series is loaded
+**Plans**: TBD
+**UI hint**: yes
+
+### Phase 7: Export Restructure
+**Goal**: The ZIP export is a durable, self-documenting scholarly archive — per-annotation image crops, a clean folder hierarchy, metadata and notes included, and a SHA-256 manifest for integrity verification
+**Depends on**: Phase 6
+**Requirements**: EXPORT-03, EXPORT-04, EXPORT-05, EXPORT-06, EXPORT-07, EXPORT-08, EXPORT-09
+**Success Criteria** (what must be TRUE):
+  1. The exported ZIP contains a clean folder hierarchy: /csv/annotations.csv, /crops/, /metadata/, README.txt, manifest.txt — no files loose at the root except README and manifest
+  2. Every annotation in the export has a corresponding crop JPEG in /crops/, sourced from the correct DZI zoom level for that annotation's pixel dimensions; linked pairs produce two crops (one per state)
+  3. User can select export image quality (low / medium / high) before downloading; the resulting crops reflect the chosen JPEG quality
+  4. manifest.txt lists every file in the archive with its SHA-256 checksum; a researcher can verify archive integrity without this software
+  5. State metadata and series notes (Phase 6) appear in /metadata/states.csv and are included in the README; the CSV annotation rows cross-reference crop filenames by annotation ID
+**Plans**: TBD
+
+### Phase 8: Verification, Documentation, and Polish
+**Goal**: State reordering and series-add workflows are confirmed correct (or fixed), and all v2 features are documented in the user guide
+**Depends on**: Phase 7
+**Requirements**: VER-01, VER-02, VER-03
+**Success Criteria** (what must be TRUE):
+  1. Drag-and-drop state reordering leaves all annotations linked to their original image pair regardless of the new sequence position; behaviour is verified against a real series and documented
+  2. Adding new prints to an existing series leaves all existing annotations undisturbed and assigns stable IDs to the new states; behaviour is verified and documented
+  3. The user guide covers all v2 features: linked annotation IDs, resize behaviour, annotation visual settings, state and series notes, export folder structure, and annotation crops
+**Plans**: TBD
+
+---
+
+## Progress Table
+
+| Phase | Plans Complete | Status | Completed |
+|-------|----------------|--------|-----------|
+| 4. Data Foundation and Bug Fixes | 0/? | Not started | - |
+| 5. Annotation Visual Settings | 0/? | Not started | - |
+| 6. State and Series Notes | 0/? | Not started | - |
+| 7. Export Restructure | 0/? | Not started | - |
+| 8. Verification, Documentation, and Polish | 0/? | Not started | - |

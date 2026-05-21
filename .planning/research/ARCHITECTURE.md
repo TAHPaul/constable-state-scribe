@@ -1,511 +1,452 @@
-# Architecture Research
+# Architecture Research — v2 Integration
 
 **Domain:** Browser-based local image annotation tool (DeepZoom, side-by-side comparison, JSON persistence)
-**Researched:** 2026-05-05
-**Confidence:** HIGH (OpenSeadragon mechanics, FastAPI patterns, W3C annotation model); MEDIUM (sync viewer implementation — known rough edges documented)
+**Researched:** 2026-05-21
+**Confidence:** HIGH — based on full read of all server and frontend source files, plus Annotorious 3.x docs
 
 ---
 
-## Standard Architecture
+## Overview of Existing Architecture (v1 Baseline)
 
-### System Overview
-
-```
-┌─────────────────────────────────────────────────────────────────────┐
-│                        BROWSER (localhost)                           │
-│                                                                      │
-│  ┌──────────────┐  ┌──────────────┐  ┌──────────────────────────┐   │
-│  │  Series/     │  │  Annotation  │  │   Comparison View        │   │
-│  │  State UI    │  │  Overlay UI  │  │   (2x OSD Viewers)       │   │
-│  └──────┬───────┘  └──────┬───────┘  └──────────────────────────┘   │
-│         │                 │                    │                     │
-│  ┌──────┴─────────────────┴────────────────────┴──────────────────┐  │
-│  │              Frontend State (in-memory JS)                      │  │
-│  │   - active series/state, loaded annotations, viewport state     │  │
-│  └────────────────────────────┬───────────────────────────────────┘  │
-│                               │  fetch / REST calls                  │
-└───────────────────────────────┼──────────────────────────────────────┘
-                                │ HTTP (localhost)
-┌───────────────────────────────┼──────────────────────────────────────┐
-│                    LOCAL SERVER (Python / FastAPI)                   │
-│                               │                                      │
-│  ┌────────────────────────────┴────────────────────────────────┐     │
-│  │                     API Layer (routes)                       │     │
-│  │  GET  /api/series          POST /api/annotations/:id         │     │
-│  │  GET  /api/series/:id      PUT  /api/annotations/:id         │     │
-│  │  GET  /api/states/:id      DELETE /api/annotations/:id       │     │
-│  └────────────────────────────┬────────────────────────────────┘     │
-│                               │                                      │
-│  ┌────────────────────────────┴────────────────────────────────┐     │
-│  │                  Static File Serving                         │     │
-│  │   app.mount("/tiles", StaticFiles(dir=IMAGE_ROOT))           │     │
-│  │   app.mount("/app",   StaticFiles(dir=FRONTEND_DIST))        │     │
-│  └─────────────────────────────────────────────────────────────┘     │
-│                               │                                      │
-│  ┌────────────────────────────┴────────────────────────────────┐     │
-│  │                  Filesystem (user's disk)                    │     │
-│  │                                                              │     │
-│  │   IMAGE_ROOT/                                                │     │
-│  │   ├── series-A/                                              │     │
-│  │   │   ├── state-01.dzi                                       │     │
-│  │   │   ├── state-01_files/   (tile pyramid)                   │     │
-│  │   │   ├── state-02.dzi                                       │     │
-│  │   │   ├── state-02_files/                                    │     │
-│  │   │   └── annotations.json                                   │     │
-│  │   └── series-B/                                              │     │
-│  │       └── ...                                                │     │
-│  └─────────────────────────────────────────────────────────────┘     │
-└──────────────────────────────────────────────────────────────────────┘
-```
-
-### Component Responsibilities
-
-| Component | Responsibility | Implementation |
-|-----------|----------------|----------------|
-| FastAPI server | Static file serving; JSON CRUD for annotations; series/state enumeration | Python, Uvicorn, `fastapi.staticfiles.StaticFiles` |
-| OSD Viewer (single) | Load .dzi from HTTP, render tile pyramid, expose pan/zoom events | OpenSeadragon v4+ |
-| OSD Viewer (comparison) | Two OSD instances side-by-side; viewport events mirrored between them | OpenSeadragon + flag-guard sync pattern |
-| Annotation overlay | Draw point/area/freehand SVG shapes on top of OSD canvas; convert between image and viewport coordinates | Custom SVG layer or OSD `overlay` API |
-| Frontend state store | In-memory state: active series, active state(s), loaded annotations, unsaved changes | Vanilla JS module or lightweight store (Zustand/Nanostores) |
-| Annotation model | JSON on disk; one `annotations.json` per series | W3C-shaped custom schema (see Data Model section) |
-| PDF export | Generate report in-browser from annotation data + captured tile thumbnails | pdfmake (client-side, no server required) |
-| CSV export | Serialize annotation metadata as CSV | Browser `Blob` download, no library needed |
-
----
-
-## Local File Serving Constraint — The Critical Constraint
-
-**Problem:** Browsers block `XMLHttpRequest` and `fetch` to `file://` URIs due to CORS policy. OpenSeadragon loads `.dzi` metadata via AJAX and then fetches each tile via HTTP. Neither works from `file://`. This is a hard browser security constraint — OpenSeadragon cannot override it.
-
-**Solution (required):** The local Python server must serve all tile files over HTTP. This is not optional.
-
-**How it works in FastAPI:**
-
-```python
-from fastapi import FastAPI
-from fastapi.staticfiles import StaticFiles
-import os
-
-IMAGE_ROOT = os.environ.get("IMAGE_ROOT", "/path/to/image/data")
-
-app = FastAPI()
-
-# Serve all DZI files and tile directories under /tiles
-app.mount("/tiles", StaticFiles(directory=IMAGE_ROOT), name="tiles")
-```
-
-At startup, `IMAGE_ROOT` is resolved once (from a config file or CLI argument). FastAPI's `StaticFiles` serves the full subtree — `.dzi` descriptor files and `_files/` tile directories — at predictable URLs:
+### File Map
 
 ```
-http://localhost:8000/tiles/series-A/state-01.dzi
-http://localhost:8000/tiles/series-A/state-01_files/12/3_4.jpg
+server/
+  main.py                          # FastAPI app; routers registered before StaticFiles mounts
+  config.py                        # get_settings() → Settings(image_root, port); lru_cache
+  models.py                        # SeriesInfo, StateInfo, ProjectJson (Pydantic)
+  routes/
+    series.py                      # GET /api/series, GET /api/series/{id}/states,
+                                   # GET /api/thumbnail/{series_id}/{state_id}
+    annotations.py                 # GET/POST/PUT/DELETE /api/series/{id}/annotations[/{id}]
+    project.py                     # GET/PUT /api/project-json
+    export.py                      # GET /api/series/{id}/export/csv|zip
+
+frontend/src/
+  main.js                          # App entry; wires all modules; comparison mode state machine
+  viewer/
+    single.js                      # OSD viewer init, loadState, viewport helpers
+    sync.js                        # Flag-guard viewport sync between two OSD instances
+  annotations/
+    overlay.js                     # Annotorious init, setStyle, shape CRUD, tool activation
+    store.js                       # In-memory annotation cache; BroadcastChannel
+    form.js                        # New/edit annotation panel; vocab editor
+    sidebar.js                     # Sidebar list rendering (single + comparison)
+    undo.js                        # Undo stack (clearStack only used on series switch)
+  series/
+    browser.js                     # Series dropdown
+    filmstrip.js                   # Filmstrip rendering + lazy thumbnails
+    reorder.js                     # Drag-and-drop state reorder modal
+  api/
+    client.js                      # fetch wrappers for all API endpoints
+  export.js                        # Export panel scope toggle + download trigger
+
+IMAGE_ROOT/
+  project.json                     # {series_order, vocabulary, annotation_fields, ...}
+  {series_id}/
+    annotations.json               # Flat array of annotation records
+    {state_id}/
+      *.dzi
+      *_files/
 ```
 
-OpenSeadragon receives the `.dzi` URL, fetches the XML descriptor, then derives tile URLs by appending `/{level}/{col}_{row}.{format}` to the `_files/` path. No server-side tile logic is needed — the server is a dumb file server for the tile directory tree.
+### Key Data Structures
 
-**DZI tile URL structure:**
-
-```
-{base_files_path}/{zoom_level}/{column}_{row}.{format}
-e.g.: /tiles/series-A/state-01_files/14/7_3.jpg
-```
-
-Zoom level 0 = smallest thumbnail; highest level = full resolution. Tile size and overlap are defined in the `.dzi` XML descriptor.
-
----
-
-## Component Boundaries
-
-### What talks to what
-
-```
-Browser JS  ──fetch──►  FastAPI /api/*         (annotation CRUD, series listing)
-Browser JS  ──fetch──►  FastAPI /tiles/*       (OSD loads .dzi + tiles, read-only)
-Browser JS  ──fetch──►  FastAPI /app/*         (serves HTML/JS/CSS frontend bundle)
-
-FastAPI     ──read/write──►  annotations.json  (per-series file on disk)
-FastAPI     ──read──►        .dzi files        (served as-is, no processing)
-FastAPI     ──read──►        _files/ dirs      (tile JPEGs served as-is)
-
-OSD Viewer A  ──event──►  Sync handler  ──panTo/zoomTo──►  OSD Viewer B
-OSD Viewer B  ──event──►  Sync handler  ──panTo/zoomTo──►  OSD Viewer A
-```
-
-**The server never touches image pixels at runtime.** It is purely a file-serving proxy. The browser (OpenSeadragon) requests whichever tiles the current viewport requires; the server streams them verbatim.
-
----
-
-## Recommended Project Structure
-
-```
-constable-state-scribe/
-├── server/                     # Python backend
-│   ├── main.py                 # FastAPI app entry point; mounts static dirs; lifespan
-│   ├── config.py               # IMAGE_ROOT, port, config loading
-│   ├── routes/
-│   │   ├── series.py           # GET /api/series, GET /api/series/:id
-│   │   ├── states.py           # GET /api/states/:id (metadata + state order)
-│   │   └── annotations.py      # GET/POST/PUT/DELETE /api/annotations/:state_id
-│   └── models.py               # Pydantic models for request/response validation
-├── frontend/                   # Browser UI
-│   ├── src/
-│   │   ├── main.js             # App entry; router init
-│   │   ├── viewer/
-│   │   │   ├── single.js       # Single-image OSD viewer setup
-│   │   │   ├── comparison.js   # Dual OSD viewers + viewport sync
-│   │   │   └── sync.js         # Sync handler (flag-guard pattern)
-│   │   ├── annotations/
-│   │   │   ├── overlay.js      # SVG overlay: draw/edit point, area, freehand
-│   │   │   ├── store.js        # In-memory annotation state
-│   │   │   └── api.js          # fetch wrappers for annotation CRUD
-│   │   ├── series/
-│   │   │   ├── browser.js      # Series/state navigation UI
-│   │   │   └── sequencer.js    # Drag-and-drop state ordering
-│   │   └── export/
-│   │       ├── pdf.js          # pdfmake document definition builder
-│   │       └── csv.js          # CSV blob builder
-│   ├── index.html
-│   └── package.json
-├── data/                       # Symlink or path to IMAGE_ROOT (dev convenience)
-└── .planning/
-    └── research/
-```
-
-### Structure Rationale
-
-- **server/routes/:** Each resource type gets its own file; keeps `main.py` clean and avoids a 400-line God file.
-- **frontend/viewer/:** Sync logic is isolated in `sync.js` because it is stateful and non-trivial; keeping it separate from the OSD init code prevents entanglement.
-- **frontend/annotations/overlay.js:** The annotation drawing layer is decoupled from the OSD viewer setup — the overlay listens to OSD viewport events to reposition drawn shapes, but OSD does not know about annotations.
-- **frontend/export/:** PDF and CSV generation are pure functions over annotation data; they never need to talk to the server directly (images are fetched as blob URLs client-side for embedding).
-
----
-
-## Architectural Patterns
-
-### Pattern 1: Dumb Tile Server — Smart Browser
-
-**What:** The server serves `.dzi` files and tile directories verbatim. Zero image processing happens server-side. All rendering intelligence lives in OpenSeadragon in the browser.
-
-**When to use:** Always, for this project. The HIROX tile pyramids are pre-generated; no dynamic tiling is needed.
-
-**Trade-offs:** The server is trivially simple (StaticFiles mount) but IMAGE_ROOT must be reachable by the server process. For large collections the directory tree can be large but this is irrelevant — StaticFiles serves on-demand.
-
-**Key implication for build order:** The tile server must work before any OSD work begins. OSD cannot be tested against `file://`.
-
-### Pattern 2: Flag-Guard Viewport Synchronization
-
-**What:** Two OSD viewers subscribe to each other's `animation` events. A pair of boolean flags (`v1Leading`, `v2Leading`) prevent the synchronization from becoming a recursive feedback loop.
-
-**When to use:** Whenever two OSD instances must show the same viewport position. This is the standard community pattern; it is also used in the IIIFViewer and similar tools.
-
-**Implementation:**
-
-```javascript
-// sync.js
-let v1Leading = false;
-let v2Leading = false;
-
-function syncViewers(source, target, sourceLeadingFlag, targetLeadingFlag) {
-  source.addHandler('animation', () => {
-    if (targetLeadingFlag.value) return;   // the other viewer is driving
-    sourceLeadingFlag.value = true;
-    target.viewport.zoomTo(source.viewport.getZoom(), null, true);
-    target.viewport.panTo(source.viewport.getCenter(), true);
-    sourceLeadingFlag.value = false;
-  });
-}
-
-// Wire both directions
-syncViewers(viewer1, viewer2, { value: v1Leading }, { value: v2Leading });
-syncViewers(viewer2, viewer1, { value: v2Leading }, { value: v1Leading });
-```
-
-**Trade-offs:** The `immediately: true` parameter on `zoomTo`/`panTo` disables animation on the follower (preventing double-animation lag). The `animation` event fires per-frame during the move, ensuring smooth mirroring. Known rough edge: simultaneous touch-drag on both viewers at once is not supported — this is acceptable for a 1-3 user desktop tool.
-
-**Key implication for build order:** Sync must be built and validated before linked annotation placement — linked annotations depend on the synced viewport to determine the correct image coordinate.
-
-### Pattern 3: Annotation Overlay as a Separate SVG Layer
-
-**What:** Annotation shapes are not drawn inside OpenSeadragon's canvas. Instead, a transparent SVG element is positioned absolutely over the OSD canvas container. Shapes are added as SVG elements. When OSD fires viewport change events, the overlay re-projects stored image-coordinate positions into current screen coordinates.
-
-**When to use:** This approach keeps annotation data model separate from OSD internals. The alternative — using OSD's built-in `overlay` API — works for fixed-position elements but is cumbersome for complex freehand paths.
-
-**Trade-offs:** Requires subscribing to OSD viewport change events to keep the SVG in sync with pan/zoom. More code than OSD's built-in overlay, but full control over SVG shape complexity (required for freehand).
-
-**Key coordinate transform:**
-
-```javascript
-// Convert stored image pixel coordinate to current screen position
-function imageToScreen(viewer, imagePoint) {
-  const vpPoint = viewer.viewport.imageToViewportCoordinates(imagePoint);
-  return viewer.viewport.viewportToViewerElementCoordinates(vpPoint);
-}
-```
-
----
-
-## Annotation Data Model
-
-**Recommendation: W3C-shaped custom schema (not full IIIF, not raw W3C JSON-LD).**
-
-Rationale: Full W3C Web Annotation requires `@context`, HTTP URIs for `id`, and JSON-LD — none of which make sense for a local file-based tool. IIIF adds manifest complexity that is unnecessary when images live on a local filesystem. The right approach is to use the W3C conceptual model (body/target/selector) with a simplified local schema that is still portable and human-readable.
-
-**Recommended `annotations.json` schema (per series):**
-
+**annotations.json record (per-item in flat array):**
 ```json
 {
-  "schemaVersion": "1.0",
-  "seriesId": "constable-lucas-series-a",
-  "annotations": [
-    {
-      "id": "anno-uuid-1234",
-      "created": "2026-05-05T10:23:00Z",
-      "modified": "2026-05-05T11:00:00Z",
-      "type": "linked",
-      "body": {
-        "text": "Constable scraped the sky here in state 3",
-        "tags": ["sky", "scraping", "user:texture-change"]
-      },
-      "targets": [
-        {
-          "stateId": "state-02",
-          "selector": {
-            "type": "FragmentSelector",
-            "value": "xywh=12450,3300,800,600"
-          }
-        },
-        {
-          "stateId": "state-03",
-          "selector": {
-            "type": "FragmentSelector",
-            "value": "xywh=12450,3300,800,600"
-          }
-        }
-      ]
-    },
-    {
-      "id": "anno-uuid-5678",
-      "type": "independent",
-      "body": {
-        "text": "Degradation crack — state 04 only",
-        "tags": ["degradation"]
-      },
-      "targets": [
-        {
-          "stateId": "state-04",
-          "selector": {
-            "type": "SvgSelector",
-            "value": "<polyline points='12000,4500 12050,4520 12100,4490'/>"
-          }
-        }
-      ]
-    }
+  "id": "<uuid4>",
+  "type": "rectangle",
+  "state_id": "state-03",
+  "series_id": "constable-mezzotint",
+  "coords": { "x": 1200, "y": 800, "w": 400, "h": 300 },
+  "fields": { "title": "LA001", "note": "...", "tags": ["burnishing"] },
+  "linked_annotation_id": "<uuid4-or-null>",
+  "created": "2026-05-11T10:00:00+00:00",
+  "modified": "2026-05-11T10:05:00+00:00"
+}
+```
+
+**project.json:**
+```json
+{
+  "series_order": { "constable-mezzotint": ["state-01", "state-02"] },
+  "vocabulary": ["burnishing", "reworking", "degradation"],
+  "annotation_fields": [
+    { "key": "title", "label": "Title", "type": "text" },
+    { "key": "note",  "label": "Note",  "type": "text" },
+    { "key": "tags",  "label": "Change type", "type": "tags" }
   ]
 }
 ```
 
-**Key design decisions in this schema:**
+---
 
-- `type: "linked"` vs `"independent"` encodes the core domain distinction. Linked annotations have two targets (one per viewer in comparison mode); independent annotations have one.
-- Coordinates are in **image pixel space** (not viewport space). This makes the data durable — it does not change if the window is resized or the zoom level changes.
-- `FragmentSelector` with `xywh=x,y,w,h` mirrors the W3C Media Fragments standard — compatible with W3C Web Annotation if future export is needed.
-- `SvgSelector` with inline SVG path mirrors the W3C standard for freehand/polygon shapes.
-- No HTTP URIs; `id` is a UUID string. This is a deliberate local-first simplification.
-- Tags support a hybrid vocabulary: well-known tags (no prefix) and user-defined tags (prefixed with `user:`), or simply use a flat list and manage vocabulary in a separate `vocabulary.json`.
+## Feature Area 1 — Annotation ID Bug Fix
+
+### Problem
+
+`_next_auto_number()` in `server/routes/annotations.py` counts unique title values matching the prefix pattern. The bug: when creating a linked pair, the RIGHT record is posted with the same title as the left (e.g., `LA001`), so `_next_auto_number` sees that title already exists and assigns `LA002` to the next pair. This means consecutive linked pairs get LA001/LA002 on the left and LA002/LA003 on the right — IDs duplicate or skip.
+
+The root cause: the server counts existing titles to determine the next number, but POST calls for a linked pair happen in rapid sequence and can both see the same pre-save state.
+
+**Existing duplicate IDs on disk:** On save of a fixed create call, any existing annotations.json files with duplicate LA titles are unaffected — the fix only affects new annotations going forward. No migration is needed unless the roadmap explicitly calls for a backfill repair pass.
+
+### Integration Point
+
+`server/routes/annotations.py` — `_next_auto_number()` function and `create_annotation()` route.
+
+The fix must ensure that when the right record of a linked pair is posted (it arrives with a non-empty title already set), `_next_auto_number` is NOT called again. The right record's title is set by the frontend to match the left (`savedLeft.fields.title`), so the server skips auto-numbering when `fields.title` is already non-empty — which is the existing logic (`if not record.get("fields", {}).get("title", "").strip()`). The actual bug is that the right record is posted with an EMPTY title, relying on the server to also assign `LA001`. This means two consecutive POSTs both see 0 existing LA titles and both get assigned `LA001`.
+
+Looking at `main.js _createLinkedAnnotationPair`: the right record is posted with `fields: { title: savedLeft.fields?.title || "", ... }`. If `savedLeft.fields.title` is empty string (it will be, since the server hasn't returned yet when the right POST is built), this collapses to `""`, triggering auto-numbering again. The server-returned `savedLeft` does include the assigned title, so the right POST correctly sends a non-empty title — but only if the caller awaits `savedLeft` before building `rightRecord`. It does await (`const savedLeft = await postAnnotation(...)`). So the right record should carry the assigned title.
+
+The actual bug is more subtle: `_next_auto_number` scans ALL annotations already in the file. But the LEFT annotation was just saved synchronously before this scan. So when the right POST arrives, the left's `LA001` title is already in the file, and `_next_auto_number` returns `LA002` for the right. The right record arrives with `fields.title = "LA001"` (non-empty), so auto-numbering is skipped — unless `savedLeft.fields.title` comes back empty.
+
+**Conclusion:** The bug most likely manifests when `savedLeft` returns with an unexpectedly empty title (possibly a race in a previous broken state), or when `auto_number_prefix` is stripped before the title assignment guard runs. The fix requires a code-level trace during the phase, not a schema change.
+
+### New Files
+
+None.
+
+### Modified Files
+
+- `server/routes/annotations.py` — `_next_auto_number()` and/or `create_annotation()`: tighten the counter logic; add a test assertion verifying consecutive linked pair POSTs produce LA001/LA001 not LA001/LA002.
+
+### Data Flow Change
+
+No data model change. The annotations.json schema is unchanged. On-disk duplicates from before the fix remain; they are not auto-repaired.
 
 ---
 
-## Data Flow
+## Feature Area 2 — Annotation Settings Panel (Opacity, Colour, Visibility)
 
-### Tile Loading Flow
+### How Annotorious 3.x Accepts Runtime Style Changes
 
-```
-OSD Viewer init with tileSources: "http://localhost:8000/tiles/series-A/state-01.dzi"
-    ↓
-OSD fetches .dzi XML (AJAX to local server)
-    ↓
-Server streams state-01.dzi from disk
-    ↓
-OSD parses: TileSize=256, Overlap=1, Format=jpg, Width=N, Height=M
-    ↓
-User pans/zooms → OSD calculates which tiles are in viewport at which level
-    ↓
-OSD fetches: GET /tiles/series-A/state-01_files/{level}/{col}_{row}.jpg
-    ↓
-Server streams tile from disk (StaticFiles — no processing)
-    ↓
-OSD renders tile into canvas
-```
+`anno.setStyle(fn)` accepts a function `(annotation, state) => StyleProperties`. `StyleProperties` supports: `fill`, `fillOpacity`, `stroke`, `strokeOpacity`, `strokeWidth`. The function receives the Annotorious `ImageAnnotation` object — NOT the app's internal record. The connection between the Annotorious annotation and the app's record is by `annotation.id`, which is the app's UUID.
 
-### Annotation Save Flow
+**The style function is called per annotation per render pass.** Calling `anno.setStyle(newFn)` replaces the function and triggers a re-render of all shapes. This is the correct pattern for live style updates.
 
-```
-User draws shape on SVG overlay → shape captured as image-space coordinates
-    ↓
-User adds text/tags in annotation panel
-    ↓
-Frontend: POST /api/annotations/{series_id}  (JSON body)
-    ↓
-FastAPI: validate with Pydantic → append to in-memory annotation list
-    ↓
-FastAPI: write annotations.json to disk (atomic write: write temp file, rename)
-    ↓
-Response: annotation id returned
-    ↓
-Frontend: annotation store updated, shape rendered as "saved"
+Annotorious does NOT support CSS variables or class injection on individual shapes — all styling must go through `setStyle`. SVG class injection is not an officially supported API in Annotorious 3.x.
+
+**Current implementation in `overlay.js`:** `_styleFunction` reads from `_linkedIds` Set and returns two hard-coded style objects (linked: blue `#5b9bd5`, independent: amber `#c89a3a`). To support per-annotation style overrides, the style function must be extended to consult a settings store.
+
+### Where Style Settings Live
+
+Style settings are user preferences, not scholarly data — they should NOT go in `annotations.json`. They belong in `project.json` because:
+- `project.json` is already the home for user-configurable view settings (vocabulary, annotation_fields).
+- Settings should persist across sessions without being part of the annotation record.
+- Style settings are series-scoped (different series might have different colour conventions).
+
+**Proposed project.json extension:**
+```json
+{
+  "annotation_style": {
+    "fillOpacity": 0.12,
+    "strokeWidth": 2,
+    "linked_color": "#5b9bd5",
+    "independent_color": "#c89a3a",
+    "visibility": {
+      "linked": true,
+      "independent": true
+    },
+    "outline_only": false
+  }
+}
 ```
 
-### Comparison View + Linked Annotation Flow
-
-```
-User enters comparison mode for state-02 vs state-03
-    ↓
-Two OSD viewers initialized side by side
-Sync handlers wired (flag-guard pattern)
-    ↓
-User pans Viewer A → animation event fires
-    ↓
-Sync handler: v1Leading=true, calls Viewer B: zoomTo(zoom, immediately=true), panTo(center, immediately=true)
-    ↓
-Viewer B updates immediately (no double animation)
-v1Leading=false
-    ↓
-User clicks to place annotation on Viewer A canvas
-    ↓
-Frontend captures click → converts screen coord to image coord (viewer.viewport.viewerElementToImageCoordinates)
-    ↓
-Viewer B is at same viewport position → same image coordinate applies to both targets
-    ↓
-Annotation created with two targets: state-02 @ xywh, state-03 @ same xywh
+Colour groups (by change type): if the roadmap includes colouring by tag, add:
+```json
+{
+  "tag_colors": {
+    "burnishing": "#ff6600",
+    "reworking": "#00aaff"
+  }
+}
 ```
 
-### PDF Export Flow
+The style function in `overlay.js` reads the settings from a module-level object. `main.js` loads them from `project.json` on startup (already fetched in `form.js _ensureProjectJsonDefaults`), then passes them to a new `setAnnotationStyle(settings)` export in `overlay.js`. When the settings panel saves changes via `PUT /api/project-json`, it calls `setAnnotationStyle(newSettings)` which updates the module-level object and calls `anno.setStyle(_styleFunction)` to re-render.
+
+The visibility toggle ("filter to current state") filters the `_annotations` array passed to `setOverlayAnnotations()` — it does not need style system changes.
+
+### Integration Points
+
+- `overlay.js` — extend `_styleFunction` to read from a module-level settings object; add `setAnnotationStyle(settings)` export.
+- `main.js` — on startup, fetch project.json and call `setAnnotationStyle`; wire settings panel save to call `setAnnotationStyle` and `PUT /api/project-json`.
+- `project.py` — `GET /api/project-json` already returns the full object; no route changes needed.
+- For the right-viewer Annotorious instance (`annoRight` in `main.js`): `annoRight.setStyle()` must also be called when settings change. The right viewer's style function is a separate closure in `main.js`; the same settings object must be accessible there.
+
+### New Files
+
+- `frontend/src/annotations/settings.js` — Settings panel UI component (opacity slider, colour pickers, visibility checkboxes, outline-only toggle). Exports `initSettingsPanel(settings, onSave)`.
+- `frontend/src/styles/settings.css` — Panel styles.
+
+### Modified Files
+
+- `frontend/src/annotations/overlay.js` — `_styleFunction` extended; `setAnnotationStyle(settings)` added; `initOverlay()` accepts optional initial settings.
+- `frontend/src/main.js` — load annotation_style from project.json on init; wire settings panel; propagate style changes to `annoRight`.
+- `IMAGE_ROOT/project.json` — `annotation_style` field added on first save (backward compatible: defaults applied if field absent).
+
+### Data Flow Change
 
 ```
-User triggers "Export PDF"
+User adjusts opacity slider in Settings panel
     ↓
-Frontend: fetch all annotations from store (already loaded, no round-trip needed)
+settings.js calls onSave(newSettings)
     ↓
-Frontend: for each annotation, fetch relevant tile as blob URL
-         (OSD already has tiles cached; or fetch a low-zoom thumbnail tile)
+main.js: PUT /api/project-json (updated annotation_style)
     ↓
-Frontend: build pdfmake document definition object
-         (sections by change type or by state, thumbnails as base64, annotation text)
+main.js: setAnnotationStyle(newSettings) [overlay.js]
     ↓
-pdfmake.createPdf(docDefinition).download("report.pdf")
+overlay.js: updates _styleSettings; calls anno.setStyle(_styleFunction) + (if annoRight) annoRight.setStyle(...)
     ↓
-Browser downloads file — no server involvement
+Annotorious re-renders all shapes with new style
 ```
 
 ---
 
-## Build Order Implications
+## Feature Area 3 — State and Series Notes
 
-The architecture has hard dependencies that dictate implementation sequence:
+### Where Notes Fields Live
 
-1. **Server + tile serving must come first.** Nothing else can be tested until OSD can load a real `.dzi` over HTTP. The server is the foundation.
+Notes belong in `project.json`, not in `annotations.json`. Notes are metadata about the state/series itself — not about any individual annotation. Extending `annotations.json` with state-level notes would require the notes to be attached to an annotation record, which is semantically wrong.
 
-2. **Single OSD viewer + tile loading before any annotation work.** Confirm HIROX resolution loads correctly before building on top.
+**Proposed project.json extension:**
+```json
+{
+  "series_notes": {
+    "constable-mezzotint": {
+      "paper": "Laid paper, watermarked 1823",
+      "condition": "Good, minor foxing",
+      "shirley_ref": "R.374",
+      "notes": "Free text about the series..."
+    }
+  },
+  "state_notes": {
+    "constable-mezzotint": {
+      "state-01": {
+        "inking": "Heavy inking, aquatint ground visible",
+        "condition": "Fine",
+        "notes": "Free text about this state..."
+      }
+    }
+  }
+}
+```
 
-3. **Viewport coordinate conversion before annotation overlay.** The image-to-screen coordinate transform is load-bearing for annotation placement and display. Get it right before drawing anything.
+The structured fields (paper, condition, inking, Shirley catalogue ref) are fixed keys. Free-text is a single `notes` string. This is a pure extension to the existing `project.json` blob — no schema migration, backward compatible (absent key = empty state).
 
-4. **Annotation CRUD (server-side + client-side) before comparison mode.** Annotations need a stable data model and persistence before linked annotations (which are just a special annotation shape) are introduced.
+### Integration Points
 
-5. **Sync viewer before linked annotation placement.** Linked annotations are placed in comparison view — the sync mechanism must work first.
+- `project.py` — `GET /api/project-json` and `PUT /api/project-json` already handle arbitrary JSON; no route changes needed.
+- `main.js` — wire Notes panel open/close on state load and series change.
+- Export route — `export.py` must read `project.json` alongside `annotations.json` to include notes in CSV headers and ZIP metadata.
 
-6. **Export last.** PDF/CSV export is a read-only operation over completed annotation data. It has no architectural dependencies other than a working annotation store.
+### New Files
 
----
+- `frontend/src/series/notes.js` — Notes panel UI (series-level + state-level tabs; structured fields + free-text textarea). Exports `initNotesPanel(seriesId, stateId, projectJson, onSave)`.
+- `frontend/src/styles/notes.css`
 
-## Anti-Patterns
+### Modified Files
 
-### Anti-Pattern 1: Serving Tiles as API Responses
+- `frontend/src/main.js` — open notes panel on state load; call `notesPanel.update(stateId)` when state switches.
+- `server/routes/export.py` — `_build_csv()` optionally prepends state notes as comment rows or adds columns; `_build_readme()` includes series and state notes; ZIP adds `metadata/series_notes.txt` and `metadata/state_notes.txt`.
+- `IMAGE_ROOT/project.json` — `series_notes` and `state_notes` keys added on first save.
 
-**What people do:** Write FastAPI route handlers that read tile files and return them as `FileResponse` objects (`@app.get("/tiles/{path:path}")`).
+### Data Flow Change
 
-**Why it's wrong:** Unnecessary overhead — every tile request goes through Python application code and async I/O, instead of being served directly by Starlette's optimized static file handler. At HIROX resolution, a single viewport can require dozens of tiles per second during a pan. StaticFiles uses `sendfile` on supported systems; a route handler does not.
+```
+User opens Notes panel for current state
+    ↓
+notes.js reads state_notes[seriesId][stateId] from already-loaded project.json
+    ↓
+User edits fields; onSave fires
+    ↓
+main.js: PUT /api/project-json (updated state_notes entry)
+    ↓
+project.py: atomic write to project.json
+```
 
-**Do this instead:** Mount a `StaticFiles` instance at startup. The directory is the entire IMAGE_ROOT. FastAPI/Starlette handles byte-range requests, ETags, and caching automatically.
-
-### Anti-Pattern 2: Storing Coordinates in Viewport/Screen Space
-
-**What people do:** Save annotation coordinates in the pixel values of the current browser window — e.g., `{x: 340, y: 220}` as screen pixels.
-
-**Why it's wrong:** These coordinates are meaningless if the window is resized, the zoom level changes, or the annotation is displayed in a different viewer. The data becomes immediately stale.
-
-**Do this instead:** Always store coordinates in **image pixel space** using `viewer.viewport.viewerElementToImageCoordinates(point)` at capture time. Reproject to screen space on display using `imageToViewerElementCoordinates`. This makes annotation data durable across sessions and window sizes.
-
-### Anti-Pattern 3: One Monolithic `annotations.json` for All Series
-
-**What people do:** Put all annotations for all series in a single flat file.
-
-**Why it's wrong:** Concurrent write risk (if ever two series tabs are open), the file grows unbounded, and loading the annotation panel for one series requires reading data for all series.
-
-**Do this instead:** One `annotations.json` per series directory, co-located with the `.dzi` files. The series directory is the natural boundary.
-
-### Anti-Pattern 4: In-Place JSON File Rewrite
-
-**What people do:** Open `annotations.json` for write, truncate it, write the new content. If the process crashes mid-write, the file is corrupt.
-
-**Why it's wrong:** Annotation data is the primary research output. Corruption is catastrophic.
-
-**Do this instead:** Write to `annotations.json.tmp` in the same directory, then `os.replace(tmp, target)`. The OS rename is atomic on POSIX systems; the old file is never destroyed until the new one is complete.
-
-### Anti-Pattern 5: Server-Side PDF Generation
-
-**What people do:** Use WeasyPrint or ReportLab on the server to generate PDFs, requiring the server to have access to rendered tile snapshots.
-
-**Why it's wrong:** Capturing the rendered OSD canvas state (which tiles are loaded, the current view) is only possible in the browser. Sending that state to the server adds complexity and a large data round-trip for no benefit, since pdfmake can generate a structured, archival-quality PDF entirely client-side without network dependency.
-
-**Do this instead:** Generate PDFs with pdfmake in the browser. Thumbnail images are fetched from the local server as base64-encoded data (fetching a low-resolution tile, not a screenshot), so the PDF embeds real image data rather than DOM captures. The result is a self-contained PDF that never required the server.
-
----
-
-## Integration Points
-
-### Internal Boundaries
-
-| Boundary | Communication | Notes |
-|----------|---------------|-------|
-| OSD Viewer ↔ Annotation Overlay | OSD `viewport-change` event → overlay repositions SVG elements | Overlay is a passive listener; OSD does not know annotations exist |
-| OSD Viewer A ↔ OSD Viewer B | `animation` event → flag-guard sync calls `zoomTo`/`panTo` with `immediately=true` | Only active in comparison mode; handlers are added/removed on mode switch |
-| Frontend Store ↔ FastAPI API | `fetch` REST calls; JSON request/response | Annotation store is the single source of truth in memory; server is persistence only |
-| Frontend ↔ pdfmake | Direct function call; no network | pdfmake runs in the browser; images fetched from local server as data URLs |
-| FastAPI ↔ Filesystem | Python `pathlib` / `aiofiles` for annotation JSON; `StaticFiles` for tiles | Annotation writes must use atomic rename; tile reads are handled by StaticFiles |
-
-### External Services
-
-None. No runtime network dependencies by design. All assets served from localhost.
+On export:
+```
+export.py: loads project.json alongside annotations.json
+    ↓
+_build_readme() includes series_notes[series_id] block
+ZIP: adds metadata/state_{state_id}_notes.txt for each state with notes
+```
 
 ---
 
-## Scaling Considerations
+## Feature Area 4 — Per-Annotation Crops in Export
 
-This tool is explicitly scoped to 1–3 users on a single machine. Scaling is not a concern. The notes below document the actual bottlenecks relevant to this use case:
+### Current Export Pipeline
 
-| Concern | At 1-3 users (the real scenario) |
-|---------|----------------------------------|
-| Tile throughput | StaticFiles + Uvicorn handles this easily; HIROX tiles are JPEG, fast to stream |
-| Annotation file size | 20-25 states × ~50 annotations each = ~1,250 records; trivial JSON, no performance concern |
-| PDF generation | pdfmake with embedded thumbnail images; may be slow for large reports with many high-res crops; use low-zoom tiles for thumbnails |
-| Browser memory | OSD manages its own tile cache; the SVG overlay for 1,000+ annotations could get large — consider virtual rendering of off-screen annotations if needed |
+`export.py` `_build_thumbnail()` already implements per-annotation DZI tile stitching:
+1. Parses `.dzi` XML for full image dimensions, tile size, overlap, format.
+2. Applies 20% padding to the annotation `coords` bbox.
+3. Selects the DZI zoom level where the padded crop >= `target_w` (400px).
+4. Calculates tile grid coverage for that level.
+5. Builds a Pillow canvas; pastes tiles (with overlap correction for interior tiles).
+6. Crops canvas to the annotation region.
+7. Resizes to target dimensions; returns JPEG bytes.
+
+This function is already correct for the v2 crop pipeline. The key v2 changes are:
+
+1. **Per-annotation crops for linked pairs**: currently, `_merge_linked_pairs` collapses a linked pair to ONE row using the primary record only, so ONE thumbnail is generated per linked pair. v2 requires TWO crops — one per state in the pair. The `_thumbnail_filename` function and ZIP structure must change.
+
+2. **Quality/resolution setting**: `_build_thumbnail` has hard-coded `target_w=400`, `target_h=300`, `quality=85`. v2 needs to accept a quality parameter from the export request.
+
+3. **ZIP folder hierarchy**: currently the ZIP is flat (`thumbnails/*.jpg`). v2 restructures to `/csv`, `/crops`, `/metadata`, `README`.
+
+### Integration Points
+
+`server/routes/export.py`:
+- `_merge_linked_pairs()` must be modified to emit TWO rows for linked pairs (one per state), or `_build_zip` must iterate the original annotation list for crops while still using merged rows for CSV.
+- `_build_thumbnail()` gains a `quality: int = 85` parameter.
+- `export_zip()` route gains `quality: int = 85` query param.
+- ZIP structure changes: `annotations.csv` → `csv/annotations.csv`; `thumbnails/*.jpg` → `crops/*.jpg`; `README.txt` → `README.txt` (root); new `metadata/` folder for notes files.
+
+`frontend/src/export.js`:
+- Export panel gains a quality dropdown (low/medium/high → 60/85/95 JPEG quality).
+- ZIP download URL appended with `&quality=85`.
+
+### Linked Pair Two-Crop Strategy
+
+For a linked pair (LA001 on state-02 and LA001 on state-05):
+- Crop 1: `crops/LA001_state-02.jpg` — stitched from state-02's DZI at the annotation bbox
+- Crop 2: `crops/LA001_state-05.jpg` — stitched from state-05's DZI at the SAME coords
+
+The existing `_build_thumbnail(image_root, series_id, state_id, coords)` signature already accepts `state_id`, so calling it twice with different state IDs and the same coords is straightforward. No tile stitching logic changes required.
+
+The `_merge_linked_pairs` function currently returns one row per logical annotation. For crops, we need to iterate differently — the simplest approach is to keep `_merge_linked_pairs` for CSV (unchanged), and add a separate `_crop_rows(annotations)` generator that emits one entry per (annotation, state) pair.
+
+### New Files
+
+None (export is entirely server-side).
+
+### Modified Files
+
+- `server/routes/export.py`:
+  - `_build_thumbnail()` gains `quality: int = 85` param.
+  - New `_crop_rows(annotations)` function — yields `(state_id, coords, filename_base)` for each crop to generate (two per linked pair, one per independent).
+  - `export_zip()` route gains `quality` query param; ZIP structure updated to `/csv/`, `/crops/`, `/metadata/`, `README.txt`.
+  - `_build_readme()` updated for new folder hierarchy description.
+- `frontend/src/export.js` — quality control UI + URL parameter.
+- `frontend/src/styles/export.css` — quality selector styles.
+
+### Data Flow Change
+
+```
+GET /api/series/{id}/export/zip?scope=series&quality=85
+    ↓
+export_zip(): loads annotations.json + project.json
+    ↓
+_build_csv(annotations) → csv/annotations.csv
+    ↓
+_crop_rows(annotations) → for each (state_id, coords, fname):
+    _build_thumbnail(image_root, series_id, state_id, coords, quality=quality) → JPEG bytes
+    zf.writestr(f"crops/{fname}.jpg", jpeg_bytes)
+    ↓
+_build_readme() includes state/series notes if present → README.txt
+metadata/series_notes.txt (if series notes exist)
+metadata/state_{id}_notes.txt (if state notes exist)
+```
+
+---
+
+## Feature Area 5 — Linked Annotation Resize Reliability + Visual Feedback
+
+### Integration Point
+
+This is a pure frontend fix in `main.js`. The existing `onAnnotationUpdate` handler in `main.js` (for the left viewer) and `_rightUpdateHandler` (for the right viewer) already sync coords to the partner. The reliability issue is a race: if the partner PUT fails silently, the shapes diverge. Visual feedback while the partner box updates is a UX-only change.
+
+### Modified Files
+
+- `frontend/src/main.js` — error handling in `onAnnotationUpdate` and `_rightUpdateHandler`; visual feedback (e.g., temporary CSS class on the sidebar item) while partner sync is in flight.
+
+---
+
+## Feature Area 6 — State Reordering and Adding Prints Verification
+
+### Integration Point
+
+State reordering is implemented in `series/reorder.js` (modal UI) and `series.py` `GET /api/series/{id}/states` (reads `series_order` from project.json). Adding a new state to an existing series requires placing the `.dzi` and `_files/` directory under the series directory — the server auto-discovers state dirs on every `GET /api/series/{id}/states` call via `glob("*.dzi")`. No route changes are needed if discovery is working.
+
+The verification task (not a new feature, but a bug-check) requires:
+1. Testing that reorder persists correctly via `PUT /api/project-json` from `reorder.js`.
+2. Testing that a newly added state directory appears in the filmstrip on the next series load.
+
+### Modified Files
+
+- Potentially `server/routes/series.py` if bugs are found.
+- Potentially `frontend/src/series/reorder.js` if reorder callback has bugs.
+
+---
+
+## Backward Compatibility of annotations.json
+
+**No schema changes to annotations.json are required for any v2 feature.** All new data (style settings, state notes, series notes) goes into `project.json` which already handles arbitrary JSON via `GET/PUT /api/project-json`.
+
+The annotation ID bug fix changes server-side counter logic only — it does not add fields to annotation records or change the record format. Existing on-disk records with duplicate IDs remain valid JSON and will be loaded correctly; the duplicates may cause incorrect sidebar rendering until the affected series is re-annotated with correct IDs.
+
+**project.json backward compatibility:** All new keys (`annotation_style`, `series_notes`, `state_notes`) are optional. Absent keys fall back to hardcoded defaults in the consuming code, exactly as `vocabulary` and `annotation_fields` already do in `form.js`.
+
+---
+
+## Suggested Build Order
+
+The build order respects existing dependencies and minimises risk of integration regressions.
+
+**Step 1 — Annotation ID Bug Fix**
+Build first because it is a server-only change with no frontend dependencies, it unblocks correct data for all subsequent testing, and it is low risk (touches one function, one route). Fix `_next_auto_number` / `create_annotation` in `annotations.py`. Verify with a series that has existing duplicate IDs — confirm new pairs no longer duplicate.
+
+**Step 2 — Annotation Settings Panel**
+Build second because it is self-contained on the frontend, touches `overlay.js` (the style system) before the export pipeline, and the style function extension is a prerequisite for the "filter to current state" visibility toggle which also affects what gets displayed in the sidebar. Requires: `settings.js` (new), `overlay.js` (modified), `main.js` (wired), `project.json` write path (already working).
+
+**Step 3 — State and Series Notes**
+Build third because it is a pure data addition (new project.json fields + UI panel), has no dependency on the style system or export restructure, and the notes data must be present before the export pipeline can include it. Requires: `notes.js` (new), `main.js` (wired on state switch), `project.py` (no route change, just schema extension).
+
+**Step 4 — Export Restructure (crops + quality + folder hierarchy)**
+Build fourth. Depends on state notes being present in project.json (so the export can include them). The crop pipeline already works for single crops; the extension to two crops per linked pair is additive. Quality parameter is a minor addition. ZIP folder restructure is the highest-risk change (breaks existing export filenames), so it comes after the lower-risk items are stable. Requires: `export.py` (modified), `export.js` (quality UI), `export.css`.
+
+**Step 5 — Linked Annotation Resize Reliability + Visual Feedback**
+Build fifth. Self-contained in `main.js`. No data model changes. Requires stable annotation data (Step 1) and stable style rendering (Step 2).
+
+**Step 6 — State Reordering Verification**
+Build last. Verification/bug-fix pass only. No new features. If bugs are found, they are isolated to `reorder.js` or `series.py`.
+
+---
+
+## Component Boundaries Summary (v2)
+
+| Component | v2 Change | Files |
+|-----------|-----------|-------|
+| `annotations.py` | Bug fix: ID counter logic | `server/routes/annotations.py` |
+| `overlay.js` | Style function extended; `setAnnotationStyle()` export added | `frontend/src/annotations/overlay.js` |
+| `settings.js` | NEW — Settings panel UI | `frontend/src/annotations/settings.js` |
+| `notes.js` | NEW — Notes panel UI | `frontend/src/series/notes.js` |
+| `export.py` | Two-crop per linked pair; quality param; ZIP folder restructure; notes in metadata | `server/routes/export.py` |
+| `export.js` | Quality control UI + URL param | `frontend/src/export.js` |
+| `main.js` | Wire settings + notes panels; propagate style to annoRight; improve resize error handling | `frontend/src/main.js` |
+| `project.json` | New keys: `annotation_style`, `series_notes`, `state_notes` (all optional, backward compatible) | On-disk data |
+| `annotations.json` | No change | — |
 
 ---
 
 ## Sources
 
-- OpenSeadragon DZI Tile Source documentation: https://openseadragon.github.io/examples/tilesource-dzi/
-- OpenSeadragon Viewport API: https://openseadragon.github.io/docs/OpenSeadragon.Viewport.html
-- OpenSeadragon viewer sync issue (community pattern): https://github.com/openseadragon/openseadragon/issues/1483
-- OpenSeadragon sync issue #213 (original flag-guard pattern): https://github.com/openseadragon/openseadragon/issues/213
-- OpenSeadragon CORS / file:// restriction issue: https://github.com/openseadragon/openseadragon/issues/2444
-- W3C Web Annotation Data Model: https://www.w3.org/TR/annotation-model/
-- IIIF Annotation recipes (conformance with W3C model): https://iiif.io/api/cookbook/recipe/0266-full-canvas-annotation/
-- FastAPI StaticFiles documentation: https://fastapi.tiangolo.com/tutorial/static-files/
-- Deep Zoom tile URL structure: https://en.wikipedia.org/wiki/Deep_Zoom
-- pdfmake image support: https://pdfmake.github.io/docs/0.1/document-definition-object/images/
+- Annotorious 3.x `setStyle` API: https://annotorious.dev/api-reference/drawing-style
+- Annotorious 3.x `AnnotationState` (dynamic styling): https://annotorious.dev/api-reference/annotation-state
+- `server/routes/annotations.py` — full read, 2026-05-21
+- `server/routes/export.py` — full read, 2026-05-21
+- `server/routes/project.py` — full read, 2026-05-21
+- `server/routes/series.py` — full read, 2026-05-21
+- `frontend/src/annotations/overlay.js` — full read, 2026-05-21
+- `frontend/src/annotations/store.js` — full read, 2026-05-21
+- `frontend/src/annotations/form.js` — full read, 2026-05-21
+- `frontend/src/main.js` — full read, 2026-05-21
+- `frontend/src/export.js` — full read, 2026-05-21
 
 ---
 
-*Architecture research for: Constable State Scribe — browser-based local DeepZoom annotation tool*
-*Researched: 2026-05-05*
+*v2 integration architecture for: Constable State Scribe*
+*Researched: 2026-05-21*

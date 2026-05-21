@@ -100,39 +100,37 @@ All v1 requirements are satisfied. See [v1 archive](.planning/milestones/v1-ROAD
 
 ## Traceability
 
-*Populated by roadmap creation — see ROADMAP.md*
-
 | Requirement | Phase | Status |
 |-------------|-------|--------|
-| BUG-01 | — | Pending |
-| BUG-02 | — | Pending |
-| BUG-03 | — | Pending |
-| VIS-01 | — | Pending |
-| VIS-02 | — | Pending |
-| VIS-03 | — | Pending |
-| VIS-04 | — | Pending |
-| VIS-05 | — | Pending |
-| VIS-06 | — | Pending |
-| META-01 | — | Pending |
-| META-02 | — | Pending |
-| META-03 | — | Pending |
-| EXPORT-03 | — | Pending |
-| EXPORT-04 | — | Pending |
-| EXPORT-05 | — | Pending |
-| EXPORT-06 | — | Pending |
-| EXPORT-07 | — | Pending |
-| EXPORT-08 | — | Pending |
-| EXPORT-09 | — | Pending |
-| PERF-01 | — | Pending |
-| VER-01 | — | Pending |
-| VER-02 | — | Pending |
-| VER-03 | — | Pending |
+| BUG-01 | Phase 4 | Pending |
+| BUG-02 | Phase 4 | Pending |
+| BUG-03 | Phase 4 | Pending |
+| VIS-01 | Phase 5 | Pending |
+| VIS-02 | Phase 5 | Pending |
+| VIS-03 | Phase 5 | Pending |
+| VIS-04 | Phase 5 | Pending |
+| VIS-05 | Phase 5 | Pending |
+| VIS-06 | Phase 5 | Pending |
+| META-01 | Phase 6 | Pending |
+| META-02 | Phase 6 | Pending |
+| META-03 | Phase 6 | Pending |
+| EXPORT-03 | Phase 7 | Pending |
+| EXPORT-04 | Phase 7 | Pending |
+| EXPORT-05 | Phase 7 | Pending |
+| EXPORT-06 | Phase 7 | Pending |
+| EXPORT-07 | Phase 7 | Pending |
+| EXPORT-08 | Phase 7 | Pending |
+| EXPORT-09 | Phase 7 | Pending |
+| PERF-01 | Phase 4 | Pending |
+| VER-01 | Phase 8 | Pending |
+| VER-02 | Phase 8 | Pending |
+| VER-03 | Phase 8 | Pending |
 
 **Coverage:**
 - v2.0 requirements: 23 total
-- Mapped to phases: 0 (pending roadmap)
-- Unmapped: 23 ⚠
+- Mapped to phases: 23
+- Unmapped: 0 ✓
 
 ---
 *Requirements defined: 2026-05-21*
-*Last updated: 2026-05-21 — initial v2.0 definition*
+*Last updated: 2026-05-21 — v2.0 roadmap created; traceability table populated*
