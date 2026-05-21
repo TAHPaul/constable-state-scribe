@@ -45,14 +45,22 @@ def _annotations_path(series_id: str) -> Path:
 
 
 def _load_annotations(series_id: str) -> list:
-    """Load annotations list from disk. Returns [] when no file exists."""
+    """Load annotations list from disk. Returns [] when no file exists.
+
+    BUG-02 lazy repair: after loading, calls _repair_linked_titles() to normalise
+    any mismatched linked-pair titles and atomically re-saves if changes were made.
+    """
     path = _annotations_path(series_id)
     if not path.exists():
         return []
     try:
-        return json.loads(path.read_text(encoding="utf-8"))
+        annotations = json.loads(path.read_text(encoding="utf-8"))
     except (json.JSONDecodeError, OSError) as e:
         raise HTTPException(status_code=500, detail=f"Cannot read annotations.json: {e}")
+    annotations, changed = _repair_linked_titles(annotations)
+    if changed:
+        _save_annotations(series_id, annotations)
+    return annotations
 
 
 def _save_annotations(series_id: str, annotations: list):
@@ -74,6 +82,61 @@ def _save_annotations(series_id: str, annotations: list):
 async def get_annotations(series_id: str):
     """Return all annotations for a series. Returns [] when no annotations.json exists."""
     return _load_annotations(series_id)
+
+
+_LA_PATTERN = re.compile(r"^(LA|IA)(\d+)$")
+
+
+def _repair_linked_titles(annotations: list) -> tuple[list, bool]:
+    """BUG-02 lazy repair: normalise mismatched titles within linked pairs on load.
+
+    P10 CONSTRAINT: only touches fields.title — never id or linked_annotation_id.
+
+    For each linked pair, if the two titles differ but both match _LA_PATTERN,
+    overwrite both with the title whose numeric suffix is the lower of the two.
+    Pairs whose titles already match, or that contain non-pattern titles, are
+    left untouched.
+    """
+    by_id = {a["id"]: a for a in annotations}
+    changed = False
+    seen_pairs: set = set()
+
+    for record in annotations:
+        partner_id = record.get("linked_annotation_id")
+        if not partner_id:
+            continue
+        pair_key = frozenset([record["id"], partner_id])
+        if pair_key in seen_pairs:
+            continue
+        seen_pairs.add(pair_key)
+
+        partner = by_id.get(partner_id)
+        if not partner:
+            continue
+
+        t1 = record.get("fields", {}).get("title", "")
+        t2 = partner.get("fields", {}).get("title", "")
+        if t1 == t2:
+            continue  # already consistent — do NOT set changed
+
+        m1 = _LA_PATTERN.match(t1)
+        m2 = _LA_PATTERN.match(t2)
+        if not m1 or not m2:
+            continue  # non-pattern title; leave untouched
+
+        winning_num = min(int(m1.group(2)), int(m2.group(2)))
+        # Use group(1) from whichever match produced the lower number
+        winning_prefix = m1.group(1) if int(m1.group(2)) <= int(m2.group(2)) else m2.group(1)
+        winning_title = (
+            f"{winning_prefix}{winning_num:03d}" if winning_num <= 999 else f"{winning_prefix}{winning_num}"
+        )
+
+        # P10: assign only to fields.title
+        record.setdefault("fields", {})["title"] = winning_title
+        partner.setdefault("fields", {})["title"] = winning_title
+        changed = True
+
+    return annotations, changed
 
 
 def _next_auto_number(annotations: list, prefix: str = "IA") -> str:
@@ -107,6 +170,18 @@ async def create_annotation(series_id: str, payload: AnnotationPayload):
     auto_number_prefix = record.pop("auto_number_prefix", None)
     # Auto-number: load list once; assign title if empty (UAT gap D-19)
     annotations = _load_annotations(series_id)
+    # BUG-01 guard (D-01/D-02): if this is the second POST in a linked pair and
+    # no title was provided, copy the partner's title instead of auto-numbering.
+    if (
+        record.get("linked_annotation_id")
+        and not record.get("fields", {}).get("title", "").strip()
+    ):
+        partner = next(
+            (a for a in annotations if a["id"] == record["linked_annotation_id"]),
+            None,
+        )
+        if partner:
+            record.setdefault("fields", {})["title"] = partner.get("fields", {}).get("title", "")
     if not record.get("fields", {}).get("title", "").strip():
         prefix = auto_number_prefix or "IA"
         record.setdefault("fields", {})["title"] = _next_auto_number(annotations, prefix)
