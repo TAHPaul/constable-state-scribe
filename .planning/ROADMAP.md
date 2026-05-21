@@ -32,7 +32,11 @@
   2. Existing annotations.json files with duplicate linked IDs have their titles repaired on first use without any UUIDs or linked_annotation_id back-references being altered
   3. Resizing a linked annotation box causes the partner box to update reliably, with no state-mismatch error in the console and no stale shape left on screen
   4. OSD tile loading on a slow network drive is noticeably smoother — configurable cache size, request limit, and tile-per-frame settings applied in the viewer constructor
-**Plans**: TBD
+**Plans**: 3 plans
+Plans:
+- [ ] 04-01-PLAN.md — BUG-01 + BUG-02: server-side annotation ID guard and lazy linked-pair title repair (annotations.py)
+- [ ] 04-02-PLAN.md — BUG-03: optimistic resize sync for linked annotation pairs in both comparison pane handlers (main.js)
+- [ ] 04-03-PLAN.md — PERF-01: OSD tile-load tuning parameters for SMB/network-mounted HIROX tile sources (single.js)
 
 ### Phase 5: Annotation Visual Settings
 **Goal**: Researchers can control how annotations appear on-screen — opacity, colour by type or tag, visibility by category, and outline-only mode — and those preferences survive page reload
@@ -87,7 +91,7 @@
 
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
-| 4. Data Foundation and Bug Fixes | 0/? | Not started | - |
+| 4. Data Foundation and Bug Fixes | 0/3 | Not started | - |
 | 5. Annotation Visual Settings | 0/? | Not started | - |
 | 6. State and Series Notes | 0/? | Not started | - |
 | 7. Export Restructure | 0/? | Not started | - |
