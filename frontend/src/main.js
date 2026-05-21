@@ -285,7 +285,7 @@ function _enterComparisonMode() {
         });
         // Persist right-viewer annotation move/resize (Gap 13 — right pane).
         // Named so _exitComparisonMode can remove it (CR-03).
-        const _rightUpdateHandler = async (newAnnot) => {
+        const _rightUpdateHandler = (newAnnot) => {
             if (!currentSeriesId || !currentRightStateId) return;  // CR-03: guard stale-callback after exit
             if (!newAnnot?.target?.selector?.geometry) return;  // CR-02: guard absent geometry
             const { x, y, w, h } = newAnnot.target.selector.geometry;
@@ -293,27 +293,26 @@ function _enterComparisonMode() {
             if (!record || record.type === "point") return;  // CR-02: skip point annotations
             const newCoords = { x: Math.round(x), y: Math.round(y), w: Math.round(w), h: Math.round(h) };
             const updated = { ...record, coords: newCoords };
-            try {
-                const saved = await putAnnotation(currentSeriesId, updated.id, updated);
-                updateAnnotation(saved);
-                // Sync linked partner coords — linked partner move/resize sync (right pane)
-                if (saved.linked_annotation_id) {
-                    const partner = getAnnotationById(saved.linked_annotation_id);
-                    if (partner) {
-                        const partnerUpdated = { ...partner, coords: newCoords };
-                        try {
-                            const partnerSaved = await putAnnotation(partner.series_id, partner.id, partnerUpdated);
+            updateAnnotation(updated);
+            putAnnotation(currentSeriesId, updated.id, updated)
+                .then(saved => updateAnnotation(saved))
+                .catch(err => console.error("[main] right-pane annotation move/resize failed:", err));
+            // Sync linked partner coords — linked partner move/resize sync (right pane)
+            if (updated.linked_annotation_id) {
+                const partner = getAnnotationById(updated.linked_annotation_id);
+                if (partner) {
+                    const partnerUpdated = { ...partner, coords: newCoords };
+                    putAnnotation(partner.series_id, partner.id, partnerUpdated)
+                        .then(partnerSaved => {
                             updateAnnotation(partnerSaved);
-                            // Refresh left-viewer shape
-                            removeAnnotoriousShape(partnerSaved.id);
-                            addAnnotoriousShape(partnerSaved);
-                        } catch (err) {
-                            console.error("[main] linked partner move/resize sync failed (right pane):", err);
-                        }
-                    }
+                            // D-07/D-08 + P11: update left-viewer shape only if it shows partner's state
+                            if (currentLeftStateId === partnerSaved.state_id) {
+                                removeAnnotoriousShape(partnerSaved.id);
+                                addAnnotoriousShape(partnerSaved);
+                            }
+                        })
+                        .catch(err => console.error("[main] linked partner move/resize sync failed (right pane):", err));
                 }
-            } catch (err) {
-                console.error("[main] right-pane annotation move/resize failed:", err);
             }
         };
         annoRight.on("updateAnnotation", _rightUpdateHandler);
@@ -598,37 +597,34 @@ async function init() {
             }
         });
         // Persist annotation move/resize to server (Gap 13).
-        onAnnotationUpdate(async (newAnnot) => {
+        onAnnotationUpdate((newAnnot) => {
             if (!newAnnot?.target?.selector?.geometry) return;  // CR-02: guard absent geometry
             const { x, y, w, h } = newAnnot.target.selector.geometry;
             const record = getAnnotationById(newAnnot.id);
             if (!record || record.type === "point") return;  // CR-02: skip point annotations
             const newCoords = { x: Math.round(x), y: Math.round(y), w: Math.round(w), h: Math.round(h) };
             const updated = { ...record, coords: newCoords };
-            try {
-                const saved = await putAnnotation(currentSeriesId, updated.id, updated);
-                updateAnnotation(saved);
-                // Sync linked partner coords (Gap 15)
-                if (saved.linked_annotation_id) {
-                    const partner = getAnnotationById(saved.linked_annotation_id);
-                    if (partner) {
-                        const partnerUpdated = { ...partner, coords: newCoords };
-                        try {
-                            const partnerSaved = await putAnnotation(partner.series_id, partner.id, partnerUpdated);
+            updateAnnotation(updated);
+            putAnnotation(currentSeriesId, updated.id, updated)
+                .then(saved => updateAnnotation(saved))
+                .catch(err => console.error("[main] annotation move/resize failed:", err));
+            // Sync linked partner coords (Gap 15)
+            if (updated.linked_annotation_id) {
+                const partner = getAnnotationById(updated.linked_annotation_id);
+                if (partner) {
+                    const partnerUpdated = { ...partner, coords: newCoords };
+                    putAnnotation(partner.series_id, partner.id, partnerUpdated)
+                        .then(partnerSaved => {
                             updateAnnotation(partnerSaved);
-                            // Refresh right-viewer shape if comparison mode is active
-                            if (annoRight) {
+                            // D-07 + P11: update right-viewer shape only if right viewer shows partner's state
+                            if (annoRight && currentRightStateId === partnerSaved.state_id) {
                                 try { annoRight.removeAnnotation(partnerSaved.id); } catch (_) {}
                                 const shape = buildAnnotoriousShape(partnerSaved);
                                 if (shape) annoRight.addAnnotation(shape);
                             }
-                        } catch (err) {
-                            console.error("[main] linked partner move/resize sync failed:", err);
-                        }
-                    }
+                        })
+                        .catch(err => console.error("[main] linked partner move/resize sync failed:", err));
                 }
-            } catch (err) {
-                console.error("[main] annotation move/resize failed:", err);
             }
         });
     });
