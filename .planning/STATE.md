@@ -3,8 +3,8 @@ gsd_state_version: 1.0
 milestone: v2.0
 milestone_name: Scholarly Refinement
 status: in_progress
-last_updated: "2026-05-21T00:00:00Z"
-last_activity: "2026-05-21 -- Phase 5 Plan 01 executed; vis-settings.js created + overlay.js refactored"
+last_updated: "2026-05-21T21:16:00Z"
+last_activity: "2026-05-21 -- Phase 5 Plan 02 executed; vis-settings panel UI built (index.html shell, vis-settings.css, vis-settings.js DOM construction + event wiring)"
 progress:
   total_phases: 5
   completed_phases: 1
@@ -25,9 +25,9 @@ See: .planning/PROJECT.md (updated 2026-05-21)
 ## Current Position
 
 Phase: Phase 5 — Annotation Visual Settings
-Plan: 05-02 (1/3 plans complete)
-Status: In progress — Plan 05-01 complete; executing Plan 05-02 next
-Last activity: 2026-05-21 — Plan 05-01 executed: vis-settings.js created (shared _styleParams + named _styleFunction, localStorage persistence, computeVisibleAnnotations filter), overlay.js refactored (delegates style to vis-settings, syncs shared _linkedIdSet)
+Plan: 05-03 (2/3 plans complete)
+Status: In progress — Plan 05-02 complete; executing Plan 05-03 next
+Last activity: 2026-05-21 — Plan 05-02 executed: index.html updated with #vis-settings-btn + #vis-settings-panel shell; vis-settings.css created with all panel layout/control styles; vis-settings.js extended with _buildOpacitySection, _buildColorSection, _buildVisibilitySection, _renderColorSwatchRow, comparison-mode-aware visibility section, open/close event wiring, rebuildPanelForVocabulary export
 
 ## Performance Metrics
 
@@ -129,6 +129,11 @@ Recent decisions affecting current work:
 - vis-settings.js _styleFunction: fill multiplied by 0.25 (slider 0–1 → 0–0.25 effective fill opacity) matching prior visual range; strokeOpacity always 1; outlineOnly and opacity are independent controls (Plan 05-01)
 - vis-settings.js _styleParams mutation pattern: callers obtain live ref via getStyleParams(), mutate in place, then call setStyleParams() or applyStyle() — never replace _styleFunction closure (P14 guard, Plan 05-01)
 - setLinkedIdSet called from overlay.js setLinkedIds, addAnnotoriousShape, AND removeAnnotoriousShape — three sync points keep shared set from drifting from local _linkedIds (Plan 05-01)
+- vis-settings panel placed as sibling of #topbar inside #app (not inside #topbar) — avoids flex constraint inheritance so absolute positioning works cleanly (Plan 05-02)
+- hidden attribute retained on #vis-settings-panel until first button click; .is-open CSS overrides UA hidden default via [hidden].is-open display:flex rule (Plan 05-02)
+- _buildVisibilitySection reads #app.comparison-mode directly at build time — no internal mode flag; rebuild always runs fresh from DOM truth (Plan 05-02)
+- innerHTML = "" used only to clear section anchor containers before rebuild — no user-supplied content; all content built via createElement (XSS hygiene T-05P2-01) (Plan 05-02)
+- rebuildPanelForVocabulary() exported for Plan 03 post-series-load tag swatch refresh; no-op in type color mode (Plan 05-02)
 
 ### Quick Tasks Completed
 
@@ -160,5 +165,5 @@ Items acknowledged and carried forward:
 ## Session Continuity
 
 Last session: 2026-05-21
-Stopped at: Phase 5, Plan 01 complete — vis-settings.js infrastructure + overlay.js refactor committed
-Resume file: `.planning/phases/05-annotation-visual-settings/05-02-PLAN.md`
+Stopped at: Phase 5, Plan 02 complete — vis-settings panel UI built and committed
+Resume file: `.planning/phases/05-annotation-visual-settings/05-03-PLAN.md`
