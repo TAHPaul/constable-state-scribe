@@ -2,15 +2,15 @@
 gsd_state_version: 1.0
 milestone: v2.0
 milestone_name: Scholarly Refinement
-status: planning
+status: in_progress
 last_updated: "2026-05-21T00:00:00Z"
-last_activity: "2026-05-21 -- Phase 4 planned; 3 plans in 1 wave; verification passed"
+last_activity: "2026-05-21 -- Phase 4 executed; 3/3 plans complete (BUG-01/02/03 fixed, PERF-01 applied)"
 progress:
   total_phases: 5
-  completed_phases: 0
+  completed_phases: 1
   total_plans: 3
-  completed_plans: 0
-  percent: 0
+  completed_plans: 3
+  percent: 20
 ---
 
 # Project State
@@ -25,17 +25,17 @@ See: .planning/PROJECT.md (updated 2026-05-21)
 ## Current Position
 
 Phase: Phase 4 — Data Foundation and Bug Fixes
-Plan: Ready to execute (3 plans, 1 wave)
-Status: Ready to execute
-Last activity: 2026-05-21 — Phase 4 planned; 3 plans created (04-01: BUG-01/02 server guard + repair, 04-02: BUG-03 resize sync, 04-03: PERF-01 OSD tuning); verification passed
+Plan: COMPLETE (3/3 plans, 1 wave)
+Status: Phase complete — ready for verification or Phase 5
+Last activity: 2026-05-21 — Phase 4 executed; 04-01 BUG-01/02 server guard+repair (9fd7619), 04-02 BUG-03 optimistic resize sync (7e5e535), 04-03 PERF-01 OSD tuning (fa88b87); all verifications passed
 
 ## Performance Metrics
 
 **Velocity:**
 
-- Total plans completed: 11
-- Average duration: ~5.3 min
-- Total execution time: ~54 min
+- Total plans completed: 14
+- Average duration: ~5.1 min
+- Total execution time: ~57 min
 
 **By Phase:**
 
@@ -44,12 +44,12 @@ Last activity: 2026-05-21 — Phase 4 planned; 3 plans created (04-01: BUG-01/02
 | 01-foundation | 6 | ~41 min | ~6.8 min |
 | 02-annotation-comparison | 6 | ~35 min | ~5.8 min |
 | 03-export | 2/2 | ~5 min | ~2.5 min |
+| 04-data-foundation-and-bug-fixes | 3/3 | ~3 min | ~1 min |
 
 **Recent Trend:**
 
-- Last 10 plans: 01-03 (3 min), 01-04 (2 min), 01-05 (8 min), 01-06 (8 min), 02-01 (2 min), 02-02 (15 min), 02-03 (4 min), 02-04 (7 min), 02-05 (3 min), 02-06 (4 min)
-- 03-01 (3 min) — three files, well-specified; DZI tile stitching from RESEARCH.md Pattern 3; no deviations
-- Trend: 03-01 fast (3 min) — comprehensive plan spec with exact code blocks reduced implementation decision overhead
+- Last 10 plans: 02-04 (7 min), 02-05 (3 min), 02-06 (4 min), 03-01 (3 min), 03-02 (2 min), 04-01 (~1 min), 04-02 (~1 min), 04-03 (<1 min)
+- Phase 4 very fast — all 3 plans parallel (Wave 1), tightly-scoped bug fixes with exact insertion points specified
 
 *Updated after each plan completion*
 
@@ -157,5 +157,5 @@ Items acknowledged and carried forward:
 ## Session Continuity
 
 Last session: 2026-05-21
-Stopped at: Phase 4 context gathered — all 4 areas discussed (BUG-01 server guard, BUG-02 repair trigger, BUG-03 resize sync, PERF-01 OSD params)
-Resume file: `.planning/phases/04-data-foundation-and-bug-fixes/04-CONTEXT.md`
+Stopped at: Phase 4 executed and verified — all 3 plans complete; Phase 5 ready to plan
+Resume file: `.planning/ROADMAP.md` (Phase 5: Settings Panel and Annotation Style)
