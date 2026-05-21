@@ -4,7 +4,7 @@ milestone: v2.0
 milestone_name: Scholarly Refinement
 status: planning
 last_updated: "2026-05-21T00:00:00Z"
-last_activity: "2026-05-21 -- Milestone v2.0 roadmap created; 5 phases defined (Phases 4–8)"
+last_activity: "2026-05-21 -- Phase 4 context gathered; all 4 gray areas discussed and decisions captured"
 progress:
   total_phases: 5
   completed_phases: 0
@@ -157,5 +157,5 @@ Items acknowledged and carried forward:
 ## Session Continuity
 
 Last session: 2026-05-21
-Stopped at: v2.0 roadmap created — Phases 4–8 defined, all 23 requirements mapped
-Resume file: Run `/gsd-plan-phase 4` to begin Phase 4 planning
+Stopped at: Phase 4 context gathered — all 4 areas discussed (BUG-01 server guard, BUG-02 repair trigger, BUG-03 resize sync, PERF-01 OSD params)
+Resume file: `.planning/phases/04-data-foundation-and-bug-fixes/04-CONTEXT.md`
