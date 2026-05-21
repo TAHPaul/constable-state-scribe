@@ -243,8 +243,8 @@ export function computeVisibleAnnotations(records, currentLeftStateId, currentRi
 
 /**
  * Initialise the vis-settings module with dependency-injected getters.
- * Plan 01 records opts only — no DOM work.
- * Plan 02 will add panel-build logic to this same module.
+ * Resolves the DOM panel nodes, builds all three sections, and wires
+ * open/close and comparison-mode-listener event handlers.
  *
  * @param {Object} opts
  * @param {() => Object|null} opts.getAnno                     - Returns left-viewer anno instance
@@ -259,13 +259,342 @@ export function computeVisibleAnnotations(records, currentLeftStateId, currentRi
  */
 export function initVisSettings(opts) {
     _opts = opts;
-    // Plan 02 will add: _buildPanel(), event wiring, comparison-mode listener registration.
+
+    // Resolve DOM nodes — graceful degrade if HTML shell not present (e.g. sidebar popout)
+    const btn = document.getElementById("vis-settings-btn");
+    const panel = document.getElementById("vis-settings-panel");
+    if (!btn || !panel) {
+        console.warn("[vis-settings] DOM nodes #vis-settings-btn / #vis-settings-panel not found — panel wiring skipped.");
+        return;
+    }
+
+    // Build the three sections into their pre-existing anchor divs
+    _buildOpacitySection(document.getElementById("vis-settings-opacity-section"));
+    _buildColorSection(document.getElementById("vis-settings-color-section"));
+    _buildVisibilitySection(document.getElementById("vis-settings-visibility-section"));
+
+    // Open / close logic (Pattern 4)
+    btn.addEventListener("click", () => {
+        const isOpen = panel.classList.contains("is-open");
+        panel.classList.toggle("is-open", !isOpen);
+        btn.setAttribute("aria-expanded", String(!isOpen));
+        // Remove hidden attr on first interaction so CSS display:flex can take effect
+        if (!isOpen) panel.removeAttribute("hidden");
+    });
+
+    // Close on outside click — only while panel is open (T-05P2-05 mitigation)
+    document.addEventListener("click", (e) => {
+        if (!panel.classList.contains("is-open")) return;
+        if (!btn.contains(e.target) && !panel.contains(e.target)) {
+            panel.classList.remove("is-open");
+            btn.setAttribute("aria-expanded", "false");
+        }
+    });
+
+    // Close on Escape
+    document.addEventListener("keydown", (e) => {
+        if (e.key === "Escape" && panel.classList.contains("is-open")) {
+            panel.classList.remove("is-open");
+            btn.setAttribute("aria-expanded", "false");
+            btn.focus();
+        }
+    });
+
+    // Register comparison-mode listener so the visibility section rebuilds on mode change
+    _opts.registerComparisonModeListener?.((isComparison) => {
+        _buildVisibilitySection(document.getElementById("vis-settings-visibility-section"));
+    });
+}
+
+// ---------------------------------------------------------------------------
+// Module-private panel section builders
+// ---------------------------------------------------------------------------
+
+/**
+ * Build the Opacity & outline section into the given anchor element.
+ * Controls: opacity range slider + current-value display, outline-only checkbox.
+ * @param {HTMLElement|null} anchor
+ */
+function _buildOpacitySection(anchor) {
+    if (!anchor) return;
+    anchor.innerHTML = "";  // empty string assignment — no user content, safe reset
+
+    // Section label
+    const label = document.createElement("span");
+    label.className = "vis-settings-label";
+    label.textContent = "Opacity & outline";
+    anchor.appendChild(label);
+
+    // --- Opacity slider row ---
+    const sliderRow = document.createElement("div");
+    sliderRow.className = "vis-settings-row";
+
+    const slider = document.createElement("input");
+    slider.type = "range";
+    slider.className = "vis-settings-slider";
+    slider.min = "0";
+    slider.max = "100";
+    slider.step = "1";
+    slider.value = String(Math.round(_styleParams.opacity * 100));
+    slider.setAttribute("aria-label", "Annotation opacity");
+
+    const valueDisplay = document.createElement("span");
+    valueDisplay.className = "vis-settings-slider-value";
+    valueDisplay.textContent = slider.value + "%";
+
+    slider.addEventListener("input", (e) => {
+        _styleParams.opacity = Number(e.target.value) / 100;
+        valueDisplay.textContent = e.target.value + "%";
+        applyStyle(_opts.getAnno(), _opts.getAnnoRight());
+        persistSettings();
+    });
+
+    sliderRow.appendChild(slider);
+    sliderRow.appendChild(valueDisplay);
+    anchor.appendChild(sliderRow);
+
+    // --- Outline-only toggle row ---
+    const outlineRow = document.createElement("div");
+    outlineRow.className = "vis-settings-row";
+
+    const outlineId = "vis-settings-outline-toggle";
+    const outlineToggle = document.createElement("input");
+    outlineToggle.type = "checkbox";
+    outlineToggle.className = "vis-settings-toggle";
+    outlineToggle.id = outlineId;
+    outlineToggle.checked = _styleParams.outlineOnly;
+    outlineToggle.setAttribute("aria-label", "Outline only (no fill)");
+
+    const outlineLabel = document.createElement("label");
+    outlineLabel.htmlFor = outlineId;
+    outlineLabel.textContent = "Outline only";
+
+    outlineToggle.addEventListener("change", (e) => {
+        _styleParams.outlineOnly = e.target.checked;
+        applyStyle(_opts.getAnno(), _opts.getAnnoRight());
+        persistSettings();
+    });
+
+    outlineRow.appendChild(outlineToggle);
+    outlineRow.appendChild(outlineLabel);
+    anchor.appendChild(outlineRow);
+}
+
+/**
+ * Build the Colour section into the given anchor element.
+ * Controls: colour-mode segmented selector, dynamic swatch row.
+ * @param {HTMLElement|null} anchor
+ */
+function _buildColorSection(anchor) {
+    if (!anchor) return;
+    anchor.innerHTML = "";
+
+    // Section label
+    const label = document.createElement("span");
+    label.className = "vis-settings-label";
+    label.textContent = "Colour";
+    anchor.appendChild(label);
+
+    // --- Colour-mode segmented selector ---
+    const colorModeRow = document.createElement("div");
+    colorModeRow.className = "vis-settings-colormode";
+
+    const modeType = document.createElement("button");
+    modeType.type = "button";
+    modeType.className = "vis-settings-colormode-btn" + (_styleParams.colorMode === "type" ? " is-active" : "");
+    modeType.dataset.mode = "type";
+    modeType.textContent = "By type";
+
+    const modeTag = document.createElement("button");
+    modeTag.type = "button";
+    modeTag.className = "vis-settings-colormode-btn" + (_styleParams.colorMode === "tag" ? " is-active" : "");
+    modeTag.dataset.mode = "tag";
+    modeTag.textContent = "By tag";
+
+    // Swatch row container — populated by _renderColorSwatchRow
+    const swatchContainer = document.createElement("div");
+    swatchContainer.id = "vis-settings-color-swatch-row";
+
+    function _onModeClick(selectedMode) {
+        _styleParams.colorMode = selectedMode;
+        modeType.classList.toggle("is-active", selectedMode === "type");
+        modeTag.classList.toggle("is-active", selectedMode === "tag");
+        _renderColorSwatchRow(swatchContainer);
+        applyStyle(_opts.getAnno(), _opts.getAnnoRight());
+        persistSettings();
+    }
+
+    modeType.addEventListener("click", () => _onModeClick("type"));
+    modeTag.addEventListener("click", () => _onModeClick("tag"));
+
+    colorModeRow.appendChild(modeType);
+    colorModeRow.appendChild(modeTag);
+    anchor.appendChild(colorModeRow);
+    anchor.appendChild(swatchContainer);
+
+    // Initial render
+    _renderColorSwatchRow(swatchContainer);
+}
+
+/**
+ * Render the colour swatch row inside the given container element.
+ * In type mode: linked + independent swatches.
+ * In tag mode: one swatch per vocabulary entry (auto-assigns missing palette colours).
+ * @param {HTMLElement|null} container
+ */
+function _renderColorSwatchRow(container) {
+    if (!container) return;
+    container.innerHTML = "";
+
+    if (_styleParams.colorMode === "type") {
+        // Type mode: two swatches (linked, independent)
+        const swatchDefs = [
+            { key: "linked",      label: "Linked" },
+            { key: "independent", label: "Independent" },
+        ];
+
+        swatchDefs.forEach(({ key, label }) => {
+            const row = document.createElement("div");
+            row.className = "vis-settings-row";
+
+            const swatchLabel = document.createElement("label");
+            swatchLabel.textContent = label;
+            swatchLabel.style.fontSize = "13px";
+            swatchLabel.style.color = "var(--color-text-primary)";
+
+            const swatch = document.createElement("input");
+            swatch.type = "color";
+            swatch.className = "vis-settings-swatch";
+            swatch.value = _styleParams.typeColors[key];
+            swatch.setAttribute("aria-label", label + " annotation colour");
+
+            swatch.addEventListener("input", (e) => {
+                _styleParams.typeColors[key] = e.target.value;
+                applyStyle(_opts.getAnno(), _opts.getAnnoRight());
+                persistSettings();
+            });
+
+            row.appendChild(swatchLabel);
+            row.appendChild(swatch);
+            container.appendChild(row);
+        });
+    } else {
+        // Tag mode: one swatch per vocabulary entry
+        let vocab = _opts.getVocabulary?.() || [];
+        if (!vocab.length) vocab = ["burnishing", "reworking", "degradation"];
+
+        // Auto-assign Okabe-Ito colours for any tag missing from tagColors (idempotent)
+        vocab.forEach((tag, i) => {
+            if (!_styleParams.tagColors[tag]) {
+                _styleParams.tagColors[tag] = TAG_PALETTE[i % TAG_PALETTE.length];
+            }
+        });
+
+        const tagRow = document.createElement("div");
+        tagRow.className = "vis-settings-tag-swatch-row";
+
+        vocab.forEach((tag) => {
+            const wrapper = document.createElement("div");
+            wrapper.className = "vis-settings-tag-swatch";
+
+            const tagLabel = document.createElement("span");
+            tagLabel.className = "vis-settings-tag-swatch-label";
+            tagLabel.textContent = tag;
+            tagLabel.title = tag;  // tooltip for truncated labels
+
+            const swatch = document.createElement("input");
+            swatch.type = "color";
+            swatch.className = "vis-settings-swatch";
+            swatch.value = _styleParams.tagColors[tag];
+            swatch.setAttribute("aria-label", tag + " tag colour");
+
+            swatch.addEventListener("input", (e) => {
+                _styleParams.tagColors[tag] = e.target.value;
+                applyStyle(_opts.getAnno(), _opts.getAnnoRight());
+                persistSettings();
+            });
+
+            wrapper.appendChild(tagLabel);
+            wrapper.appendChild(swatch);
+            tagRow.appendChild(wrapper);
+        });
+
+        container.appendChild(tagRow);
+    }
+}
+
+/**
+ * Build (or rebuild) the Visibility section into the given anchor element.
+ * Adapts dynamically: single-view shows 2 toggles; comparison mode adds a 3rd.
+ * Called on init and whenever the registerComparisonModeListener callback fires.
+ * @param {HTMLElement|null} anchor
+ */
+function _buildVisibilitySection(anchor) {
+    if (!anchor) return;
+    anchor.innerHTML = "";
+
+    // Detect comparison mode from #app class (the CSS class main.js manages)
+    const isComparisonMode = document.getElementById("app")?.classList.contains("comparison-mode") ?? false;
+
+    // Section label
+    const label = document.createElement("span");
+    label.className = "vis-settings-label";
+    label.textContent = "Visibility";
+    anchor.appendChild(label);
+
+    // Toggle definition array — third entry conditional on comparison mode
+    const toggleDefs = [
+        { key: "showIndependent", labelText: "Show independent" },
+        { key: "showLinked",      labelText: "Show linked" },
+    ];
+    if (isComparisonMode) {
+        toggleDefs.push({ key: "showLinkedPartnerOffScreen", labelText: "Show linked — partner off-screen" });
+    }
+
+    let idCounter = 0;
+    toggleDefs.forEach(({ key, labelText }) => {
+        const row = document.createElement("div");
+        row.className = "vis-settings-row";
+
+        const toggleId = "vis-settings-vis-toggle-" + key;
+        const toggle = document.createElement("input");
+        toggle.type = "checkbox";
+        toggle.className = "vis-settings-toggle";
+        toggle.id = toggleId;
+        toggle.checked = _styleParams[key];
+        toggle.setAttribute("aria-label", labelText);
+
+        const rowLabel = document.createElement("label");
+        rowLabel.htmlFor = toggleId;
+        rowLabel.textContent = labelText;
+
+        toggle.addEventListener("change", (e) => {
+            _styleParams[key] = e.target.checked;
+            applyVisibility();
+            persistSettings();
+        });
+
+        row.appendChild(toggle);
+        row.appendChild(rowLabel);
+        anchor.appendChild(row);
+        idCounter++;
+    });
+}
+
+/**
+ * Re-render the colour swatch row to reflect a new vocabulary after series load.
+ * Called by Plan 03 after loadSettingsForSeries(seriesId, vocabulary) runs.
+ * No-op if colour mode is not "tag".
+ */
+export function rebuildPanelForVocabulary() {
+    if (_styleParams.colorMode !== "tag") return;
+    const container = document.getElementById("vis-settings-color-swatch-row");
+    _renderColorSwatchRow(container);
 }
 
 /**
  * Re-trigger annotation refresh on both viewers.
  * Plan 03 wires refreshLeft/refreshRight to route through computeVisibleAnnotations.
- * In Plan 01 this is a no-op placeholder — _opts may be null or callbacks absent.
  */
 export function applyVisibility() {
     _opts?.refreshLeft?.();
