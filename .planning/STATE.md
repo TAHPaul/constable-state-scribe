@@ -157,5 +157,5 @@ Items acknowledged and carried forward:
 ## Session Continuity
 
 Last session: 2026-05-21
-Stopped at: Phase 4 executed and verified — all 3 plans complete; Phase 5 ready to plan
-Resume file: `.planning/ROADMAP.md` (Phase 5: Settings Panel and Annotation Style)
+Stopped at: Phase 5 context gathered — panel placement, persistence, colour UX, visibility toggles all decided
+Resume file: `.planning/phases/05-annotation-visual-settings/05-CONTEXT.md`
