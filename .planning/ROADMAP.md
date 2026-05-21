@@ -49,7 +49,11 @@ Plans:
   4. User can independently hide linked annotations or independent annotations; the hidden type disappears from the overlay without being deleted
   5. User can filter the overlay to show only annotations belonging to the currently open state(s); annotations from other states are hidden
   6. After page reload, all annotation visual settings are restored exactly as the researcher left them
-**Plans**: TBD
+**Plans**: 3 plans
+Plans:
+- [ ] 05-01-PLAN.md — Shared vis-settings module + overlay.js refactor (infrastructure: _styleParams, localStorage, named style function, filter)
+- [ ] 05-02-PLAN.md — Topbar settings panel UI: button, dropdown, slider, toggles, colour pickers, comparison-aware visibility section
+- [ ] 05-03-PLAN.md — main.js integration: initVisSettings wiring, comparison-mode hooks, loadSeries settings load, unified right-viewer setStyle, visibility filter through refresh pipeline
 **UI hint**: yes
 
 ### Phase 6: State and Series Notes
@@ -92,7 +96,7 @@ Plans:
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
 | 4. Data Foundation and Bug Fixes | 0/3 | Ready to execute | - |
-| 5. Annotation Visual Settings | 0/? | Not started | - |
+| 5. Annotation Visual Settings | 0/3 | Ready to execute | - |
 | 6. State and Series Notes | 0/? | Not started | - |
 | 7. Export Restructure | 0/? | Not started | - |
 | 8. Verification, Documentation, and Polish | 0/? | Not started | - |

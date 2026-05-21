@@ -4,7 +4,7 @@ milestone: v2.0
 milestone_name: Scholarly Refinement
 status: in_progress
 last_updated: "2026-05-21T00:00:00Z"
-last_activity: "2026-05-21 -- Phase 4 executed; 3/3 plans complete (BUG-01/02/03 fixed, PERF-01 applied)"
+last_activity: "2026-05-21 -- Phase 5 planned; 3/3 plans verified (vis-settings.js infra, panel UI, main.js wiring)"
 progress:
   total_phases: 5
   completed_phases: 1
@@ -24,10 +24,10 @@ See: .planning/PROJECT.md (updated 2026-05-21)
 
 ## Current Position
 
-Phase: Phase 4 — Data Foundation and Bug Fixes
-Plan: COMPLETE (3/3 plans, 1 wave)
-Status: Phase complete — ready for verification or Phase 5
-Last activity: 2026-05-21 — Phase 4 executed; 04-01 BUG-01/02 server guard+repair (9fd7619), 04-02 BUG-03 optimistic resize sync (7e5e535), 04-03 PERF-01 OSD tuning (fa88b87); all verifications passed
+Phase: Phase 5 — Annotation Visual Settings
+Plan: PLANNED (3/3 plans, 3 waves — ready to execute)
+Status: Phase 5 planned — ready to execute
+Last activity: 2026-05-21 — Phase 5 planned; 05-01 vis-settings.js infra + overlay.js refactor, 05-02 topbar panel UI (HTML/CSS/JS), 05-03 main.js wiring + human verify checkpoint; plan checker passed all 12 dimensions
 
 ## Performance Metrics
 
@@ -157,5 +157,5 @@ Items acknowledged and carried forward:
 ## Session Continuity
 
 Last session: 2026-05-21
-Stopped at: Phase 5 context gathered — panel placement, persistence, colour UX, visibility toggles all decided
-Resume file: `.planning/phases/05-annotation-visual-settings/05-CONTEXT.md`
+Stopped at: Phase 5 planned — 3 plans verified by plan checker (all 12 dimensions PASS)
+Resume file: `.planning/phases/05-annotation-visual-settings/05-01-PLAN.md`
