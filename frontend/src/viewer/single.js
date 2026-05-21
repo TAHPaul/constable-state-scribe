@@ -84,13 +84,23 @@ export function createViewer(containerId, dziUrl) {
         showNavigator: false,
         animationTime: 0.3,
         springStiffness: 10,
-        blendTime: 0.1,
+        blendTime: 0,  // PERF-01: no crossfade (was 0.1); researchers prefer instant tile appearance
         // OSD 6.x: default drawer is 'auto' (WebGL if available, else canvas)
         // Suppress missing icon errors — openseadragon-images/ not vendored in Phase 1
         showZoomControl: false,
         showHomeControl: false,
         showFullPageControl: false,
         showSequenceControl: false,
+
+        // PERF-01: tile-load tuning for SMB/network-mounted HIROX tile sources.
+        // Increase imageLoaderLimit to 6–8 on a fast Gigabit LAN.
+        // Decrease maxImageCacheCount if memory pressure is observed.
+        imageLoaderLimit: 4,         // max concurrent tile requests; SMB stalls on many parallel opens
+        maxImageCacheCount: 500,     // tiles held in browser memory; reduces re-fetch on pan/zoom across 20+ states
+        immediateRender: true,       // show coarser tile immediately while fine tiles load — critical on slow network
+        timeout: 60000,              // ms per tile job; SMB latency spikes can exceed the 30 s default
+        tileRetryMax: 2,             // retry failed tiles twice; SMB transient errors can recover quickly
+        tileRetryDelay: 1000,        // ms between retries
     });
 
     viewer.addHandler("open-failed", (event) => {
