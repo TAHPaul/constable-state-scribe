@@ -3,10 +3,15 @@
 // Point placement is handled in main.js via OSD canvas-click (Plan 04).
 // CRITICAL: Annotorious rectangle geometry from createAnnotation is ALREADY in image pixel space
 // for createOSDAnnotator — no coordinate conversion required (RESEARCH.md Pitfall 1).
+//
+// Style function is now delegated to vis-settings.js (Plan 05-01).
+// P14 guard: _anno.setStyle always called with getStyleFunction() — same named reference.
+
+import { getStyleFunction, setLinkedIdSet } from "../vis-settings.js";
 
 let _anno = null;      // Annotorious annotator instance
 let _viewer = null;    // OSD viewer instance
-let _linkedIds = new Set();  // IDs of linked annotations for setStyle
+let _linkedIds = new Set();  // IDs of linked annotations — local bookkeeping for add/remove
 
 // Tracks the pending createAnnotation listener per anno instance so cancelRectangleToolOn
 // can remove it without needing a closure reference from the caller.
@@ -21,22 +26,17 @@ export function initOverlay(viewer) {
         drawingEnabled: false,
         theme: "dark",
     });
-    _anno.setStyle(_styleFunction);
+    _anno.setStyle(getStyleFunction());
     return _anno;
-}
-
-function _styleFunction(annotation) {
-    if (_linkedIds.has(annotation.id)) {
-        return { fill: "#5b9bd5", fillOpacity: 0.12, stroke: "#5b9bd5", strokeWidth: 2 };
-    }
-    return { fill: "#c89a3a", fillOpacity: 0.08, stroke: "#c89a3a", strokeWidth: 2 };
 }
 
 // Update linked IDs set and refresh style.
 // Call this whenever annotations change (after load or after add/update/remove).
 export function setLinkedIds(linkedAnnotationIds) {
     _linkedIds = new Set(linkedAnnotationIds);
-    if (_anno) _anno.setStyle(_styleFunction);
+    // Keep the shared vis-settings classification set in lock-step
+    setLinkedIdSet(linkedAnnotationIds);
+    if (_anno) _anno.setStyle(getStyleFunction());
 }
 
 // Load a set of annotation records onto the Annotorious overlay (replaces current shapes).
@@ -58,7 +58,9 @@ export function addAnnotoriousShape(record) {
     if (shape) _anno.addAnnotation(shape);
     if (record.linked_annotation_id !== null) {
         _linkedIds.add(record.id);
-        _anno.setStyle(_styleFunction);
+        // Keep shared vis-settings classification set in sync when a new linked shape is added
+        setLinkedIdSet([..._linkedIds]);
+        _anno.setStyle(getStyleFunction());
     }
 }
 
@@ -67,6 +69,20 @@ export function removeAnnotoriousShape(id) {
     if (!_anno) return;
     _anno.removeAnnotation(id);
     _linkedIds.delete(id);
+    // Keep shared vis-settings classification set in sync when a linked shape is removed
+    setLinkedIdSet([..._linkedIds]);
+}
+
+/**
+ * Re-trigger style render on the left-viewer Annotorious instance.
+ * Callers should mutate the params object from vis-settings.getStyleParams() before
+ * calling this. The params argument is ignored at this layer — vis-settings.js owns
+ * the params reference. Used by Plan 02 panel UI to repaint after settings changes.
+ *
+ * @param {Object} [_params] - Ignored; mutation goes through getStyleParams()
+ */
+export function setStyleParams(_params) {
+    if (_anno) _anno.setStyle(getStyleFunction());
 }
 
 // Activate rectangle drawing mode. Returns a promise that resolves with
