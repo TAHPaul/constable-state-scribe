@@ -4,11 +4,11 @@ milestone: v2.0
 milestone_name: Scholarly Refinement
 status: planning
 last_updated: "2026-05-21T00:00:00Z"
-last_activity: "2026-05-21 -- Phase 4 context gathered; all 4 gray areas discussed and decisions captured"
+last_activity: "2026-05-21 -- Phase 4 planned; 3 plans in 1 wave; verification passed"
 progress:
   total_phases: 5
   completed_phases: 0
-  total_plans: 0
+  total_plans: 3
   completed_plans: 0
   percent: 0
 ---
@@ -24,10 +24,10 @@ See: .planning/PROJECT.md (updated 2026-05-21)
 
 ## Current Position
 
-Phase: Not started (roadmap created; ready to plan Phase 4)
-Plan: —
-Status: Roadmap created
-Last activity: 2026-05-21 — v2.0 roadmap written; Phases 4–8 defined; all 23 requirements mapped
+Phase: Phase 4 — Data Foundation and Bug Fixes
+Plan: Ready to execute (3 plans, 1 wave)
+Status: Ready to execute
+Last activity: 2026-05-21 — Phase 4 planned; 3 plans created (04-01: BUG-01/02 server guard + repair, 04-02: BUG-03 resize sync, 04-03: PERF-01 OSD tuning); verification passed
 
 ## Performance Metrics
 
