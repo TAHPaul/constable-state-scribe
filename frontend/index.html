@@ -15,6 +15,7 @@
   <link rel="stylesheet" href="/src/styles/sidebar.css">
   <link rel="stylesheet" href="/src/styles/comparison.css">
   <link rel="stylesheet" href="/src/styles/export.css">
+  <link rel="stylesheet" href="/src/styles/vis-settings.css">
   <!-- Annotorious CSS (sets default shape styles; overridden by setStyle JS) -->
   <link rel="stylesheet" href="/vendor/annotorious-openseadragon.css">
 
@@ -39,7 +40,15 @@
       <!-- Compare button — toggles comparison mode; wired by main.js -->
       <button id="compare-btn" aria-pressed="false">Compare</button>
       <button id="reorder-btn">Reorder States</button>
+      <button id="vis-settings-btn" class="annot-tool-btn" type="button" aria-haspopup="true" aria-expanded="false" aria-controls="vis-settings-panel" title="Annotation visual settings" aria-label="Annotation visual settings">&#x2699;</button>
     </header>
+
+    <!-- Annotation Visual Settings dropdown panel — populated by vis-settings.js initVisSettings() -->
+    <div id="vis-settings-panel" class="vis-settings-panel" role="dialog" aria-label="Annotation visual settings" hidden>
+      <div class="vis-settings-section" id="vis-settings-opacity-section"></div>
+      <div class="vis-settings-section" id="vis-settings-color-section"></div>
+      <div class="vis-settings-section" id="vis-settings-visibility-section"></div>
+    </div>
 
     <!-- viewer-area: flex row containing the split viewer area + sidebar (Phase 2 layout) -->
     <div id="viewer-area">
