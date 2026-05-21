@@ -1,0 +1,186 @@
+/* vis-settings.css — annotation visual-settings dropdown panel */
+
+/* ---------------------------------------------------------------------------
+   Panel container — positioned below #topbar, right-aligned
+   --------------------------------------------------------------------------- */
+
+.vis-settings-panel {
+  position: absolute;
+  top: var(--topbar-height);
+  right: var(--space-md);
+  z-index: 100;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: 3px;
+  padding: var(--space-md);
+  min-width: 280px;
+  max-width: 320px;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.4);
+  display: none;
+}
+
+/* Open state: remove the hidden/none state and show as flex column */
+.vis-settings-panel.is-open {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-md);
+}
+
+/* Override [hidden] UA default so CSS display:flex takes effect even if hidden attr lingers */
+.vis-settings-panel[hidden].is-open {
+  display: flex;
+}
+
+/* ---------------------------------------------------------------------------
+   Trigger button active state — mirrors .annot-tool-btn[aria-pressed="true"]
+   --------------------------------------------------------------------------- */
+
+#vis-settings-btn[aria-expanded="true"] {
+  background: var(--color-accent-tint);
+  border-color: var(--color-accent);
+  color: var(--color-accent-text);
+}
+
+/* ---------------------------------------------------------------------------
+   Section — flex column; sections after the first get a top border divider
+   --------------------------------------------------------------------------- */
+
+.vis-settings-section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-sm);
+}
+
+.vis-settings-section + .vis-settings-section {
+  padding-top: var(--space-sm);
+  border-top: 1px solid var(--color-border-subtle);
+}
+
+/* Section label — matches .export-scope-label style */
+.vis-settings-label {
+  display: block;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--color-text-secondary);
+}
+
+/* ---------------------------------------------------------------------------
+   Row — used for slider+value, toggle+label, swatch+label pairs
+   --------------------------------------------------------------------------- */
+
+.vis-settings-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+  justify-content: space-between;
+}
+
+.vis-settings-row label {
+  font-size: 13px;
+  color: var(--color-text-primary);
+  flex: 1;
+}
+
+/* ---------------------------------------------------------------------------
+   Opacity slider
+   --------------------------------------------------------------------------- */
+
+.vis-settings-slider {
+  flex: 1;
+  accent-color: var(--color-accent);
+  height: 4px;
+  cursor: pointer;
+}
+
+.vis-settings-slider-value {
+  font-size: 12px;
+  color: var(--color-text-secondary);
+  min-width: 36px;
+  text-align: right;
+}
+
+/* ---------------------------------------------------------------------------
+   Toggle checkbox
+   --------------------------------------------------------------------------- */
+
+.vis-settings-toggle {
+  accent-color: var(--color-accent);
+  cursor: pointer;
+  width: 16px;
+  height: 16px;
+  flex-shrink: 0;
+}
+
+/* ---------------------------------------------------------------------------
+   Colour swatch input (native input[type="color"])
+   --------------------------------------------------------------------------- */
+
+.vis-settings-swatch {
+  width: 28px;
+  height: 24px;
+  padding: 0;
+  border: 1px solid var(--color-border);
+  border-radius: 3px;
+  cursor: pointer;
+  background: none;
+  flex-shrink: 0;
+}
+
+/* ---------------------------------------------------------------------------
+   Colour-mode segmented control — mirrors .export-scope-toggle pattern
+   --------------------------------------------------------------------------- */
+
+.vis-settings-colormode {
+  display: flex;
+  gap: var(--space-xs);
+}
+
+.vis-settings-colormode-btn {
+  background: var(--color-surface-raised);
+  color: var(--color-text-primary);
+  border: 1px solid var(--color-border);
+  border-radius: 3px;
+  padding: 4px 10px;
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+  flex: 1;
+}
+
+.vis-settings-colormode-btn:hover {
+  background: var(--color-border);
+}
+
+.vis-settings-colormode-btn.is-active {
+  background: var(--color-accent-tint);
+  border-color: var(--color-accent);
+  color: var(--color-accent-text);
+}
+
+/* ---------------------------------------------------------------------------
+   Tag swatch row — flex-wrap container for per-tag colour inputs
+   --------------------------------------------------------------------------- */
+
+.vis-settings-tag-swatch-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-sm);
+}
+
+/* Individual tag swatch item — flex column with label above swatch */
+.vis-settings-tag-swatch {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-xs);
+}
+
+.vis-settings-tag-swatch-label {
+  font-size: 11px;
+  color: var(--color-text-secondary);
+  max-width: 60px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  text-align: center;
+}
