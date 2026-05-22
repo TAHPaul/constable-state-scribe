@@ -15,7 +15,7 @@
 
 - [x] **Phase 4: Data Foundation and Bug Fixes** — Fix annotation ID numbering, resize sync reliability, and OSD performance configuration
 - [x] **Phase 5: Annotation Visual Settings** — Full Annotation Settings panel: opacity, colour groups, visibility toggles, outline-only mode, session persistence
-- [ ] **Phase 6: State and Series Notes** — Structured metadata fields and free-text notes per state and per series
+- [x] **Phase 6: State and Series Notes** — Structured metadata fields and free-text notes per state and per series
 - [ ] **Phase 7: Export Restructure** — Per-annotation crops, quality setting, new folder hierarchy, metadata in export, SHA-256 manifest
 - [ ] **Phase 8: Verification, Documentation, and Polish** — Verify reordering and series-add behaviour; update user-facing documentation
 
@@ -68,7 +68,7 @@ Plans:
 Plans:
 - [x] 06-01-PLAN.md — Server data model migration (v1 flat-list → v2 keyed object) and new GET/PUT notes routes; project.py state_metadata_fields defaults
 - [x] 06-02-PLAN.md — Frontend notes.js module and notes.css: panel, tabs, fields, save button, dirty-state guard, all public exports
-- [ ] 06-03-PLAN.md — main.js + index.html integration: CSS link, topbar button, panel div, import wiring, all four loadSeries call sites
+- [x] 06-03-PLAN.md — main.js + index.html integration: CSS link, topbar button, panel div, import wiring, all four loadSeries call sites
 **UI hint**: yes
 
 ### Phase 7: Export Restructure
@@ -101,6 +101,6 @@ Plans:
 |-------|----------------|--------|-----------|
 | 4. Data Foundation and Bug Fixes | 3/3 | Complete | 2026-05-21 |
 | 5. Annotation Visual Settings | 3/3 | Complete | 2026-05-22 |
-| 6. State and Series Notes | 2/3 | In progress | - |
+| 6. State and Series Notes | 3/3 | Complete | 2026-05-22 |
 | 7. Export Restructure | 0/? | Not started | - |
 | 8. Verification, Documentation, and Polish | 0/? | Not started | - |

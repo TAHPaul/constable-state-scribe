@@ -51,9 +51,9 @@ All v1 requirements are satisfied. See [v1 archive](.planning/milestones/v1-ROAD
 
 ### State and Series Notes (META)
 
-- [ ] **META-01**: User can record structured metadata per state (Shirley catalogue ref, paper type, condition, inking, watermark, edition/proof designation)
-- [ ] **META-02**: User can add a free-text notes area per state for general observations not tied to a local annotation
-- [ ] **META-03**: User can add a free-text notes area per series
+- [x] **META-01**: User can record structured metadata per state (Shirley catalogue ref, paper type, condition, inking, watermark, edition/proof designation)
+- [x] **META-02**: User can add a free-text notes area per state for general observations not tied to a local annotation
+- [x] **META-03**: User can add a free-text notes area per series
 
 ### Export Improvements (EXPORT, continued)
 
@@ -111,9 +111,9 @@ All v1 requirements are satisfied. See [v1 archive](.planning/milestones/v1-ROAD
 | VIS-04 | Phase 5 | Pending |
 | VIS-05 | Phase 5 | Pending |
 | VIS-06 | Phase 5 | Pending |
-| META-01 | Phase 6 | In progress (06-01 + 06-02 complete; 06-03 pending) |
-| META-02 | Phase 6 | In progress (06-01 + 06-02 complete; 06-03 pending) |
-| META-03 | Phase 6 | In progress (06-01 + 06-02 complete; 06-03 pending) |
+| META-01 | Phase 6 | Complete (06-01 + 06-02 + 06-03) |
+| META-02 | Phase 6 | Complete (06-01 + 06-02 + 06-03) |
+| META-03 | Phase 6 | Complete (06-01 + 06-02 + 06-03) |
 | EXPORT-03 | Phase 7 | Pending |
 | EXPORT-04 | Phase 7 | Pending |
 | EXPORT-05 | Phase 7 | Pending |
@@ -133,4 +133,4 @@ All v1 requirements are satisfied. See [v1 archive](.planning/milestones/v1-ROAD
 
 ---
 *Requirements defined: 2026-05-21*
-*Last updated: 2026-05-22 — META-01/02/03 status updated to In progress after Phase 6 Plans 01+02 complete*
+*Last updated: 2026-05-22 — META-01/02/03 marked Complete after Phase 6 Plan 03 executed*
