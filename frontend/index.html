@@ -16,6 +16,7 @@
   <link rel="stylesheet" href="/src/styles/comparison.css">
   <link rel="stylesheet" href="/src/styles/export.css">
   <link rel="stylesheet" href="/src/styles/vis-settings.css">
+  <link rel="stylesheet" href="/src/styles/notes.css">
   <!-- Annotorious CSS (sets default shape styles; overridden by setStyle JS) -->
   <link rel="stylesheet" href="/vendor/annotorious-openseadragon.css">
 
@@ -41,6 +42,7 @@
       <button id="compare-btn" aria-pressed="false">Compare</button>
       <button id="reorder-btn">Reorder States</button>
       <button id="vis-settings-btn" class="annot-tool-btn" type="button" aria-haspopup="true" aria-expanded="false" aria-controls="vis-settings-panel" title="Annotation visual settings" aria-label="Annotation visual settings">&#x2699;</button>
+      <button id="notes-btn" class="annot-tool-btn" type="button" aria-haspopup="true" aria-expanded="false" aria-controls="notes-panel" title="State and series notes" aria-label="State and series notes">&#x1F5D2;</button>
     </header>
 
     <!-- Annotation Visual Settings dropdown panel — populated by vis-settings.js initVisSettings() -->
@@ -49,6 +51,7 @@
       <div class="vis-settings-section" id="vis-settings-color-section"></div>
       <div class="vis-settings-section" id="vis-settings-visibility-section"></div>
     </div>
+    <div id="notes-panel" class="notes-panel" role="dialog" aria-label="State and series notes" hidden></div>
 
     <!-- viewer-area: flex row containing the split viewer area + sidebar (Phase 2 layout) -->
     <div id="viewer-area">
