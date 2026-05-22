@@ -312,6 +312,17 @@ function _enterComparisonMode() {
         const { createOSDAnnotator } = window.AnnotoriousOSD;
         annoRight = createOSDAnnotator(viewerRight, { drawingEnabled: false, theme: "dark" });
         annoRight.setStyle(getStyleFunction());
+        // Force Annotorious SVG repaint when wireViewportSync updates the right viewer's viewport
+        // programmatically — without this, non-scaling-stroke only applies on user interaction.
+        let _annoRightRedrawPending = false;
+        viewerRight.addHandler("update-viewport", () => {
+            if (_annoRightRedrawPending || !annoRight) return;
+            _annoRightRedrawPending = true;
+            requestAnimationFrame(() => {
+                if (annoRight) annoRight.setStyle(getStyleFunction());
+                _annoRightRedrawPending = false;
+            });
+        });
         // Wire click handler so right-pane shapes are clickable (CR-03)
         annoRight.on("clickAnnotation", (annotatoriousAnnot) => {
             const record = getAnnotationById(annotatoriousAnnot.id);
@@ -617,6 +628,18 @@ async function init() {
 
     // Create OSD viewer (no initial URL — loaded after API returns first state)
     viewer = createViewer("osd-viewer", null);
+    // Force Annotorious SVG repaint when wireViewportSync updates the left viewer's viewport
+    // programmatically (left viewer becomes the secondary when the right pane is active).
+    let _annoLeftRedrawPending = false;
+    viewer.addHandler("update-viewport", () => {
+        if (_annoLeftRedrawPending) return;
+        _annoLeftRedrawPending = true;
+        requestAnimationFrame(() => {
+            const anno = getAnno();
+            if (anno) anno.setStyle(getStyleFunction());
+            _annoLeftRedrawPending = false;
+        });
+    });
 
     // Init Annotorious after first viewer open event
     viewer.addHandler("open", function initAnnotorious() {
