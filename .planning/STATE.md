@@ -2,15 +2,15 @@
 gsd_state_version: 1.0
 milestone: v2.0
 milestone_name: — Scholarly Refinement
-status: ready
-stopped_at: ~
-last_updated: "2026-05-22T15:00:00.000Z"
-last_activity: "2026-05-22 — Phase 6 complete: 3/3 plans, 14/14 automated checks, human-verified. Code review findings resolved (CR-01 selector scope, CR-02 series guard, WR-01/02 null+Escape guards, WR-03 TOCTOU, IN-01). Next: Phase 7 Export Restructure."
+status: completed
+stopped_at: Phase 7 context gathered
+last_updated: "2026-05-22T14:25:47.373Z"
+last_activity: 2026-05-22 — Phase 6 complete. Notes panel verified end-to-end (14/14 automated). Code review findings resolved. Phase 7 (Export Restructure) is next.
 progress:
   total_phases: 5
   completed_phases: 3
-  total_plans: 12
-  completed_plans: 12
+  total_plans: 9
+  completed_plans: 9
   percent: 60
 ---
 
@@ -178,6 +178,6 @@ Items acknowledged and carried forward:
 
 ## Session Continuity
 
-Last session: 2026-05-22T11:43:00.000Z
-Stopped at: Completed 06-03-PLAN.md — at human-verify checkpoint for notes panel end-to-end
-Resume file: None
+Last session: 2026-05-22T14:25:47.364Z
+Stopped at: Phase 7 context gathered
+Resume file: .planning/phases/07-export-restructure/07-CONTEXT.md
