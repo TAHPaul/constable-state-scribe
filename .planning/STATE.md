@@ -4,14 +4,14 @@ milestone: v2.0
 milestone_name: — Scholarly Refinement
 status: ready
 stopped_at: ~
-last_updated: "2026-05-22T11:43:00.000Z"
-last_activity: "2026-05-22 — Phase 6 Plan 03 complete: notes.js wired into main.js (import + 4 call sites) and index.html (CSS link, #notes-btn, #notes-panel). Notes panel end-to-end functional."
+last_updated: "2026-05-22T15:00:00.000Z"
+last_activity: "2026-05-22 — Phase 6 complete: 3/3 plans, 14/14 automated checks, human-verified. Code review findings resolved (CR-01 selector scope, CR-02 series guard, WR-01/02 null+Escape guards, WR-03 TOCTOU, IN-01). Next: Phase 7 Export Restructure."
 progress:
   total_phases: 5
-  completed_phases: 2
+  completed_phases: 3
   total_plans: 12
   completed_plans: 12
-  percent: 50
+  percent: 60
 ---
 
 # Project State
@@ -25,10 +25,10 @@ See: .planning/PROJECT.md (updated 2026-05-21)
 
 ## Current Position
 
-Phase: Phase 6 — State and Series Notes
-Plan: 06-03 complete; Phase 6 complete
-Status: Phase 6 done — awaiting human-verify checkpoint for notes panel end-to-end
-Last activity: 2026-05-22 — Phase 6 Plan 03 executed: notes.js wired into main.js (import + initNotesPanel, notesOnSeriesChange, confirmStateSwitch, notesOnStateChange x2), index.html updated with CSS link + #notes-btn + #notes-panel
+Phase: Phase 7 — Export Restructure
+Plan: Not started — run /gsd-discuss-phase 7 or /gsd-plan-phase 7 to begin
+Status: Ready — Phase 6 complete, Phase 7 is next
+Last activity: 2026-05-22 — Phase 6 complete. Notes panel verified end-to-end (14/14 automated). Code review findings resolved. Phase 7 (Export Restructure) is next.
 
 ## Performance Metrics
 
