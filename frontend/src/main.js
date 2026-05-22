@@ -3,7 +3,8 @@
 
 import { createViewer, createDebugOverlay, setDebugOverlayVisible, loadState, resetViewport } from "./viewer/single.js";
 import { wireViewportSync } from "./viewer/sync.js";
-import { getSeries, getStates, postAnnotation, putAnnotation } from "./api/client.js";
+import { getSeries, getStates, getProjectJson, postAnnotation, putAnnotation } from "./api/client.js";
+import { initVisSettings, applyStyle, computeVisibleAnnotations, loadSettingsForSeries, rebuildPanelForVocabulary, getStyleFunction, setLinkedIdSet } from "./vis-settings.js";
 import {
     populateSeriesDropdown,
     onSeriesSelectChange,
@@ -33,6 +34,8 @@ let _activePaneSide = "left";    // "left" or "right"
 let _leftPaneClickHandler = null;
 let _linkedAnnotationIds = new Set(); // for right-pane Annotorious style function
 let _broadcastChannel = null;   // BroadcastChannel to pop-out window; initialised in init() for main-window path
+let _onComparisonModeChange = null;  // injected by initVisSettings registerComparisonModeListener (Plan 05)
+let _currentVocabulary = null;       // vocabulary captured from loadSeries; read by getVocabulary() closure in initVisSettings
 
 // Escape HTML special characters to prevent XSS when interpolating into innerHTML (CR-05)
 function _escapeHtml(str) {
@@ -42,14 +45,6 @@ function _escapeHtml(str) {
         .replace(/>/g, "&gt;")
         .replace(/"/g, "&quot;")
         .replace(/'/g, "&#39;");
-}
-
-// Shared style function for right-viewer Annotorious instance
-// Uses _linkedAnnotationIds Set populated in _refreshRightAnnotations
-function _annotoriousStyleFn(annotation) {
-    return _linkedAnnotationIds.has(annotation.id)
-        ? { fill: "#5b9bd5", fillOpacity: 0.12, stroke: "#5b9bd5", strokeWidth: 2 }
-        : { fill: "#c89a3a", fillOpacity: 0.08, stroke: "#c89a3a", strokeWidth: 2 };
 }
 
 // Push the current left-state annotation list to the pop-out sidebar window.
@@ -86,7 +81,10 @@ async function _refreshAnnotations(stateId) {
     if (!currentSeriesId) return;
     await loadAnnotations(currentSeriesId);
     const stateAnnots = getAnnotationsForState(stateId);
-    setOverlayAnnotations(stateAnnots);
+    // Filter overlay through visibility settings; sidebar remains unfiltered so researcher can
+    // re-show hidden annotations via the panel toggles (D-09, T-05P3-05 accepted risk).
+    const visibleStateAnnots = computeVisibleAnnotations(stateAnnots, currentLeftStateId, currentRightStateId);
+    setOverlayAnnotations(visibleStateAnnots);
     if (isComparisonMode) {
         // Comparison mode: render both-state sidebar if right state is loaded
         if (currentRightStateId) {
@@ -128,13 +126,17 @@ async function _refreshRightAnnotations(stateId) {
     if (!currentSeriesId || !annoRight) return;
     await loadAnnotations(currentSeriesId);
     const stateAnnots = getAnnotationsForState(stateId);
+    // Filter overlay through visibility settings (D-09); bookkeeping uses full unfiltered set
+    const visibleStateAnnots = computeVisibleAnnotations(stateAnnots, currentLeftStateId, stateId);
     // Clear before re-populating — prevents stale IDs from previous right-pane states (CR-04)
     _linkedAnnotationIds.clear();
     stateAnnots.filter(a => a.linked_annotation_id !== null).forEach(a => _linkedAnnotationIds.add(a.id));
-    // Render shapes on right Annotorious
-    const shapes = stateAnnots.map(buildAnnotoriousShape).filter(Boolean);
+    // Sync shared linked-id classification set in vis-settings so style function has current data
+    setLinkedIdSet([..._linkedAnnotationIds]);
+    // Render shapes on right Annotorious (filtered set only)
+    const shapes = visibleStateAnnots.map(buildAnnotoriousShape).filter(Boolean);
     annoRight.setAnnotations(shapes);
-    annoRight.setStyle(_annotoriousStyleFn);
+    annoRight.setStyle(getStyleFunction());
     // In comparison mode, always render the dual-state sidebar after right-pane refresh
     if (currentLeftStateId) {
         const leftAnnots = getAnnotationsForState(currentLeftStateId);
@@ -272,7 +274,7 @@ function _enterComparisonMode() {
         viewerRight.removeHandler("open", initAnnoRight);
         const { createOSDAnnotator } = window.AnnotoriousOSD;
         annoRight = createOSDAnnotator(viewerRight, { drawingEnabled: false, theme: "dark" });
-        annoRight.setStyle(_annotoriousStyleFn);
+        annoRight.setStyle(getStyleFunction());
         // Wire click handler so right-pane shapes are clickable (CR-03)
         annoRight.on("clickAnnotation", (annotatoriousAnnot) => {
             const record = getAnnotationById(annotatoriousAnnot.id);
@@ -343,6 +345,7 @@ function _enterComparisonMode() {
 
     _setActivePaneSide("left");
     _updateStateLabel();
+    if (_onComparisonModeChange) _onComparisonModeChange(true);
 }
 
 function _exitComparisonMode() {
@@ -388,6 +391,7 @@ function _exitComparisonMode() {
         });
     }
     _broadcastAnnotations();
+    if (_onComparisonModeChange) _onComparisonModeChange(false);
 }
 
 // Create two linked annotation records (one per state) and open the left record
@@ -496,12 +500,34 @@ async function loadSeries(seriesId) {
     if (isComparisonMode) _exitComparisonMode();
     currentSeriesId = seriesId;
     undoClearStack();  // clear undo history when switching series
+
+    // Fetch project.json (for vocabulary) and states in parallel; degrade gracefully on failure (T-05P3-03)
     let states = [];
-    try {
-        states = await getStates(seriesId);
-    } catch (err) {
-        console.error("Failed to load states:", err);
+    const [projectJsonResult, statesResult] = await Promise.allSettled([
+        getProjectJson(),
+        getStates(seriesId),
+    ]);
+
+    const projectJson = projectJsonResult.status === "fulfilled" ? projectJsonResult.value : {};
+    states = statesResult.status === "fulfilled" ? statesResult.value : [];
+
+    if (projectJsonResult.status === "rejected") {
+        console.error("Failed to load project.json:", projectJsonResult.reason);
     }
+    if (statesResult.status === "rejected") {
+        console.error("Failed to load states:", statesResult.reason);
+    }
+
+    // Extract vocabulary; fall back to defaults so tag-colour mode always has entries
+    const vocabulary = projectJson.vocabulary || ["burnishing", "reworking", "degradation"];
+    _currentVocabulary = vocabulary;
+
+    // Load per-series settings, rebuild tag swatch row, and apply style to both viewers
+    // BEFORE the first _refreshAnnotations call so the overlay opens with correct colours
+    loadSettingsForSeries(seriesId, vocabulary);
+    rebuildPanelForVocabulary();
+    applyStyle(getAnno(), annoRight);
+
     currentStates = states;
 
     const firstState = states[0] || null;
@@ -799,6 +825,21 @@ async function init() {
     initExportPanel({
         getSeriesId: () => currentSeriesId,
         getStateId:  () => currentLeftStateId,
+    });
+
+    initVisSettings({
+        getAnno: () => getAnno(),
+        getAnnoRight: () => annoRight,
+        getCurrentLeftStateId: () => currentLeftStateId,
+        getCurrentRightStateId: () => currentRightStateId,
+        getCurrentSeriesId: () => currentSeriesId,
+        getVocabulary: () => {
+            // Returns vocabulary captured from loadSeries; falls back to defaults.
+            return _currentVocabulary || ["burnishing", "reworking", "degradation"];
+        },
+        refreshLeft: () => { if (currentLeftStateId) _refreshAnnotations(currentLeftStateId); },
+        refreshRight: () => { if (isComparisonMode && currentRightStateId) _refreshRightAnnotations(currentRightStateId); },
+        registerComparisonModeListener: (fn) => { _onComparisonModeChange = fn; },
     });
 
     // Load series list and populate dropdown
