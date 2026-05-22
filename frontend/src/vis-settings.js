@@ -538,6 +538,31 @@ function _renderColorSwatchRow(container) {
             tagRow.appendChild(wrapper);
         });
 
+        // "No tag" fallback swatch — shown for annotations with no tags assigned
+        const noTagWrapper = document.createElement("div");
+        noTagWrapper.className = "vis-settings-tag-swatch";
+
+        const noTagLabel = document.createElement("span");
+        noTagLabel.className = "vis-settings-tag-swatch-label";
+        noTagLabel.textContent = "No tag";
+        noTagLabel.title = "Colour for annotations with no tags";
+
+        const noTagSwatch = document.createElement("input");
+        noTagSwatch.type = "color";
+        noTagSwatch.className = "vis-settings-swatch";
+        noTagSwatch.value = _styleParams.noTagFallbackColor;
+        noTagSwatch.setAttribute("aria-label", "No tag fallback colour");
+
+        noTagSwatch.addEventListener("input", (e) => {
+            _styleParams.noTagFallbackColor = e.target.value;
+            applyStyle(_opts.getAnno(), _opts.getAnnoRight());
+            persistSettings();
+        });
+
+        noTagWrapper.appendChild(noTagLabel);
+        noTagWrapper.appendChild(noTagSwatch);
+        tagRow.appendChild(noTagWrapper);
+
         container.appendChild(tagRow);
     }
 }
