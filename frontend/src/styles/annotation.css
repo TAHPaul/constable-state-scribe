@@ -1,5 +1,15 @@
 /* annotation.css — annotation tool bar, form panel, crosshair, Annotorious pointer-events */
 
+/* Keep annotation stroke widths visually constant regardless of OSD zoom level.
+   Without this, SVG stroke-width scales with the viewport transform and appears
+   thinner at high zoom / thicker at low zoom. */
+.a9s-annotation path,
+.a9s-annotation rect,
+.a9s-annotation ellipse,
+.a9s-annotation circle {
+  vector-effect: non-scaling-stroke;
+}
+
 /* Tool buttons in top bar */
 .annot-tools {
   display: flex;

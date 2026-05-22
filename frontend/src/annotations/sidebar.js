@@ -217,11 +217,6 @@ function _makeComparisonPairItem(leftRecord, rightRecord, onPairClick) {
             <span class="sidebar-item-badge badge-linked">Linked</span>
         </div>
         ${tags.length > 0 ? `<div class="sidebar-item-tags">${tags.map(t => `<span class="tag-chip">${_escapeHtml(t)}</span>`).join("")}</div>` : ""}
-        <div class="sidebar-pair-states">
-            <span class="sidebar-pair-state-label" aria-hidden="true">← ${_escapeHtml(leftRecord.state_id)}</span>
-            <span class="sidebar-pair-state-sep" aria-hidden="true"> · </span>
-            <span class="sidebar-pair-state-label" aria-hidden="true">→ ${_escapeHtml(rightRecord.state_id)}</span>
-        </div>
     `;
 
     const _onClick = () => {
