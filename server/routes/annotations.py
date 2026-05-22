@@ -44,19 +44,41 @@ def _annotations_path(series_id: str) -> Path:
     return series_dir / "annotations.json"
 
 
+def _read_annotations_file(series_id: str) -> dict:
+    """Read the full annotations.json file and return a normalised keyed-object (v2 format).
+
+    Handles both v1 (flat JSON array) and v2 (keyed object with annotations, state_notes,
+    series_notes) files transparently.  Never calls _repair_linked_titles() — that is
+    the responsibility of _load_annotations().
+
+    Returns a dict with keys: "annotations" (list), "state_notes" (dict), "series_notes" (str).
+    When the file does not exist, returns the same structure with empty defaults.
+    """
+    path = _annotations_path(series_id)
+    if not path.exists():
+        return {"annotations": [], "state_notes": {}, "series_notes": ""}
+    try:
+        decoded = json.loads(path.read_text(encoding="utf-8"))
+    except (json.JSONDecodeError, OSError) as e:
+        raise HTTPException(status_code=500, detail=f"Cannot read annotations.json: {e}")
+    if isinstance(decoded, list):
+        # v1 flat-list file — wrap into v2 keyed-object
+        return {"annotations": decoded, "state_notes": {}, "series_notes": ""}
+    # v2 keyed-object — default any missing keys
+    decoded.setdefault("annotations", [])
+    decoded.setdefault("state_notes", {})
+    decoded.setdefault("series_notes", "")
+    return decoded
+
+
 def _load_annotations(series_id: str) -> list:
     """Load annotations list from disk. Returns [] when no file exists.
 
     BUG-02 lazy repair: after loading, calls _repair_linked_titles() to normalise
     any mismatched linked-pair titles and atomically re-saves if changes were made.
     """
-    path = _annotations_path(series_id)
-    if not path.exists():
-        return []
-    try:
-        annotations = json.loads(path.read_text(encoding="utf-8"))
-    except (json.JSONDecodeError, OSError) as e:
-        raise HTTPException(status_code=500, detail=f"Cannot read annotations.json: {e}")
+    data = _read_annotations_file(series_id)
+    annotations = data["annotations"]
     annotations, changed = _repair_linked_titles(annotations)
     if changed:
         _save_annotations(series_id, annotations)
@@ -64,15 +86,18 @@ def _load_annotations(series_id: str) -> list:
 
 
 def _save_annotations(series_id: str, annotations: list):
-    """Atomically write annotations list to disk.
+    """Atomically write annotations list to disk, preserving state_notes and series_notes.
 
-    Writes to .tmp then os.replace() — POSIX atomic; concurrent partial writes
-    cannot corrupt the live file (CLAUDE.md constraint: atomic writes via os.replace()).
+    Reads the current full file via _read_annotations_file() to preserve any notes
+    already stored, replaces the annotations key, then writes atomically via
+    .tmp → os.replace() (CLAUDE.md constraint: atomic writes via os.replace()).
     """
     path = _annotations_path(series_id)
+    full_dict = _read_annotations_file(series_id)
+    full_dict["annotations"] = annotations
     tmp = path.with_suffix(".tmp")
     try:
-        tmp.write_text(json.dumps(annotations, indent=2), encoding="utf-8")
+        tmp.write_text(json.dumps(full_dict, indent=2), encoding="utf-8")
         os.replace(tmp, path)
     except OSError as e:
         raise HTTPException(status_code=500, detail=f"Failed to write annotations.json: {e}")
