@@ -66,7 +66,7 @@ Plans:
   3. User can add a free-text notes area at the series level; text persists and is accessible whenever that series is loaded
 **Plans**: 3 plans
 Plans:
-- [ ] 06-01-PLAN.md — Server data model migration (v1 flat-list → v2 keyed object) and new GET/PUT notes routes; project.py state_metadata_fields defaults
+- [x] 06-01-PLAN.md — Server data model migration (v1 flat-list → v2 keyed object) and new GET/PUT notes routes; project.py state_metadata_fields defaults
 - [ ] 06-02-PLAN.md — Frontend notes.js module and notes.css: panel, tabs, fields, save button, dirty-state guard, all public exports
 - [ ] 06-03-PLAN.md — main.js + index.html integration: CSS link, topbar button, panel div, import wiring, all four loadSeries call sites
 **UI hint**: yes
@@ -101,6 +101,6 @@ Plans:
 |-------|----------------|--------|-----------|
 | 4. Data Foundation and Bug Fixes | 3/3 | Complete | 2026-05-21 |
 | 5. Annotation Visual Settings | 3/3 | Complete | 2026-05-22 |
-| 6. State and Series Notes | 0/3 | Ready for execution | - |
+| 6. State and Series Notes | 1/3 | In progress | - |
 | 7. Export Restructure | 0/? | Not started | - |
 | 8. Verification, Documentation, and Polish | 0/? | Not started | - |

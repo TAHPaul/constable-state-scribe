@@ -4,14 +4,14 @@ milestone: v2.0
 milestone_name: — Scholarly Refinement
 status: ready
 stopped_at: ~
-last_updated: "2026-05-22T12:00:00.000Z"
-last_activity: "2026-05-22 — Phase 6 plans created (06-01, 06-02, 06-03); ready for execution."
+last_updated: "2026-05-22T11:30:00.000Z"
+last_activity: "2026-05-22 — Phase 6 Plan 01 complete: server notes API, v2 data model, _read_annotations_file, GET/PUT notes routes, project.py defaults injection."
 progress:
   total_phases: 5
   completed_phases: 2
-  total_plans: 9
-  completed_plans: 9
-  percent: 40
+  total_plans: 12
+  completed_plans: 10
+  percent: 43
 ---
 
 # Project State
@@ -26,9 +26,9 @@ See: .planning/PROJECT.md (updated 2026-05-21)
 ## Current Position
 
 Phase: Phase 6 — State and Series Notes
-Plan: Plans created (06-01, 06-02, 06-03), ready for execution
-Status: Ready — run /gsd-execute-phase 6 to execute
-Last activity: 2026-05-22 — Phase 6 plans created: 06-01 (server notes API + data model), 06-02 (notes.js module + notes.css), 06-03 (main.js + index.html integration)
+Plan: 06-01 complete; executing 06-02 next
+Status: In progress — 06-02 (notes.js module + notes.css) is next
+Last activity: 2026-05-22 — Phase 6 Plan 01 executed: v2 keyed-object format, _read_annotations_file(), NotesPayload, GET/PUT /api/series/{series_id}/notes, _DEFAULT_STATE_METADATA_FIELDS in project.py
 
 ## Performance Metrics
 
@@ -46,6 +46,7 @@ Last activity: 2026-05-22 — Phase 6 plans created: 06-01 (server notes API + d
 | 02-annotation-comparison | 6 | ~35 min | ~5.8 min |
 | 03-export | 2/2 | ~5 min | ~2.5 min |
 | 04-data-foundation-and-bug-fixes | 3/3 | ~3 min | ~1 min |
+| 06-state-and-series-notes | 1 plan | ~1 min | ~1 min |
 
 **Recent Trend:**
 
@@ -135,6 +136,10 @@ Recent decisions affecting current work:
 - _buildVisibilitySection reads #app.comparison-mode directly at build time — no internal mode flag; rebuild always runs fresh from DOM truth (Plan 05-02)
 - innerHTML = "" used only to clear section anchor containers before rebuild — no user-supplied content; all content built via createElement (XSS hygiene T-05P2-01) (Plan 05-02)
 - rebuildPanelForVocabulary() exported for Plan 03 post-series-load tag swatch refresh; no-op in type color mode (Plan 05-02)
+- v2 keyed-object wraps v1 flat-list transparently via _read_annotations_file(); first _save_annotations() call upgrades file in place — no migration script needed (Plan 06-01)
+- _read_annotations_file() is the single read entry point; both _load_annotations() and PUT notes delegate to it; _repair_linked_titles() remains in _load_annotations() only (Plan 06-01)
+- PUT /api/series/{series_id}/notes writes atomically inline (not via _save_annotations) — handler carries NotesPayload dict, not an annotations list; atomic pattern identical to _save_annotations (Plan 06-01)
+- GET /api/project-json injects _DEFAULT_STATE_METADATA_FIELDS at response time only — no disk write on GET; PUT /api/project-json persists if user saves (Plan 06-01)
 
 ### Quick Tasks Completed
 
@@ -166,6 +171,6 @@ Items acknowledged and carried forward:
 
 ## Session Continuity
 
-Last session: 2026-05-22T09:26:36.346Z
-Stopped at: context exhaustion at 75% (2026-05-22)
+Last session: 2026-05-22T11:30:00.000Z
+Stopped at: Completed 06-01-PLAN.md
 Resume file: None
