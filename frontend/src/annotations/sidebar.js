@@ -94,8 +94,10 @@ export function highlightSidebarItem(annotationId) {
  * @param {Array}  opts.rightAnnotations — all annotations for right state
  * @param {string} opts.leftStateId      — label for left state section
  * @param {string} opts.rightStateId     — label for right state section
- * @param {Function} opts.onLeftItemClick  — callback(record) for left-state items
- * @param {Function} opts.onRightItemClick — callback(record) for right-state items
+ * @param {Function} opts.onLeftItemClick  — callback(record) for unpaired left-state items
+ * @param {Function} opts.onRightItemClick — callback(record) for unpaired right-state items
+ * @param {Function} [opts.onPairClick]   — callback(leftRecord, rightRecord) for linked pairs;
+ *   pans both viewers and opens the form. Falls back to onLeftItemClick if omitted.
  */
 export function renderComparisonSidebarList({
     leftAnnotations,
@@ -104,6 +106,7 @@ export function renderComparisonSidebarList({
     rightStateId,
     onLeftItemClick,
     onRightItemClick,
+    onPairClick,
 } = {}) {
     const listEl = document.querySelector(".sidebar-list");
     const countEl = document.querySelector(".sidebar-count");
@@ -156,7 +159,7 @@ export function renderComparisonSidebarList({
     if (linkedPairs.length > 0) {
         listEl.appendChild(_makeSectionHeader("Linked Pairs"));
         for (const { left, right } of linkedPairs) {
-            listEl.appendChild(_makeComparisonPairItem(left, right, onLeftItemClick, onRightItemClick));
+            listEl.appendChild(_makeComparisonPairItem(left, right, onPairClick || ((l) => onLeftItemClick?.(l))));
         }
     }
 
@@ -197,10 +200,12 @@ function _makeEmptyNotice(text) {
     return li;
 }
 
-function _makeComparisonPairItem(leftRecord, rightRecord, onLeftClick, onRightClick) {
+function _makeComparisonPairItem(leftRecord, rightRecord, onPairClick) {
     const li = document.createElement("li");
     li.className = "sidebar-item sidebar-item--pair";
     li.setAttribute("role", "listitem");
+    li.setAttribute("tabindex", "0");
+    li.dataset.annotationId = leftRecord.id;
 
     const sharedTitle = leftRecord.fields?.title?.trim() || rightRecord.fields?.title?.trim() || "Untitled";
     const tags = leftRecord.fields?.tags || [];
@@ -212,26 +217,19 @@ function _makeComparisonPairItem(leftRecord, rightRecord, onLeftClick, onRightCl
             <span class="sidebar-item-badge badge-linked">Linked</span>
         </div>
         ${tags.length > 0 ? `<div class="sidebar-item-tags">${tags.map(t => `<span class="tag-chip">${_escapeHtml(t)}</span>`).join("")}</div>` : ""}
-        <div class="sidebar-pair-jump-row">
-            <button class="sidebar-pair-jump" data-side="left" aria-label="Jump to left state: ${_escapeHtml(leftRecord.state_id)}">
-                ← ${_escapeHtml(leftRecord.state_id)}
-            </button>
-            <button class="sidebar-pair-jump" data-side="right" aria-label="Jump to right state: ${_escapeHtml(rightRecord.state_id)}">
-                → ${_escapeHtml(rightRecord.state_id)}
-            </button>
+        <div class="sidebar-pair-states">
+            <span class="sidebar-pair-state-label" aria-hidden="true">← ${_escapeHtml(leftRecord.state_id)}</span>
+            <span class="sidebar-pair-state-sep" aria-hidden="true"> · </span>
+            <span class="sidebar-pair-state-label" aria-hidden="true">→ ${_escapeHtml(rightRecord.state_id)}</span>
         </div>
     `;
 
-    li.querySelector("[data-side='left']").addEventListener("click", (e) => {
-        e.stopPropagation();
+    const _onClick = () => {
         highlightSidebarItem(leftRecord.id);
-        if (onLeftClick) onLeftClick(leftRecord);
-    });
-    li.querySelector("[data-side='right']").addEventListener("click", (e) => {
-        e.stopPropagation();
-        highlightSidebarItem(rightRecord.id);
-        if (onRightClick) onRightClick(rightRecord);
-    });
+        if (onPairClick) onPairClick(leftRecord, rightRecord);
+    };
+    li.addEventListener("click", _onClick);
+    li.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); _onClick(); } });
 
     return li;
 }

@@ -4,7 +4,7 @@
 import { createViewer, createDebugOverlay, setDebugOverlayVisible, loadState, resetViewport } from "./viewer/single.js";
 import { wireViewportSync } from "./viewer/sync.js";
 import { getSeries, getStates, getProjectJson, postAnnotation, putAnnotation } from "./api/client.js";
-import { initVisSettings, applyStyle, computeVisibleAnnotations, loadSettingsForSeries, rebuildPanelForVocabulary, getStyleFunction, setLinkedIdSet } from "./vis-settings.js";
+import { initVisSettings, applyStyle, computeVisibleAnnotations, loadSettingsForSeries, rebuildPanel, rebuildPanelForVocabulary, getStyleFunction, setLinkedIdSet } from "./vis-settings.js";
 import {
     populateSeriesDropdown,
     onSeriesSelectChange,
@@ -107,6 +107,14 @@ async function _refreshAnnotations(stateId) {
                     openForm(record);
                     highlightSidebarItem(record.id);
                 },
+                onPairClick: (leftRecord, rightRecord) => {
+                    _jumpToAnnotation(viewer, leftRecord);
+                    _jumpToAnnotation(viewerRight, rightRecord);
+                    updateFormContext(currentSeriesId, currentLeftStateId);
+                    openForm(leftRecord);
+                    highlightSidebarItem(leftRecord.id);
+                    applyStyle(getAnno(), annoRight);
+                },
             });
         }
         // If right not loaded yet, fall through to single-state render below
@@ -164,6 +172,14 @@ async function _refreshRightAnnotations(stateId) {
                 openForm(record);
                 highlightSidebarItem(record.id);
             },
+            onPairClick: (leftRecord, rightRecord) => {
+                _jumpToAnnotation(viewer, leftRecord);
+                _jumpToAnnotation(viewerRight, rightRecord);
+                updateFormContext(currentSeriesId, currentLeftStateId);
+                openForm(leftRecord);
+                highlightSidebarItem(leftRecord.id);
+                applyStyle(getAnno(), annoRight);
+            },
         });
     }
     _broadcastAnnotations();
@@ -219,6 +235,14 @@ function _setActivePaneSide(side) {
                 updateFormContext(currentSeriesId, currentRightStateId);
                 openForm(record);
                 highlightSidebarItem(record.id);
+            },
+            onPairClick: (leftRecord, rightRecord) => {
+                _jumpToAnnotation(viewer, leftRecord);
+                _jumpToAnnotation(viewerRight, rightRecord);
+                updateFormContext(currentSeriesId, currentLeftStateId);
+                openForm(leftRecord);
+                highlightSidebarItem(leftRecord.id);
+                applyStyle(getAnno(), annoRight);
             },
         });
         return;  // early return — do not fall through to stateId checks below
@@ -542,6 +566,7 @@ async function loadSeries(seriesId) {
     // Load per-series settings, rebuild tag swatch row, and apply style to both viewers
     // BEFORE the first _refreshAnnotations call so the overlay opens with correct colours
     loadSettingsForSeries(seriesId, vocabulary);
+    rebuildPanel();          // sync panel controls to loaded values (persistence fix)
     rebuildPanelForVocabulary();
     applyStyle(getAnno(), annoRight);
 

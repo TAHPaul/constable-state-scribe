@@ -16,7 +16,7 @@ const DEFAULTS = Object.freeze({
     opacity: 0.5,
     outlineOnly: false,
     colorMode: "type",                // "type" | "tag"
-    typeColors: Object.freeze({ linked: "#5b9bd5", independent: "#c89a3a" }),
+    typeColors: Object.freeze({ linked: "#5b9bd5", independent: "#c89a3a", linkedOffScreen: "#9e6ac8" }),
     tagColors: Object.freeze({}),
     noTagFallbackColor: "#c89a3a",
     showIndependent: true,
@@ -92,9 +92,24 @@ function _styleFunction(annotation) {
             : _styleParams.noTagFallbackColor;
     } else {
         // Default "type" mode (or record missing — treat as independent/untagged)
-        color = isLinked
-            ? _styleParams.typeColors.linked
-            : _styleParams.typeColors.independent;
+        if (isLinked) {
+            // In comparison mode, use a third colour for linked annotations whose partner
+            // is not visible in either viewer (user-configurable, D-03 extension).
+            const rightId = _opts?.getCurrentRightStateId?.();
+            if (rightId && _styleParams.typeColors.linkedOffScreen) {
+                const leftId = _opts?.getCurrentLeftStateId?.();
+                const partner = getAnnotationById(record.linked_annotation_id);
+                const partnerOnScreen = partner &&
+                    (partner.state_id === leftId || partner.state_id === rightId);
+                color = partnerOnScreen
+                    ? _styleParams.typeColors.linked
+                    : _styleParams.typeColors.linkedOffScreen;
+            } else {
+                color = _styleParams.typeColors.linked;
+            }
+        } else {
+            color = _styleParams.typeColors.independent;
+        }
     }
 
     return {
@@ -452,8 +467,9 @@ function _renderColorSwatchRow(container) {
     if (_styleParams.colorMode === "type") {
         // Type mode: two swatches (linked, independent)
         const swatchDefs = [
-            { key: "linked",      label: "Linked" },
-            { key: "independent", label: "Independent" },
+            { key: "linked",          label: "Linked (partner visible)" },
+            { key: "independent",     label: "Independent" },
+            { key: "linkedOffScreen", label: "Linked (partner off-screen)" },
         ];
 
         swatchDefs.forEach(({ key, label }) => {
@@ -582,6 +598,16 @@ function _buildVisibilitySection(anchor) {
         anchor.appendChild(row);
         idCounter++;
     });
+}
+
+/**
+ * Rebuild all three panel sections from the current _styleParams.
+ * Call after loadSettingsForSeries so the panel controls reflect the loaded values.
+ */
+export function rebuildPanel() {
+    _buildOpacitySection(document.getElementById("vis-settings-opacity-section"));
+    _buildColorSection(document.getElementById("vis-settings-color-section"));
+    _buildVisibilitySection(document.getElementById("vis-settings-visibility-section"));
 }
 
 /**
