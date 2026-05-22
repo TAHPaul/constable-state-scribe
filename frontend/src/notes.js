@@ -412,6 +412,7 @@ export function initNotesPanel(opts) {
 
     document.addEventListener("click", (e) => {
         if (!panel.classList.contains("is-open")) return;
+        if (_isDirtyState || _isDirtySeries) return;
         if (!btn.contains(e.target) && !panel.contains(e.target)) {
             panel.classList.remove("is-open");
             btn.setAttribute("aria-expanded", "false");
