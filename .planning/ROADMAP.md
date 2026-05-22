@@ -13,8 +13,8 @@
 
 ### Phases
 
-- [ ] **Phase 4: Data Foundation and Bug Fixes** — Fix annotation ID numbering, resize sync reliability, and OSD performance configuration
-- [ ] **Phase 5: Annotation Visual Settings** — Full Annotation Settings panel: opacity, colour groups, visibility toggles, outline-only mode, session persistence
+- [x] **Phase 4: Data Foundation and Bug Fixes** — Fix annotation ID numbering, resize sync reliability, and OSD performance configuration
+- [x] **Phase 5: Annotation Visual Settings** — Full Annotation Settings panel: opacity, colour groups, visibility toggles, outline-only mode, session persistence
 - [ ] **Phase 6: State and Series Notes** — Structured metadata fields and free-text notes per state and per series
 - [ ] **Phase 7: Export Restructure** — Per-annotation crops, quality setting, new folder hierarchy, metadata in export, SHA-256 manifest
 - [ ] **Phase 8: Verification, Documentation, and Polish** — Verify reordering and series-add behaviour; update user-facing documentation
@@ -51,9 +51,9 @@ Plans:
   6. After page reload, all annotation visual settings are restored exactly as the researcher left them
 **Plans**: 3 plans
 Plans:
-- [ ] 05-01-PLAN.md — Shared vis-settings module + overlay.js refactor (infrastructure: _styleParams, localStorage, named style function, filter)
-- [ ] 05-02-PLAN.md — Topbar settings panel UI: button, dropdown, slider, toggles, colour pickers, comparison-aware visibility section
-- [ ] 05-03-PLAN.md — main.js integration: initVisSettings wiring, comparison-mode hooks, loadSeries settings load, unified right-viewer setStyle, visibility filter through refresh pipeline
+- [x] 05-01-PLAN.md — Shared vis-settings module + overlay.js refactor (infrastructure: _styleParams, localStorage, named style function, filter)
+- [x] 05-02-PLAN.md — Topbar settings panel UI: button, dropdown, slider, toggles, colour pickers, comparison-aware visibility section
+- [x] 05-03-PLAN.md — main.js integration: initVisSettings wiring, comparison-mode hooks, loadSeries settings load, unified right-viewer setStyle, visibility filter through refresh pipeline
 **UI hint**: yes
 
 ### Phase 6: State and Series Notes
@@ -96,7 +96,7 @@ Plans:
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
 | 4. Data Foundation and Bug Fixes | 3/3 | Complete | 2026-05-21 |
-| 5. Annotation Visual Settings | 1/3 | In progress | - |
+| 5. Annotation Visual Settings | 3/3 | Complete | 2026-05-22 |
 | 6. State and Series Notes | 0/? | Not started | - |
 | 7. Export Restructure | 0/? | Not started | - |
 | 8. Verification, Documentation, and Polish | 0/? | Not started | - |

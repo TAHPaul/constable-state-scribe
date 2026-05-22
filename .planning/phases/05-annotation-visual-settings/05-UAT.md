@@ -64,9 +64,9 @@ skipped: 0
 ## Gaps
 
 - truth: "In tag colour mode, untagged annotations use a fallback colour but there is no visible swatch or label in the panel for the 'no tag' category — the researcher cannot see or change it"
-  status: failed
+  status: fixed
   reason: "User reported: yes, although there should be a category for those annotations that don't have any tags"
   severity: minor
   test: 4
-  artifacts: []
-  missing: []
+  fix: "Added 'No tag' swatch at end of tag swatch row in _renderColorSwatchRow (vis-settings.js); reads/writes _styleParams.noTagFallbackColor — commit 067835b"
+  artifacts: [frontend/src/vis-settings.js]

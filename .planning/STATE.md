@@ -1,16 +1,17 @@
 ---
 gsd_state_version: 1.0
 milestone: v2.0
-milestone_name: Scholarly Refinement
-status: in_progress
-last_updated: "2026-05-21T21:16:00Z"
-last_activity: "2026-05-21 -- Phase 5 Plan 02 executed; vis-settings panel UI built (index.html shell, vis-settings.css, vis-settings.js DOM construction + event wiring)"
+milestone_name: — Scholarly Refinement
+status: ready
+stopped_at: ~
+last_updated: "2026-05-22T09:52:00.000Z"
+last_activity: "2026-05-22 — Phase 5 complete: Plan 05-03 executed and UAT verified (9/9 pass); 7 bugs fixed inline including secondary viewer repaint, no-tag swatch, cross-viewer visibility, persistence. Next: Phase 6 — State and Series Notes"
 progress:
   total_phases: 5
-  completed_phases: 1
-  total_plans: 3
-  completed_plans: 3
-  percent: 20
+  completed_phases: 2
+  total_plans: 9
+  completed_plans: 9
+  percent: 40
 ---
 
 # Project State
@@ -24,10 +25,10 @@ See: .planning/PROJECT.md (updated 2026-05-21)
 
 ## Current Position
 
-Phase: Phase 5 — Annotation Visual Settings
-Plan: 05-03 (2/3 plans complete)
-Status: In progress — Plan 05-02 complete; executing Plan 05-03 next
-Last activity: 2026-05-21 — Plan 05-02 executed: index.html updated with #vis-settings-btn + #vis-settings-panel shell; vis-settings.css created with all panel layout/control styles; vis-settings.js extended with _buildOpacitySection, _buildColorSection, _buildVisibilitySection, _renderColorSwatchRow, comparison-mode-aware visibility section, open/close event wiring, rebuildPanelForVocabulary export
+Phase: Phase 6 — State and Series Notes
+Plan: Not yet planned
+Status: Ready — Phase 5 complete and UAT verified; run /gsd-discuss-phase 6 or /gsd-plan-phase 6 to begin
+Last activity: 2026-05-22 — Phase 5 UAT complete (9/9 pass); no-tag swatch gap fixed inline; Phase 5 marked complete
 
 ## Performance Metrics
 
@@ -148,6 +149,7 @@ None yet.
 ### Blockers/Concerns
 
 None at roadmap stage. Per-phase concerns noted in research docs:
+
 - Phase 5 (Settings panel): P14 (setStyle must reach both Annotorious instances) and P15 (settings must persist to project.json) are HIGH likelihood — address in Phase 5 plan
 - Phase 7 (Export): P12 (tile overlap in paste stride) is HIGH — WR-01 fix is a hard requirement for Phase 7; P13 (level selection off-by-one) is MEDIUM — validate against real HIROX files
 
@@ -164,6 +166,6 @@ Items acknowledged and carried forward:
 
 ## Session Continuity
 
-Last session: 2026-05-21
-Stopped at: Phase 5, Plan 02 complete — vis-settings panel UI built and committed
-Resume file: `.planning/phases/05-annotation-visual-settings/05-03-PLAN.md`
+Last session: 2026-05-22T09:26:36.346Z
+Stopped at: context exhaustion at 75% (2026-05-22)
+Resume file: None
