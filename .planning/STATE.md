@@ -4,8 +4,8 @@ milestone: v2.0
 milestone_name: — Scholarly Refinement
 status: ready
 stopped_at: ~
-last_updated: "2026-05-22T09:52:00.000Z"
-last_activity: "2026-05-22 — Phase 5 complete: Plan 05-03 executed and UAT verified (9/9 pass); 7 bugs fixed inline including secondary viewer repaint, no-tag swatch, cross-viewer visibility, persistence. Next: Phase 6 — State and Series Notes"
+last_updated: "2026-05-22T10:30:00.000Z"
+last_activity: "2026-05-22 — Phase 6 context gathered: topbar notes panel (tabs State/Series), configurable state_metadata_fields from project.json, explicit Save button, dirty-state guard on state switch. Run /gsd-plan-phase 6 to begin planning."
 progress:
   total_phases: 5
   completed_phases: 2
