@@ -28,6 +28,18 @@ class AnnotationPayload(BaseModel):
     linked_annotation_id: Optional[str] = None
     auto_number_prefix: Optional[str] = None  # "LA" for linked pairs, "IA" for independent (default)
 
+
+class NotesPayload(BaseModel):
+    """Schema for PUT /api/series/{series_id}/notes.
+
+    state_notes: per-state structured metadata keyed by state_id.
+    series_notes: free-text note applying to the whole series.
+    """
+
+    state_notes: dict[str, Any] = {}
+    series_notes: str = ""
+
+
 router = APIRouter(prefix="/api")
 
 
@@ -107,6 +119,38 @@ def _save_annotations(series_id: str, annotations: list):
 async def get_annotations(series_id: str):
     """Return all annotations for a series. Returns [] when no annotations.json exists."""
     return _load_annotations(series_id)
+
+
+@router.get("/series/{series_id}/notes")
+async def get_notes(series_id: str):
+    """Return state and series notes for a series.
+
+    Works on both v1 flat-list and v2 keyed-object annotations.json files —
+    v1 files return empty defaults; no disk write occurs.
+    """
+    data = _read_annotations_file(series_id)
+    return {"state_notes": data["state_notes"], "series_notes": data["series_notes"]}
+
+
+@router.put("/series/{series_id}/notes")
+async def update_notes(series_id: str, payload: NotesPayload):
+    """Replace state_notes and series_notes for a series; annotations array is untouched.
+
+    Reads the full annotations file first to preserve the annotations array, then
+    writes atomically via .tmp -> os.replace() (CLAUDE.md: atomic writes).
+    Series_id path traversal is mitigated by _annotations_path() -> safe_path() (T-06P1-02).
+    """
+    path = _annotations_path(series_id)
+    full_dict = _read_annotations_file(series_id)
+    full_dict["state_notes"] = payload.state_notes
+    full_dict["series_notes"] = payload.series_notes
+    tmp = path.with_suffix(".tmp")
+    try:
+        tmp.write_text(json.dumps(full_dict, indent=2), encoding="utf-8")
+        os.replace(tmp, path)
+    except OSError as e:
+        raise HTTPException(status_code=500, detail=f"Failed to write annotations.json: {e}")
+    return {"ok": True}
 
 
 _LA_PATTERN = re.compile(r"^(LA|IA)(\d+)$")
