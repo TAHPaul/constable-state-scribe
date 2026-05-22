@@ -18,6 +18,7 @@ import { initForm, openForm, openFormForNew, closeForm, updateFormContext } from
 import { renderSidebarList, renderComparisonSidebarList, highlightSidebarItem } from "./annotations/sidebar.js";
 import { clearStack as undoClearStack } from "./annotations/undo.js";
 import { initExportPanel } from "./export.js";
+import { initNotesPanel, confirmStateSwitch, onSeriesChange as notesOnSeriesChange, onStateChange as notesOnStateChange } from "./notes.js";
 
 // Module-level state
 let viewer = null;
@@ -580,6 +581,7 @@ async function loadSeries(seriesId) {
     rebuildPanel();          // sync panel controls to loaded values (persistence fix)
     rebuildPanelForVocabulary();
     applyStyle(getAnno(), annoRight);
+    notesOnSeriesChange(seriesId, projectJson.state_metadata_fields || []);
 
     currentStates = states;
 
@@ -588,11 +590,13 @@ async function loadSeries(seriesId) {
 
     // Render filmstrip for this series
     renderFilmstrip(seriesId, states, activeId, (state) => {
+        if (!confirmStateSwitch()) return;
         // User clicked a filmstrip item — load it in the viewer
         loadState(viewer, state.dzi_url);
         setActiveState(state.id);
         updateActiveItem(state.id);
         currentLeftStateId = state.id;
+        notesOnStateChange(state.id);
         updateFormContext(currentSeriesId, state.id);  // keep form in sync with active state
         _refreshAnnotations(state.id);
     });
@@ -602,6 +606,7 @@ async function loadSeries(seriesId) {
         loadState(viewer, firstState.dzi_url);
         setActiveState(firstState.id);
         currentLeftStateId = firstState.id;
+        notesOnStateChange(firstState.id);
         updateFormContext(currentSeriesId, currentLeftStateId);  // keep form in sync with new series
         _refreshAnnotations(firstState.id);
     } else if (!firstState) {
@@ -891,6 +896,8 @@ async function init() {
         getSeriesId: () => currentSeriesId,
         getStateId:  () => currentLeftStateId,
     });
+
+    initNotesPanel({ getProjectJson, getSeriesId: () => currentSeriesId, getStateId: () => currentLeftStateId });
 
     initVisSettings({
         getAnno: () => getAnno(),
