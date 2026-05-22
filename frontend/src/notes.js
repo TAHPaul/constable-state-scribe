@@ -2,14 +2,14 @@
  * notes.js — State and series notes panel module.
  *
  * Exports:
- *   initNotesPanel(opts)      — wire DOM, build tabs, load initial data
- *   confirmStateSwitch()      — guard: returns true or prompts on dirty state
- *   onSeriesChange(id, fields)— called when active series changes
- *   onStateChange(stateId)    — called when active state changes
+ *   initNotesPanel(opts)        — wire DOM, build tabs, load initial data
+ *   confirmStateSwitch()        — guard: returns true or prompts on dirty state
+ *   confirmSeriesSwitch()       — guard: returns true or prompts on dirty state/series
+ *   onSeriesChange(id, fields)  — called when active series changes
+ *   onStateChange(stateId)      — called when active state changes
  *
  * All DOM construction uses createElement/textContent/setAttribute.
  * innerHTML is used ONLY to clear anchor containers (no user content present).
- * _escapeHtml is used ONLY for _stateId in the state header text node.
  */
 
 // ---------------------------------------------------------------------------
@@ -30,18 +30,6 @@ let _stateHeaderEl = null;
 // Private helpers
 // ---------------------------------------------------------------------------
 
-/**
- * Minimal HTML-escape for _stateId interpolated into the state header.
- * Not used elsewhere — all other DOM construction avoids innerHTML with dynamic data.
- */
-function _escapeHtml(str) {
-    return String(str)
-        .replace(/&/g, "&amp;")
-        .replace(/</g, "&lt;")
-        .replace(/>/g, "&gt;")
-        .replace(/"/g, "&quot;");
-}
-
 // ---------------------------------------------------------------------------
 // DOM builders
 // ---------------------------------------------------------------------------
@@ -57,7 +45,7 @@ function _buildStateTab(anchor) {
     // State header
     _stateHeaderEl = document.createElement("div");
     _stateHeaderEl.className = "notes-header";
-    _stateHeaderEl.textContent = "State: " + (_stateId ? _escapeHtml(_stateId) : "—");
+    _stateHeaderEl.textContent = "State: " + (_stateId || "—");
     anchor.appendChild(_stateHeaderEl);
 
     // Structured metadata fields
@@ -187,7 +175,7 @@ function _buildSeriesTab(anchor) {
  */
 function _populateStateTab(stateId) {
     if (_stateHeaderEl) {
-        _stateHeaderEl.textContent = "State: " + (stateId ? _escapeHtml(stateId) : "—");
+        _stateHeaderEl.textContent = "State: " + (stateId || "—");
     }
 
     const entry = (_serverNotes?.state_notes?.[stateId]) || { fields: {}, notes: "" };
@@ -245,6 +233,7 @@ async function _loadNotes(seriesId) {
  * Updates _serverNotes on success and flashes the save button.
  */
 async function _saveStateNotes() {
+    if (!_stateId || !_seriesId) return;
     const fieldsObj = {};
     for (const field of _stateMetadataFields) {
         const el = document.getElementById("notes-field-" + field.key);
@@ -295,6 +284,7 @@ async function _saveStateNotes() {
  * Updates _serverNotes on success and flashes the save button.
  */
 async function _saveSeriesNotes() {
+    if (!_seriesId) return;
     const el = document.getElementById("notes-series-textarea");
     const textareaValue = el ? el.value : "";
 
@@ -421,6 +411,7 @@ export function initNotesPanel(opts) {
 
     document.addEventListener("keydown", (e) => {
         if (e.key === "Escape" && panel.classList.contains("is-open")) {
+            if (_isDirtyState || _isDirtySeries) return;
             panel.classList.remove("is-open");
             btn.setAttribute("aria-expanded", "false");
             btn.focus();
@@ -442,6 +433,17 @@ export function initNotesPanel(opts) {
 export function confirmStateSwitch() {
     if (!_isDirtyState) return true;
     return window.confirm("You have unsaved state notes. Discard changes and switch state?");
+}
+
+/**
+ * Guard function for series switching.
+ * Returns true immediately when no dirty notes are present.
+ * Shows window.confirm when the researcher has unsaved state or series tab edits.
+ * @returns {boolean}
+ */
+export function confirmSeriesSwitch() {
+    if (!_isDirtyState && !_isDirtySeries) return true;
+    return window.confirm("You have unsaved notes. Discard changes and switch series?");
 }
 
 /**

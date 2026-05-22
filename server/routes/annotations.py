@@ -93,19 +93,20 @@ def _load_annotations(series_id: str) -> list:
     annotations = data["annotations"]
     annotations, changed = _repair_linked_titles(annotations)
     if changed:
-        _save_annotations(series_id, annotations)
+        _save_annotations(series_id, annotations, _existing_data=data)
     return annotations
 
 
-def _save_annotations(series_id: str, annotations: list):
+def _save_annotations(series_id: str, annotations: list, _existing_data: dict | None = None):
     """Atomically write annotations list to disk, preserving state_notes and series_notes.
 
-    Reads the current full file via _read_annotations_file() to preserve any notes
-    already stored, replaces the annotations key, then writes atomically via
-    .tmp → os.replace() (CLAUDE.md constraint: atomic writes via os.replace()).
+    Pass _existing_data when the caller already holds the full file dict (avoids a
+    second read and eliminates the TOCTOU window between load and save).
+    When _existing_data is None, reads via _read_annotations_file() as before.
+    Writes atomically via .tmp → os.replace() (CLAUDE.md constraint).
     """
     path = _annotations_path(series_id)
-    full_dict = _read_annotations_file(series_id)
+    full_dict = _existing_data if _existing_data is not None else _read_annotations_file(series_id)
     full_dict["annotations"] = annotations
     tmp = path.with_suffix(".tmp")
     try:

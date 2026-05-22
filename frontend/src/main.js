@@ -18,7 +18,7 @@ import { initForm, openForm, openFormForNew, closeForm, updateFormContext } from
 import { renderSidebarList, renderComparisonSidebarList, highlightSidebarItem } from "./annotations/sidebar.js";
 import { clearStack as undoClearStack } from "./annotations/undo.js";
 import { initExportPanel } from "./export.js";
-import { initNotesPanel, confirmStateSwitch, onSeriesChange as notesOnSeriesChange, onStateChange as notesOnStateChange } from "./notes.js";
+import { initNotesPanel, confirmStateSwitch, confirmSeriesSwitch, onSeriesChange as notesOnSeriesChange, onStateChange as notesOnStateChange } from "./notes.js";
 
 // Module-level state
 let viewer = null;
@@ -726,11 +726,11 @@ async function init() {
     });
 
     // Wire annotation tool buttons (rectangle tool; point tool wired in Plan 04)
-    document.querySelectorAll(".annot-tool-btn").forEach(btn => {
+    document.querySelectorAll(".annot-tools .annot-tool-btn").forEach(btn => {
         btn.addEventListener("click", () => {
             const isActive = btn.getAttribute("aria-pressed") === "true";
             // Deactivate all tools first
-            document.querySelectorAll(".annot-tool-btn").forEach(b => {
+            document.querySelectorAll(".annot-tools .annot-tool-btn").forEach(b => {
                 b.setAttribute("aria-pressed", "false");
             });
             document.getElementById("viewer-pane")?.classList.remove("viewer-pane--tool-active");
@@ -926,6 +926,7 @@ async function init() {
 
     // Wire up series change handler
     onSeriesSelectChange(async (seriesId) => {
+        if (!confirmSeriesSwitch()) return;
         await loadSeries(seriesId);
     });
 
