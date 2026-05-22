@@ -36,6 +36,7 @@ let _linkedAnnotationIds = new Set(); // for right-pane Annotorious style functi
 let _broadcastChannel = null;   // BroadcastChannel to pop-out window; initialised in init() for main-window path
 let _onComparisonModeChange = null;  // injected by initVisSettings registerComparisonModeListener (Plan 05)
 let _currentVocabulary = null;       // vocabulary captured from loadSeries; read by getVocabulary() closure in initVisSettings
+let _suppressCrossRefresh = false;  // prevents infinite cross-refresh loops between left/right in comparison mode
 
 // Escape HTML special characters to prevent XSS when interpolating into innerHTML (CR-05)
 function _escapeHtml(str) {
@@ -120,6 +121,12 @@ async function _refreshAnnotations(stateId) {
     }
     _updateStateLabel();
     _broadcastAnnotations();
+    // When the left state changes in comparison mode, refilter the right overlay too —
+    // computeVisibleAnnotations for the right depends on currentLeftStateId (Bug 3 fix).
+    if (!_suppressCrossRefresh && isComparisonMode && currentRightStateId) {
+        _suppressCrossRefresh = true;
+        try { await _refreshRightAnnotations(currentRightStateId); } finally { _suppressCrossRefresh = false; }
+    }
 }
 
 async function _refreshRightAnnotations(stateId) {
@@ -160,6 +167,12 @@ async function _refreshRightAnnotations(stateId) {
         });
     }
     _broadcastAnnotations();
+    // When the right state changes in comparison mode, refilter the left overlay too —
+    // computeVisibleAnnotations for the left depends on currentRightStateId (Bug 3 fix).
+    if (!_suppressCrossRefresh && isComparisonMode && currentLeftStateId) {
+        _suppressCrossRefresh = true;
+        try { await _refreshAnnotations(currentLeftStateId); } finally { _suppressCrossRefresh = false; }
+    }
 }
 
 function _jumpToAnnotation(viewerInstance, record) {
@@ -391,6 +404,10 @@ function _exitComparisonMode() {
         });
     }
     _broadcastAnnotations();
+    // Re-render left overlay with single-view filter (currentRightStateId is now null,
+    // so computeVisibleAnnotations shows all linked annotations regardless of the
+    // "partner off-screen" toggle — Bug 4 fix).
+    if (currentLeftStateId) _refreshAnnotations(currentLeftStateId);
     if (_onComparisonModeChange) _onComparisonModeChange(false);
 }
 

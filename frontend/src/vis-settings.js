@@ -77,9 +77,11 @@ let _opts = null;
  * @returns {Object} DrawingStyle
  */
 function _styleFunction(annotation) {
-    const isLinked = _linkedIdSet.has(annotation.id);
-    // Pitfall 1: Annotorious annotation has only id+target. Look up app record from store.
-    const record = getAnnotationById(annotation.id);  // may be null for in-flight shapes
+    // Look up app record first — it is the authoritative source for linked classification.
+    // Deriving isLinked from _linkedIdSet caused colour flicker in comparison mode because
+    // whichever viewer refreshed last would overwrite the shared set (Bug 2 fix).
+    const record = getAnnotationById(annotation.id);  // null for in-flight/provisional shapes
+    const isLinked = record?.linked_annotation_id != null;
 
     let color;
     if (_styleParams.colorMode === "tag" && record) {
@@ -97,9 +99,7 @@ function _styleFunction(annotation) {
 
     return {
         fill: color,
-        // 0.25 fill-tint multiplier: slider 0–1 maps to 0–0.25 effective fill opacity
-        // so full-bright matches the previous visual range at lower slider settings.
-        fillOpacity: _styleParams.outlineOnly ? 0 : _styleParams.opacity * 0.25,
+        fillOpacity: _styleParams.outlineOnly ? 0 : _styleParams.opacity,
         stroke: color,
         strokeOpacity: 1,  // stroke always fully opaque; outlineOnly and opacity are independent
         strokeWidth: 2,
@@ -232,7 +232,10 @@ export function computeVisibleAnnotations(records, currentLeftStateId, currentRi
                 (partner.state_id === currentLeftStateId ||
                  partner.state_id === currentRightStateId);
 
-            if (!partnerOnScreen && !_styleParams.showLinkedPartnerOffScreen) return false;
+            // Only apply partner-off-screen filter in comparison mode (currentRightStateId != null).
+            // In single-state view there is no visible partner by definition, so linked annotations
+            // must always be shown regardless of this toggle (Bug 4 fix).
+            if (currentRightStateId && !partnerOnScreen && !_styleParams.showLinkedPartnerOffScreen) return false;
             return true;
         } else {
             // Independent annotation branch
