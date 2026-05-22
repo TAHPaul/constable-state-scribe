@@ -111,9 +111,9 @@ All v1 requirements are satisfied. See [v1 archive](.planning/milestones/v1-ROAD
 | VIS-04 | Phase 5 | Pending |
 | VIS-05 | Phase 5 | Pending |
 | VIS-06 | Phase 5 | Pending |
-| META-01 | Phase 6 | Pending |
-| META-02 | Phase 6 | Pending |
-| META-03 | Phase 6 | Pending |
+| META-01 | Phase 6 | In progress (06-01 + 06-02 complete; 06-03 pending) |
+| META-02 | Phase 6 | In progress (06-01 + 06-02 complete; 06-03 pending) |
+| META-03 | Phase 6 | In progress (06-01 + 06-02 complete; 06-03 pending) |
 | EXPORT-03 | Phase 7 | Pending |
 | EXPORT-04 | Phase 7 | Pending |
 | EXPORT-05 | Phase 7 | Pending |
@@ -133,4 +133,4 @@ All v1 requirements are satisfied. See [v1 archive](.planning/milestones/v1-ROAD
 
 ---
 *Requirements defined: 2026-05-21*
-*Last updated: 2026-05-21 — v2.0 roadmap created; traceability table populated*
+*Last updated: 2026-05-22 — META-01/02/03 status updated to In progress after Phase 6 Plans 01+02 complete*

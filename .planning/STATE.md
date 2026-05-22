@@ -4,14 +4,14 @@ milestone: v2.0
 milestone_name: — Scholarly Refinement
 status: ready
 stopped_at: ~
-last_updated: "2026-05-22T11:30:00.000Z"
-last_activity: "2026-05-22 — Phase 6 Plan 01 complete: server notes API, v2 data model, _read_annotations_file, GET/PUT notes routes, project.py defaults injection."
+last_updated: "2026-05-22T12:00:00.000Z"
+last_activity: "2026-05-22 — Phase 6 Plan 02 complete: notes.js frontend module (initNotesPanel, confirmStateSwitch, onSeriesChange, onStateChange) and notes.css panel/tab/form styles."
 progress:
   total_phases: 5
   completed_phases: 2
   total_plans: 12
-  completed_plans: 10
-  percent: 43
+  completed_plans: 11
+  percent: 46
 ---
 
 # Project State
@@ -26,9 +26,9 @@ See: .planning/PROJECT.md (updated 2026-05-21)
 ## Current Position
 
 Phase: Phase 6 — State and Series Notes
-Plan: 06-01 complete; executing 06-02 next
-Status: In progress — 06-02 (notes.js module + notes.css) is next
-Last activity: 2026-05-22 — Phase 6 Plan 01 executed: v2 keyed-object format, _read_annotations_file(), NotesPayload, GET/PUT /api/series/{series_id}/notes, _DEFAULT_STATE_METADATA_FIELDS in project.py
+Plan: 06-02 complete; executing 06-03 next
+Status: In progress — 06-03 (main.js + index.html integration) is next
+Last activity: 2026-05-22 — Phase 6 Plan 02 executed: notes.js module (initNotesPanel, confirmStateSwitch, onSeriesChange, onStateChange), notes.css panel/tab/form styles, vis-settings open/close pattern, dirty-state guard, save flash
 
 ## Performance Metrics
 
@@ -46,7 +46,7 @@ Last activity: 2026-05-22 — Phase 6 Plan 01 executed: v2 keyed-object format, 
 | 02-annotation-comparison | 6 | ~35 min | ~5.8 min |
 | 03-export | 2/2 | ~5 min | ~2.5 min |
 | 04-data-foundation-and-bug-fixes | 3/3 | ~3 min | ~1 min |
-| 06-state-and-series-notes | 1 plan | ~1 min | ~1 min |
+| 06-state-and-series-notes | 2 plans | ~13 min | ~6.5 min |
 
 **Recent Trend:**
 
@@ -140,6 +140,10 @@ Recent decisions affecting current work:
 - _read_annotations_file() is the single read entry point; both _load_annotations() and PUT notes delegate to it; _repair_linked_titles() remains in _load_annotations() only (Plan 06-01)
 - PUT /api/series/{series_id}/notes writes atomically inline (not via _save_annotations) — handler carries NotesPayload dict, not an annotations list; atomic pattern identical to _save_annotations (Plan 06-01)
 - GET /api/project-json injects _DEFAULT_STATE_METADATA_FIELDS at response time only — no disk write on GET; PUT /api/project-json persists if user saves (Plan 06-01)
+- notes.js _escapeHtml duplicated (not imported) from main.js — module stays self-contained; used only for _stateId in the state header (Plan 06-02)
+- Tab content visibility in notes panel uses hidden attribute (removeAttribute/setAttribute), consistent with [hidden].is-open CSS override pattern (Plan 06-02)
+- _serverNotes cache updated only after confirmed 200 PUT response — never optimistic, never mutated during user edits (Plan 06-02)
+- initNotesPanel calls _loadNotes if _seriesId already set at init time — handles edge case where panel wired after series loaded (Plan 06-02)
 
 ### Quick Tasks Completed
 
@@ -171,6 +175,6 @@ Items acknowledged and carried forward:
 
 ## Session Continuity
 
-Last session: 2026-05-22T11:30:00.000Z
-Stopped at: Completed 06-01-PLAN.md
+Last session: 2026-05-22T12:00:00.000Z
+Stopped at: Completed 06-02-PLAN.md
 Resume file: None
