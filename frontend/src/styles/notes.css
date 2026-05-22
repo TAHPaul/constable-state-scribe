@@ -1,0 +1,184 @@
+/* notes.css — state and series notes dropdown panel */
+
+/* ---------------------------------------------------------------------------
+   Panel container — positioned below #topbar, right-aligned
+   --------------------------------------------------------------------------- */
+
+.notes-panel {
+  position: absolute;
+  top: var(--topbar-height);
+  right: var(--space-md);
+  z-index: 100;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: 3px;
+  padding: var(--space-md);
+  min-width: 300px;
+  max-width: 360px;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.4);
+  display: none;
+}
+
+/* Open state: show as flex column */
+.notes-panel.is-open {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-sm);
+}
+
+/* Override [hidden] UA default so CSS display:flex takes effect even if hidden attr lingers */
+.notes-panel[hidden].is-open {
+  display: flex;
+}
+
+/* ---------------------------------------------------------------------------
+   Trigger button active state
+   --------------------------------------------------------------------------- */
+
+#notes-btn[aria-expanded="true"] {
+  background: var(--color-accent-tint);
+  border-color: var(--color-accent);
+  color: var(--color-accent-text);
+}
+
+/* ---------------------------------------------------------------------------
+   Section header — state identifier label
+   --------------------------------------------------------------------------- */
+
+.notes-header {
+  font-size: 10px;
+  color: var(--color-text-secondary);
+  padding-bottom: var(--space-xs);
+  border-bottom: 1px solid var(--color-border-subtle);
+}
+
+/* ---------------------------------------------------------------------------
+   Tab strip
+   --------------------------------------------------------------------------- */
+
+.notes-tabs {
+  display: flex;
+  gap: var(--space-xs);
+  border-bottom: 1px solid var(--color-border-subtle);
+  padding-bottom: var(--space-xs);
+}
+
+.notes-tab-btn {
+  background: var(--color-surface-raised);
+  color: var(--color-text-primary);
+  border: 1px solid var(--color-border);
+  border-radius: 3px;
+  padding: 3px 10px;
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+  flex: 1;
+}
+
+.notes-tab-btn:hover {
+  border-color: var(--color-accent);
+}
+
+.notes-tab-btn.is-active {
+  background: var(--color-accent-tint);
+  border-color: var(--color-accent);
+  color: var(--color-accent-text);
+}
+
+/* ---------------------------------------------------------------------------
+   Tab content panels
+   --------------------------------------------------------------------------- */
+
+.notes-tab-content {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-sm);
+}
+
+.notes-tab-content[hidden] {
+  display: none;
+}
+
+/* ---------------------------------------------------------------------------
+   Field rows — label + input/select/textarea
+   --------------------------------------------------------------------------- */
+
+.notes-field-row {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.notes-field-label {
+  font-size: 12px;
+  color: var(--color-text-secondary);
+  font-weight: 500;
+}
+
+.notes-field-input,
+.notes-field-select {
+  width: 100%;
+  box-sizing: border-box;
+  background: var(--color-surface-raised);
+  border: 1px solid var(--color-border);
+  color: var(--color-text-primary);
+  border-radius: 3px;
+  padding: 4px 6px;
+  font-size: 13px;
+  outline: none;
+}
+
+.notes-field-input:focus,
+.notes-field-select:focus {
+  border-color: var(--color-accent);
+}
+
+/* ---------------------------------------------------------------------------
+   Free-text textarea
+   --------------------------------------------------------------------------- */
+
+.notes-textarea {
+  width: 100%;
+  box-sizing: border-box;
+  min-height: 80px;
+  resize: vertical;
+  background: var(--color-surface-raised);
+  border: 1px solid var(--color-border);
+  color: var(--color-text-primary);
+  border-radius: 3px;
+  padding: 4px 6px;
+  font-size: 13px;
+  font-family: inherit;
+  outline: none;
+}
+
+.notes-textarea:focus {
+  border-color: var(--color-accent);
+}
+
+/* ---------------------------------------------------------------------------
+   Save button
+   --------------------------------------------------------------------------- */
+
+.notes-save-btn {
+  width: 100%;
+  margin-top: var(--space-xs);
+  background: var(--color-accent-tint);
+  border: 1px solid var(--color-accent);
+  color: var(--color-accent-text);
+  border-radius: 3px;
+  padding: 5px 10px;
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.notes-save-btn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.notes-save-btn:hover:not(:disabled) {
+  background: var(--color-accent);
+  color: var(--color-accent-text);
+}
