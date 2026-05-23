@@ -22,7 +22,7 @@ An internal research tool for the Fitzwilliam Museum that enables curators to an
 
 Researchers can annotate differences between states at full HIROX resolution and export a permanent, software-independent record of their findings — without any tool handling the image scale.
 
-## Current State (v1 — shipped 2026-05-11)
+## Current State (v2.0 in progress — Phase 7 complete 2026-05-23)
 
 v1 is complete. All three phases are delivered and verified by researcher UAT:
 
@@ -118,3 +118,4 @@ This document evolves at phase transitions and milestone boundaries.
 
 *v1 shipped: 2026-05-11*
 *v2.0 started: 2026-05-21*
+*Phase 7 complete: 2026-05-23 — export restructure verified (10/10 must-haves). EXPORT-03 through EXPORT-09 validated.*

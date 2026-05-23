@@ -3,9 +3,9 @@ gsd_state_version: 1.0
 milestone: v2.0
 milestone_name: — Scholarly Refinement
 status: in_progress
-stopped_at: Phase 7 Plan 02 complete — Phase 7 fully done
-last_updated: "2026-05-23T10:00:00.000Z"
-last_activity: 2026-05-23 — Phase 7 Plan 02 complete. Low/Medium/High quality toggle added to export panel (D-08). ZIP download URL carries &quality=N (D-09). Phase 7 fully done. Proceed to Phase 8 (verification + documentation).
+stopped_at: Phase 7 complete — 10/10 must-haves verified; 4 human UAT items pending
+last_updated: "2026-05-23T12:00:00.000Z"
+last_activity: 2026-05-23 — Phase 7 execution + verification complete. All 7 EXPORT requirements delivered. Code review found 2 blockers (CR-01 scope corruption, CR-02 CSV key collision) — both fixed. CSS gap patched. 10/10 must-haves verified; 4 manual checks in 07-HUMAN-UAT.md. Phase 8 ready.
 progress:
   total_phases: 5
   completed_phases: 4
@@ -25,10 +25,10 @@ See: .planning/PROJECT.md (updated 2026-05-21)
 
 ## Current Position
 
-Phase: Phase 7 — Export Restructure
-Plan: Phase 7 complete — next: Phase 8 (verification + documentation)
-Status: Phase 7 complete — both plans done; proceed to Phase 8
-Last activity: 2026-05-23 — Phase 7 complete. Plan 01: server-side export restructure. Plan 02: frontend quality toggle (Low/Medium/High). All 7 EXPORT requirements delivered.
+Phase: Phase 8 — Verification, Documentation, and Polish
+Plan: Not yet planned — run /gsd-discuss-phase 8 or /gsd-plan-phase 8 to begin
+Status: Phase 7 complete with human UAT pending — Phase 8 ready to plan
+Last activity: 2026-05-23 — Phase 7 verified (10/10 must-haves). Blocker fixes: CR-01 (scope corruption), CR-02 (CSV key collision), CSS gap. Human UAT items in 07-HUMAN-UAT.md.
 
 ## Performance Metrics
 
