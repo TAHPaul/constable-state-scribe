@@ -25,12 +25,23 @@ function triggerDownload(url) {
  */
 export function initExportPanel({ getSeriesId, getStateId }) {
     let _scope = "series";
+    let _quality = 85;   // D-08 default: Medium
 
     // Scope toggle: Whole series / This state
     document.querySelectorAll(".export-scope-btn").forEach(btn => {
         btn.addEventListener("click", () => {
             _scope = btn.dataset.scope;
             document.querySelectorAll(".export-scope-btn").forEach(b =>
+                b.classList.toggle("is-active", b === btn)
+            );
+        });
+    });
+
+    // Quality toggle: Low / Medium / High — D-08
+    document.querySelectorAll(".export-quality-btn").forEach(btn => {
+        btn.addEventListener("click", () => {
+            _quality = parseInt(btn.dataset.quality, 10);
+            document.querySelectorAll(".export-quality-btn").forEach(b =>
                 b.classList.toggle("is-active", b === btn)
             );
         });
@@ -46,13 +57,13 @@ export function initExportPanel({ getSeriesId, getStateId }) {
         triggerDownload(url);
     });
 
-    // Export ZIP button
+    // Export ZIP button — quality param appended (D-09)
     document.getElementById("export-zip-btn")?.addEventListener("click", () => {
         const seriesId = getSeriesId();
         if (!seriesId) return;   // no series loaded — no-op
         const stateId = getStateId() || "";
         const url = `/api/series/${encodeURIComponent(seriesId)}/export/zip`
-            + `?scope=${_scope}&state_id=${encodeURIComponent(stateId)}`;
+            + `?scope=${_scope}&state_id=${encodeURIComponent(stateId)}&quality=${_quality}`;
         triggerDownload(url);
     });
 }
