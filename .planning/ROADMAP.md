@@ -81,7 +81,10 @@ Plans:
   3. User can select export image quality (low / medium / high) before downloading; the resulting crops reflect the chosen JPEG quality
   4. manifest.txt lists every file in the archive with its SHA-256 checksum; a researcher can verify archive integrity without this software
   5. State metadata and series notes (Phase 6) appear in /metadata/states.csv and are included in the README; the CSV annotation rows cross-reference crop filenames by annotation ID
-**Plans**: TBD
+**Plans**: 2 plans
+Plans:
+- [ ] 07-01-PLAN.md — Server: export.py full restructure — _merge_linked_pairs D-04 refactor, WR-01 tile overlap fix, quality param, new helpers, ZIP hierarchy, metadata files, SHA-256 manifest
+- [ ] 07-02-PLAN.md — Frontend: export panel quality toggle (Low/Medium/High) in index.html + export.js URL wiring
 
 ### Phase 8: Verification, Documentation, and Polish
 **Goal**: State reordering and series-add workflows are confirmed correct (or fixed), and all v2 features are documented in the user guide
@@ -102,5 +105,5 @@ Plans:
 | 4. Data Foundation and Bug Fixes | 3/3 | Complete | 2026-05-21 |
 | 5. Annotation Visual Settings | 3/3 | Complete | 2026-05-22 |
 | 6. State and Series Notes | 3/3 | Complete | 2026-05-22 |
-| 7. Export Restructure | 0/? | Not started | - |
+| 7. Export Restructure | 0/2 | Not started | - |
 | 8. Verification, Documentation, and Polish | 0/? | Not started | - |
