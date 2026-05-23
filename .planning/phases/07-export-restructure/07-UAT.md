@@ -79,11 +79,14 @@ blocked: 0
 ## Gaps
 
 - truth: "sha256sum -c manifest.txt runs without error and all files verify as OK"
-  status: failed
+  status: fixed
   reason: "User reported: zsh: command not found: sha256sum — command does not exist on macOS (requires shasum -a 256 -c manifest.txt instead)"
   severity: major
   test: 12
-  root_cause: ""
-  artifacts: []
-  missing: []
+  root_cause: "README.txt generation in server/routes/export.py:383 hardcoded Linux-only sha256sum command; macOS ships shasum instead"
+  artifacts:
+    - path: "server/routes/export.py"
+      issue: "Line 383 — single sha256sum command, not cross-platform"
+  missing:
+    - "Show both Linux and macOS verification commands in README.txt"
   debug_session: ""
