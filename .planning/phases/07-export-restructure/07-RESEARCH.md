@@ -729,22 +729,25 @@ No missing dependencies. [VERIFIED: requirements.txt + runtime probes in session
 
 ---
 
-## Open Questions
+## Open Questions (RESOLVED)
 
 1. **CSV row ordering for linked pairs after D-04 refactor**
    - What we know: `_merge_linked_pairs` currently emits pairs in annotation list order
    - What's unclear: should linked pairs appear in the CSV grouped (primary then secondary) or interleaved with their original order?
    - Recommendation: emit CSV rows grouped by annotation (primary first, secondary omitted from CSV — pair collapses to one row). This matches D-03 and the existing researcher expectation.
+   - RESOLVED: Linked pairs are grouped into one CSV row per logical annotation (D-03). `_build_csv` re-merges the two expanded rows using `annotation_id` as the group key, joining both `crop_filename` values with `"; "`. Plan 01 Task 1 step 8 implements this.
 
 2. **`scope=state` behaviour for states.csv (D-05)**
    - What we know: when `scope=state`, annotations are filtered to a single state; crops will only cover that state's annotations
    - What's unclear: should `states.csv` still list ALL states (per D-05: "absent states still appear") or only the scoped state?
-   - Recommendation: when `scope=state`, only emit the scoped state's row in `states.csv` — the export is a per-state record, not a series record. Planner should confirm.
+   - Recommendation: when `scope=state`, only emit the scoped state's row in `states.csv` — the export is a per-state record, not a series record.
+   - RESOLVED: When `scope=state`, `states_for_csv = [state_id]` — only the scoped state's row is emitted. Plan 01 Task 2 step 5 implements this.
 
 3. **README.txt content for Phase 7**
    - What we know: `_build_readme` currently describes the old `thumbnails/` structure
    - What's unclear: exact new content (column schema note, mention of manifest.txt, metadata files)
    - Recommendation: planner writes the README template; it is descriptive prose with no logic complexity.
+   - RESOLVED: `_build_readme` is updated to describe the new folder hierarchy (`csv/`, `crops/`, `metadata/`, `README.txt`, `manifest.txt`), mention that `manifest.txt` can be verified with `sha256sum -c manifest.txt`, and note that `metadata/states.csv` columns match the project's `state_metadata_fields`. Plan 01 Task 2 step 4 implements this.
 
 ---
 

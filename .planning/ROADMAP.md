@@ -83,6 +83,8 @@ Plans:
   5. State metadata and series notes (Phase 6) appear in /metadata/states.csv and are included in the README; the CSV annotation rows cross-reference crop filenames by annotation ID
 **Plans**: 2 plans
 Plans:
+
+**Wave 1** *(both plans parallel — disjoint files)*
 - [ ] 07-01-PLAN.md — Server: export.py full restructure — _merge_linked_pairs D-04 refactor, WR-01 tile overlap fix, quality param, new helpers, ZIP hierarchy, metadata files, SHA-256 manifest
 - [ ] 07-02-PLAN.md — Frontend: export panel quality toggle (Low/Medium/High) in index.html + export.js URL wiring
 
