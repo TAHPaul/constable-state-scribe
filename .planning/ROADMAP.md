@@ -85,7 +85,7 @@ Plans:
 Plans:
 
 **Wave 1** *(both plans parallel — disjoint files)*
-- [ ] 07-01-PLAN.md — Server: export.py full restructure — _merge_linked_pairs D-04 refactor, WR-01 tile overlap fix, quality param, new helpers, ZIP hierarchy, metadata files, SHA-256 manifest
+- [x] 07-01-PLAN.md — Server: export.py full restructure — _merge_linked_pairs D-04 refactor, WR-01 tile overlap fix, quality param, new helpers, ZIP hierarchy, metadata files, SHA-256 manifest
 - [ ] 07-02-PLAN.md — Frontend: export panel quality toggle (Low/Medium/High) in index.html + export.js URL wiring
 
 ### Phase 8: Verification, Documentation, and Polish
@@ -107,5 +107,5 @@ Plans:
 | 4. Data Foundation and Bug Fixes | 3/3 | Complete | 2026-05-21 |
 | 5. Annotation Visual Settings | 3/3 | Complete | 2026-05-22 |
 | 6. State and Series Notes | 3/3 | Complete | 2026-05-22 |
-| 7. Export Restructure | 0/2 | Not started | - |
+| 7. Export Restructure | 1/2 | In progress | - |
 | 8. Verification, Documentation, and Polish | 0/? | Not started | - |

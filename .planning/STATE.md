@@ -2,16 +2,16 @@
 gsd_state_version: 1.0
 milestone: v2.0
 milestone_name: — Scholarly Refinement
-status: planned
-stopped_at: Phase 7 planned — ready to execute
-last_updated: "2026-05-23T00:00:00.000Z"
-last_activity: 2026-05-23 — Phase 7 planned. 2 plans in 1 wave (server restructure + frontend quality toggle). Ready to execute.
+status: in_progress
+stopped_at: Phase 7 Plan 01 complete — execute 07-02 next
+last_updated: "2026-05-23T09:57:00.000Z"
+last_activity: 2026-05-23 — Phase 7 Plan 01 complete. export.py fully restructured (D-11 hierarchy, WR-01 fix, SHA-256 manifest, metadata files, two crops per linked pair). 14 tests passing. Proceed to 07-02 (frontend quality toggle).
 progress:
   total_phases: 5
   completed_phases: 3
-  total_plans: 9
-  completed_plans: 9
-  percent: 60
+  total_plans: 11
+  completed_plans: 10
+  percent: 65
 ---
 
 # Project State
@@ -26,9 +26,9 @@ See: .planning/PROJECT.md (updated 2026-05-21)
 ## Current Position
 
 Phase: Phase 7 — Export Restructure
-Plan: Ready to execute — 2 plans, 1 wave
-Status: Planned — run /gsd-execute-phase 7 to begin
-Last activity: 2026-05-23 — Phase 7 planned. 2 plans in Wave 1 (07-01 server restructure, 07-02 frontend quality toggle).
+Plan: 07-02 (next) — frontend quality toggle
+Status: In progress — 07-01 complete, 07-02 ready to execute
+Last activity: 2026-05-23 — Phase 7 Plan 01 complete. export.py fully restructured with D-11 hierarchy, WR-01 fix, SHA-256 manifest, per-annotation crops, metadata files. 07-02 (frontend quality toggle) is the remaining plan.
 
 ## Performance Metrics
 
@@ -47,6 +47,7 @@ Last activity: 2026-05-23 — Phase 7 planned. 2 plans in Wave 1 (07-01 server r
 | 03-export | 2/2 | ~5 min | ~2.5 min |
 | 04-data-foundation-and-bug-fixes | 3/3 | ~3 min | ~1 min |
 | 06-state-and-series-notes | 3 plans | ~18 min | ~6.0 min |
+| 07-export-restructure | 1/2 | ~12 min | ~12 min |
 
 **Recent Trend:**
 
@@ -145,6 +146,11 @@ Recent decisions affecting current work:
 - _serverNotes cache updated only after confirmed 200 PUT response — never optimistic, never mutated during user edits (Plan 06-02)
 - initNotesPanel calls _loadNotes if _seriesId already set at init time — handles edge case where panel wired after series loaded (Plan 06-02)
 - confirmStateSwitch() is the absolute first statement in the filmstrip callback — any other order allows state navigation before dirty-check fires (Plan 06-03)
+- _merge_linked_pairs now returns 2 rows per complete linked pair (D-04): each row carries its own state_id, coords, and crop_filename; _build_csv re-merges back to 1 CSV row with filenames joined by "; " (D-03) (Plan 07-01)
+- WR-01 tile overlap paste fix: paste_x = n_col * tile_size - max(0, n_col-1) * overlap; paste_y identical — accounts for overlap-cropped interior tile width (Plan 07-01)
+- manifest_entries declared as local variable inside export_zip (not module-level) — thread-safe per request; T-07P1-06 mitigation (Plan 07-01)
+- scope=state export emits only the scoped state row in states.csv (Open Question 2 resolution) — per-state export is a per-state record (Plan 07-01)
+- export_zip reads full data via _read_annotations_file() (not _load_annotations) to access state_notes and series_notes for metadata export (Plan 07-01)
 - notesOnStateChange called immediately after currentLeftStateId assignment (both filmstrip and initial load paths) — notes module always has current stateId before async work (Plan 06-03)
 - notesOnSeriesChange placed after applyStyle in loadSeries() — all series settings flushed before notes module issues GET /api/series/{series_id}/notes fetch (Plan 06-03)
 
@@ -178,6 +184,6 @@ Items acknowledged and carried forward:
 
 ## Session Continuity
 
-Last session: 2026-05-22T14:25:47.364Z
-Stopped at: Phase 7 context gathered
-Resume file: .planning/phases/07-export-restructure/07-CONTEXT.md
+Last session: 2026-05-23T09:57:00.000Z
+Stopped at: Phase 7 Plan 01 complete
+Resume file: .planning/phases/07-export-restructure/07-02-PLAN.md
