@@ -16,7 +16,7 @@
 - [x] **Phase 4: Data Foundation and Bug Fixes** — Fix annotation ID numbering, resize sync reliability, and OSD performance configuration
 - [x] **Phase 5: Annotation Visual Settings** — Full Annotation Settings panel: opacity, colour groups, visibility toggles, outline-only mode, session persistence
 - [x] **Phase 6: State and Series Notes** — Structured metadata fields and free-text notes per state and per series
-- [ ] **Phase 7: Export Restructure** — Per-annotation crops, quality setting, new folder hierarchy, metadata in export, SHA-256 manifest
+- [x] **Phase 7: Export Restructure** — Per-annotation crops, quality setting, new folder hierarchy, metadata in export, SHA-256 manifest
 - [ ] **Phase 8: Verification, Documentation, and Polish** — Verify reordering and series-add behaviour; update user-facing documentation
 
 ---
@@ -86,7 +86,7 @@ Plans:
 
 **Wave 1** *(both plans parallel — disjoint files)*
 - [x] 07-01-PLAN.md — Server: export.py full restructure — _merge_linked_pairs D-04 refactor, WR-01 tile overlap fix, quality param, new helpers, ZIP hierarchy, metadata files, SHA-256 manifest
-- [ ] 07-02-PLAN.md — Frontend: export panel quality toggle (Low/Medium/High) in index.html + export.js URL wiring
+- [x] 07-02-PLAN.md — Frontend: export panel quality toggle (Low/Medium/High) in index.html + export.js URL wiring
 
 ### Phase 8: Verification, Documentation, and Polish
 **Goal**: State reordering and series-add workflows are confirmed correct (or fixed), and all v2 features are documented in the user guide
@@ -107,5 +107,5 @@ Plans:
 | 4. Data Foundation and Bug Fixes | 3/3 | Complete | 2026-05-21 |
 | 5. Annotation Visual Settings | 3/3 | Complete | 2026-05-22 |
 | 6. State and Series Notes | 3/3 | Complete | 2026-05-22 |
-| 7. Export Restructure | 1/2 | In progress | - |
+| 7. Export Restructure | 2/2 | Complete | 2026-05-23 |
 | 8. Verification, Documentation, and Polish | 0/? | Not started | - |

@@ -3,15 +3,15 @@ gsd_state_version: 1.0
 milestone: v2.0
 milestone_name: — Scholarly Refinement
 status: in_progress
-stopped_at: Phase 7 Plan 01 complete — execute 07-02 next
-last_updated: "2026-05-23T09:57:00.000Z"
-last_activity: 2026-05-23 — Phase 7 Plan 01 complete. export.py fully restructured (D-11 hierarchy, WR-01 fix, SHA-256 manifest, metadata files, two crops per linked pair). 14 tests passing. Proceed to 07-02 (frontend quality toggle).
+stopped_at: Phase 7 Plan 02 complete — Phase 7 fully done
+last_updated: "2026-05-23T10:00:00.000Z"
+last_activity: 2026-05-23 — Phase 7 Plan 02 complete. Low/Medium/High quality toggle added to export panel (D-08). ZIP download URL carries &quality=N (D-09). Phase 7 fully done. Proceed to Phase 8 (verification + documentation).
 progress:
   total_phases: 5
-  completed_phases: 3
+  completed_phases: 4
   total_plans: 11
-  completed_plans: 10
-  percent: 65
+  completed_plans: 11
+  percent: 75
 ---
 
 # Project State
@@ -26,9 +26,9 @@ See: .planning/PROJECT.md (updated 2026-05-21)
 ## Current Position
 
 Phase: Phase 7 — Export Restructure
-Plan: 07-02 (next) — frontend quality toggle
-Status: In progress — 07-01 complete, 07-02 ready to execute
-Last activity: 2026-05-23 — Phase 7 Plan 01 complete. export.py fully restructured with D-11 hierarchy, WR-01 fix, SHA-256 manifest, per-annotation crops, metadata files. 07-02 (frontend quality toggle) is the remaining plan.
+Plan: Phase 7 complete — next: Phase 8 (verification + documentation)
+Status: Phase 7 complete — both plans done; proceed to Phase 8
+Last activity: 2026-05-23 — Phase 7 complete. Plan 01: server-side export restructure. Plan 02: frontend quality toggle (Low/Medium/High). All 7 EXPORT requirements delivered.
 
 ## Performance Metrics
 
@@ -47,7 +47,7 @@ Last activity: 2026-05-23 — Phase 7 Plan 01 complete. export.py fully restruct
 | 03-export | 2/2 | ~5 min | ~2.5 min |
 | 04-data-foundation-and-bug-fixes | 3/3 | ~3 min | ~1 min |
 | 06-state-and-series-notes | 3 plans | ~18 min | ~6.0 min |
-| 07-export-restructure | 1/2 | ~12 min | ~12 min |
+| 07-export-restructure | 2/2 | ~13 min | ~6.5 min |
 
 **Recent Trend:**
 
@@ -184,6 +184,6 @@ Items acknowledged and carried forward:
 
 ## Session Continuity
 
-Last session: 2026-05-23T09:57:00.000Z
-Stopped at: Phase 7 Plan 01 complete
-Resume file: .planning/phases/07-export-restructure/07-02-PLAN.md
+Last session: 2026-05-23T10:00:00.000Z
+Stopped at: Phase 7 Plan 02 complete — Phase 7 fully done
+Resume file: .planning/phases/08-verification-documentation/

@@ -57,13 +57,13 @@ All v1 requirements are satisfied. See [v1 archive](.planning/milestones/v1-ROAD
 
 ### Export Improvements (EXPORT, continued)
 
-- [ ] **EXPORT-03**: ZIP export organises files into a clear folder hierarchy (`/csv`, `/metadata`, `/crops`, `README.txt`, `manifest.txt`)
-- [ ] **EXPORT-04**: Each annotation export includes a cropped image at the correct DZI zoom level for that annotation's pixel size
-- [ ] **EXPORT-05**: Each linked annotation pair exports two crops — one per state
-- [ ] **EXPORT-06**: User can select export image quality (default 85, range 75–95) in the export panel
-- [ ] **EXPORT-07**: Export manifest lists all included files with SHA-256 checksums
-- [ ] **EXPORT-08**: State metadata and notes (META-01, META-02, META-03) are included in `/metadata/` and `/csv/` sections of the export
-- [ ] **EXPORT-09**: Exported CSV and image crop filenames cross-reference by annotation ID
+- [x] **EXPORT-03**: ZIP export organises files into a clear folder hierarchy (`/csv`, `/metadata`, `/crops`, `README.txt`, `manifest.txt`)
+- [x] **EXPORT-04**: Each annotation export includes a cropped image at the correct DZI zoom level for that annotation's pixel size
+- [x] **EXPORT-05**: Each linked annotation pair exports two crops — one per state
+- [x] **EXPORT-06**: User can select export image quality (default 85, range 75–95) in the export panel
+- [x] **EXPORT-07**: Export manifest lists all included files with SHA-256 checksums
+- [x] **EXPORT-08**: State metadata and notes (META-01, META-02, META-03) are included in `/metadata/` and `/csv/` sections of the export
+- [x] **EXPORT-09**: Exported CSV and image crop filenames cross-reference by annotation ID
 
 ### Performance (PERF)
 
@@ -114,13 +114,13 @@ All v1 requirements are satisfied. See [v1 archive](.planning/milestones/v1-ROAD
 | META-01 | Phase 6 | Complete (06-01 + 06-02 + 06-03) |
 | META-02 | Phase 6 | Complete (06-01 + 06-02 + 06-03) |
 | META-03 | Phase 6 | Complete (06-01 + 06-02 + 06-03) |
-| EXPORT-03 | Phase 7 | Pending |
-| EXPORT-04 | Phase 7 | Pending |
-| EXPORT-05 | Phase 7 | Pending |
-| EXPORT-06 | Phase 7 | Pending |
-| EXPORT-07 | Phase 7 | Pending |
-| EXPORT-08 | Phase 7 | Pending |
-| EXPORT-09 | Phase 7 | Pending |
+| EXPORT-03 | Phase 7 | Complete (07-01) |
+| EXPORT-04 | Phase 7 | Complete (07-01) |
+| EXPORT-05 | Phase 7 | Complete (07-01) |
+| EXPORT-06 | Phase 7 | Complete (07-02) |
+| EXPORT-07 | Phase 7 | Complete (07-01) |
+| EXPORT-08 | Phase 7 | Complete (07-01) |
+| EXPORT-09 | Phase 7 | Complete (07-01) |
 | PERF-01 | Phase 4 | Pending |
 | VER-01 | Phase 8 | Pending |
 | VER-02 | Phase 8 | Pending |
