@@ -54,6 +54,7 @@ def _merge_linked_pairs(annotations: list) -> list:
             ann_id = primary["fields"].get("title", primary["id"])
             safe_ann = _sanitize_zip_component(ann_id)
 
+            pair_id = primary["id"]  # UUID unique per pair — used as CSV dedup key (CR-02)
             # Row 1: primary annotation (own state_id, own coords)
             rows.append({
                 "annotation_id": ann_id,
@@ -69,6 +70,7 @@ def _merge_linked_pairs(annotations: list) -> list:
                 "modified": max(primary["modified"], secondary["modified"]),
                 "_primary_state_id": primary["state_id"],
                 "_is_linked": True,
+                "_pair_id": pair_id,
                 "crop_filename": f"{safe_ann}_{_sanitize_zip_component(primary['state_id'])}.jpg",
             })
             # Row 2: secondary annotation (own state_id, own coords)
@@ -86,6 +88,7 @@ def _merge_linked_pairs(annotations: list) -> list:
                 "modified": max(primary["modified"], secondary["modified"]),
                 "_primary_state_id": secondary["state_id"],
                 "_is_linked": True,
+                "_pair_id": pair_id,
                 "crop_filename": f"{safe_ann}_{_sanitize_zip_component(secondary['state_id'])}.jpg",
             })
             emitted.add(primary["id"])
@@ -133,15 +136,17 @@ def _build_csv(annotations: list) -> str:
         "crop_filename",
     ])
     # _merge_linked_pairs returns 2 rows per linked pair; collapse back to 1 CSV row
-    seen_csv: dict = {}   # annotation_id → first row (linked pairs accumulate filenames)
+    # Keyed by _pair_id (UUID) not annotation_id (title) to avoid data loss when two
+    # linked pairs share the same title (CR-02).
+    seen_csv: dict = {}   # _pair_id → first row (linked pairs accumulate filenames)
     for row in _merge_linked_pairs(annotations):
-        ann_id = row["annotation_id"]
         if row["_is_linked"]:
-            if ann_id not in seen_csv:
-                seen_csv[ann_id] = dict(row)
-                seen_csv[ann_id]["_crop_filenames"] = [row["crop_filename"]]
+            pair_id = row["_pair_id"]
+            if pair_id not in seen_csv:
+                seen_csv[pair_id] = dict(row)
+                seen_csv[pair_id]["_crop_filenames"] = [row["crop_filename"]]
             else:
-                seen_csv[ann_id]["_crop_filenames"].append(row["crop_filename"])
+                seen_csv[pair_id]["_crop_filenames"].append(row["crop_filename"])
         else:
             # Independent annotation: emit immediately
             writer.writerow([
