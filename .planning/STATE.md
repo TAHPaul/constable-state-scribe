@@ -2,16 +2,15 @@
 gsd_state_version: 1.0
 milestone: v2.0
 milestone_name: — Scholarly Refinement
-status: in_progress
-stopped_at: Phase 7 complete — 10/10 must-haves verified; 4 human UAT items pending
-last_updated: "2026-05-23T12:00:00.000Z"
-last_activity: 2026-05-23 — Phase 7 execution + verification complete. All 7 EXPORT requirements delivered. Code review found 2 blockers (CR-01 scope corruption, CR-02 CSV key collision) — both fixed. CSS gap patched. 10/10 must-haves verified; 4 manual checks in 07-HUMAN-UAT.md. Phase 8 ready.
+status: planning
+last_updated: "2026-05-26T08:35:44.044Z"
+last_activity: "2026-05-23 — Phase 7 verified (10/10 must-haves). Blocker fixes: CR-01 (scope corruption), CR-02 (CSV key collision), CSS gap. Human UAT items in 07-HUMAN-UAT.md."
 progress:
   total_phases: 5
   completed_phases: 4
   total_plans: 11
   completed_plans: 11
-  percent: 75
+  percent: 80
 ---
 
 # Project State
@@ -184,6 +183,6 @@ Items acknowledged and carried forward:
 
 ## Session Continuity
 
-Last session: 2026-05-23T10:00:00.000Z
-Stopped at: Phase 7 Plan 02 complete — Phase 7 fully done
-Resume file: .planning/phases/08-verification-documentation/
+Last session: 2026-05-26T08:35:44.030Z
+Stopped at: Phase 8 context gathered
+Resume file: .planning/phases/08-verification-documentation-and-polish/08-CONTEXT.md
