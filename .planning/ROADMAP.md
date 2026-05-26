@@ -96,7 +96,12 @@ Plans:
   1. Drag-and-drop state reordering leaves all annotations linked to their original image pair regardless of the new sequence position; behaviour is verified against a real series and documented
   2. Adding new prints to an existing series leaves all existing annotations undisturbed and assigns stable IDs to the new states; behaviour is verified and documented
   3. The user guide covers all v2 features: linked annotation IDs, resize behaviour, annotation visual settings, state and series notes, export folder structure, and annotation crops
-**Plans**: TBD
+**Plans**: 2 plans
+Plans:
+
+**Wave 1** *(both plans parallel — disjoint files)*
+- [ ] 08-01-PLAN.md — Code audit: trace series.py + reorder.js to prove VER-01 and VER-02 hold; produce written audit note
+- [ ] 08-02-PLAN.md — User guide restructure: ToC, all 11 sections, all v2 feature coverage per D-04–D-07 (VER-03)
 
 ---
 
@@ -108,4 +113,4 @@ Plans:
 | 5. Annotation Visual Settings | 3/3 | Complete | 2026-05-22 |
 | 6. State and Series Notes | 3/3 | Complete | 2026-05-22 |
 | 7. Export Restructure | 2/2 | Complete | 2026-05-23 |
-| 8. Verification, Documentation, and Polish | 0/? | Not started | - |
+| 8. Verification, Documentation, and Polish | 0/2 | Not started | - |
