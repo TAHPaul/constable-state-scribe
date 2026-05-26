@@ -2,15 +2,16 @@
 gsd_state_version: 1.0
 milestone: v2.0
 milestone_name: — Scholarly Refinement
-status: executing
-last_updated: "2026-05-26T08:46:51.749Z"
+status: milestone_complete
+last_updated: 2026-05-26T09:08:43.222Z
 last_activity: 2026-05-26 -- Phase 08 execution started
 progress:
   total_phases: 5
   completed_phases: 4
   total_plans: 13
-  completed_plans: 11
+  completed_plans: 47
   percent: 80
+stopped_at: Milestone complete (Phase 08 was final phase)
 ---
 
 # Project State
@@ -20,20 +21,20 @@ progress:
 See: .planning/PROJECT.md (updated 2026-05-21)
 
 **Core value:** Researchers can annotate differences between states at full HIROX resolution and export a permanent, software-independent record of their findings — without any tool handling the image scale.
-**Current focus:** Phase 08 — verification-documentation-and-polish
+**Current focus:** Milestone complete
 
 ## Current Position
 
-Phase: 08 (verification-documentation-and-polish) — EXECUTING
-Plan: 1 of 2
-Status: Executing Phase 08
-Last activity: 2026-05-26 -- Phase 08 execution started
+Phase: 08
+Plan: Not started
+Status: Milestone complete
+Last activity: 2026-05-26
 
 ## Performance Metrics
 
 **Velocity:**
 
-- Total plans completed: 14
+- Total plans completed: 16
 - Average duration: ~5.1 min
 - Total execution time: ~57 min
 
@@ -47,6 +48,7 @@ Last activity: 2026-05-26 -- Phase 08 execution started
 | 04-data-foundation-and-bug-fixes | 3/3 | ~3 min | ~1 min |
 | 06-state-and-series-notes | 3 plans | ~18 min | ~6.0 min |
 | 07-export-restructure | 2/2 | ~13 min | ~6.5 min |
+| 08 | 2 | - | - |
 
 **Recent Trend:**
 

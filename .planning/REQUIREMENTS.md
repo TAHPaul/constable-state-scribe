@@ -71,9 +71,9 @@ All v1 requirements are satisfied. See [v1 archive](.planning/milestones/v1-ROAD
 
 ### Verification and Documentation (VER)
 
-- [ ] **VER-01**: State reordering behaviour verified — annotations remain linked to original image pair regardless of sequence position; fixed if broken; documented in user guide
-- [ ] **VER-02**: Adding prints to an existing series verified — new prints receive stable IDs, existing annotations undisturbed; fixed if broken; documented in user guide
-- [ ] **VER-03**: User-facing documentation updated to cover all v2 features (linked annotation IDs, resize behaviour, annotation settings, state/series notes, export folder structure, annotation crops)
+- [x] **VER-01**: State reordering behaviour verified — annotations remain linked to original image pair regardless of sequence position; fixed if broken; documented in user guide
+- [x] **VER-02**: Adding prints to an existing series verified — new prints receive stable IDs, existing annotations undisturbed; fixed if broken; documented in user guide
+- [x] **VER-03**: User-facing documentation updated to cover all v2 features (linked annotation IDs, resize behaviour, annotation settings, state/series notes, export folder structure, annotation crops)
 
 ---
 
@@ -122,9 +122,9 @@ All v1 requirements are satisfied. See [v1 archive](.planning/milestones/v1-ROAD
 | EXPORT-08 | Phase 7 | Complete (07-01) |
 | EXPORT-09 | Phase 7 | Complete (07-01) |
 | PERF-01 | Phase 4 | Pending |
-| VER-01 | Phase 8 | Pending |
-| VER-02 | Phase 8 | Pending |
-| VER-03 | Phase 8 | Pending |
+| VER-01 | Phase 8 | Complete |
+| VER-02 | Phase 8 | Complete |
+| VER-03 | Phase 8 | Complete |
 
 **Coverage:**
 - v2.0 requirements: 23 total
