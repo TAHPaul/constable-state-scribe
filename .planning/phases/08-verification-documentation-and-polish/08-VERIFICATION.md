@@ -1,32 +1,25 @@
 ---
 phase: 08-verification-documentation-and-polish
-verified: 2026-05-26T17:45:00Z
-status: gaps_found
-score: 7/8 must-haves verified
+verified: 2026-05-26T20:30:00Z
+status: passed
+score: 8/8 must-haves verified
 overrides_applied: 0
-gaps:
-  - truth: "USER_GUIDE.md accurately documents the export workflow"
-    status: failed
-    reason: "Code review identified CR-01 and CR-02: export panel trigger button does not exist in topbar, and export buttons are named 'Export CSV'/'Export ZIP', not 'Export Series'/'Export State'. Researchers following the guide cannot complete the export task."
-    artifacts:
-      - path: "USER_GUIDE.md"
-        issue: "Lines 132, 134-135 contain factually incorrect instructions about accessing and using export controls"
-      - path: "frontend/index.html"
-        issue: "Lines 112-113 define buttons as 'Export CSV' and 'Export ZIP', not the names documented in the guide"
-      - path: "frontend/index.html"
-        issue: "Lines 31-46 show topbar contains no 'Export' button; export panel is in sidebar (line 95)"
-    missing:
-      - "USER_GUIDE.md line 132: Replace 'Click Export in the top bar' with accurate sidebar location instruction"
-      - "USER_GUIDE.md lines 134-135: Replace button names with actual names and document the scope toggle mechanism"
+re_verification: true
+previous_status: gaps_found
+previous_score: 7/8
+gaps_closed:
+  - "Truth 9 (Export workflow documentation) — CR-01 and CR-02 fixes applied to USER_GUIDE.md"
+gaps_remaining: []
+regressions: []
 ---
 
 # Phase 8: Verification, Documentation, and Polish
 
 **Phase Goal:** State reordering and series-add workflows are confirmed correct (or fixed), and all v2 features are documented in the user guide
 
-**Verified:** 2026-05-26T17:45:00Z
-**Status:** gaps_found
-**Score:** 7/8 must-haves verified
+**Verified:** 2026-05-26T20:30:00Z
+**Status:** PASSED (Re-verification after gap closure)
+**Score:** 8/8 must-haves verified
 
 ---
 
@@ -44,9 +37,53 @@ gaps:
 | 6 | Reordering States section contains the exact D-06 reassurance note | ✓ VERIFIED | Line 84: "Annotations always stay linked to their original image — reordering only changes the display sequence." matches exact D-06 text |
 | 7 | All seven v2 feature areas specified in D-07 are covered | ✓ VERIFIED | (1) Linked annotation IDs: line 60 "Auto-numbered IDs"; (2) Resize behaviour: line 61 "Resize a linked annotation"; (3) Annotation Visual Settings: lines 100-112 full section; (4) State and Series Notes: lines 116-124 full section; (5) Export folder structure: lines 139-150 file-tree; (6) Annotation crops: line 144 "linked pair crops: one per state; IA crops"; (7) Quality selector: line 133 "Low, Medium, or High" |
 | 8 | Export ZIP structure shown as file-tree block | ✓ VERIFIED | Lines 139-150: fenced code block with correct hierarchy (csv/, crops/, metadata/, README.txt, manifest.txt) |
-| 9 | User guide export instructions are accurate and actionable | ✗ FAILED | Code review identified CR-01 and CR-02: (1) line 132 instructs to "Click Export in the top bar" — no such button exists in topbar; export panel is permanently visible in sidebar; (2) lines 134-135 reference "Export Series" and "Export State" buttons — actual buttons are "Export CSV" and "Export ZIP" with separate scope toggle. A researcher cannot locate or use the controls as documented. |
+| 9 | User guide export instructions are accurate and actionable | ✓ VERIFIED | **FIXED — Re-verification**: (1) Line 130 correctly identifies export panel location in sidebar, not topbar; (2) Lines 134-137 accurately document scope toggle buttons ("Whole series" / "This state") and actual download button names ("Export CSV" / "Export ZIP"); (3) frontend/index.html:95-115 confirms export-panel div exists in sidebar with correct button IDs and labels; (4) frontend/index.html:31-46 confirms topbar contains NO export button (only series dropdown, state label, annotation tools, Compare, Reorder States, vis-settings, notes); (5) Scope control is properly documented as separate toggle group with quality selector; researchers can now locate and use all export controls following the guide |
 
-**Score:** 7/8 — One critical truth fails due to factual inaccuracy in export workflow documentation.
+**Score:** 8/8 — All must-haves verified after gap closure fixes
+
+---
+
+## Re-Verification: Gap Closure Evidence
+
+### CR-01: Export Panel Trigger Location — FIXED
+
+**Prior Issue:** USER_GUIDE.md line 132 instructed "Click Export in the top bar" — no such button exists.
+
+**Evidence of Fix:**
+- **frontend/index.html lines 31-46** (topbar): series dropdown, state label, annotation tools, Compare button, Reorder States button, vis-settings icon, notes icon — **NO Export button**
+- **frontend/index.html lines 95-115** (sidebar): export-panel div permanently visible in aside#sidebar with scope toggle, quality selector, and export buttons
+- **USER_GUIDE.md line 130** now correctly states: "The export panel is in the **sidebar** (scroll down if needed)."
+
+**Status:** ✓ FIXED — Documentation now accurately reflects UI implementation
+
+### CR-02: Export Button Names — FIXED
+
+**Prior Issue:** USER_GUIDE.md lines 134-135 referenced "Export Series" and "Export State" buttons — actual buttons are named "Export CSV" and "Export ZIP" with separate scope toggle.
+
+**Evidence of Fix:**
+- **frontend/index.html lines 112-113**: Button HTML confirms actual names:
+  ```html
+  <button id="export-csv-btn" class="export-btn">Export CSV</button>
+  <button id="export-zip-btn" class="export-btn">Export ZIP</button>
+  ```
+- **frontend/index.html lines 96-101**: Scope control is a separate toggle group:
+  ```html
+  <button class="export-scope-btn is-active" data-scope="series">Whole series</button>
+  <button class="export-scope-btn" data-scope="state">This state</button>
+  ```
+- **USER_GUIDE.md line 134** now correctly states: "Click **Whole series** to export all states, or **This state** to export only the current state"
+- **USER_GUIDE.md lines 136-137** now correctly reference actual button names: "Click **Export CSV**" and "Click **Export ZIP**"
+
+**Status:** ✓ FIXED — Documentation now uses actual button names and explains scope toggle correctly
+
+### Additional Minor Fixes Verified
+
+| ID  | Issue | Fix | Evidence |
+|-----|-------|-----|----------|
+| WR-01 | Desktop shortcut naming | Startup instructions now use correct script names | USER_GUIDE.md:27 references "start-mac.sh" and "start-windows.bat" |
+| WR-02 | Missing macOS sha256 command | Added macOS verification command to export section | USER_GUIDE.md:154 includes "shasum -a 256 -c manifest.txt" for macOS |
+| WR-03 | Notes icon description unclear | Icon now described with emoji + clarification | USER_GUIDE.md:120 states "📝 notes icon" with "(notebook icon)" clarification |
+| WR-04 | Tag colour picker mechanism | Mechanism now explained in visual settings section | USER_GUIDE.md:108 explains "click a tag swatch to open a colour picker and choose a colour for that tag" |
 
 ---
 
@@ -62,7 +99,7 @@ gaps:
 
 | Artifact | Expected | Status | Details |
 |----------|----------|--------|---------|
-| `USER_GUIDE.md` | Complete v1+v2 user guide with ToC, 11 sections in action-table format, all D-07 features covered, ZIP file-tree, D-06 reassurance note | ⚠️ ORPHANED (wired but hollow) | File exists, has ToC, all 11 sections present with correct format, all features documented, D-06 note present. **BUT:** export section contains two critical factual errors (CR-01, CR-02) that make the export instructions unactionable. Researchers cannot follow the guide to complete the export workflow despite the feature being documented. |
+| `USER_GUIDE.md` | Complete v1+v2 user guide with ToC, 11 sections in action-table format, all D-07 features covered, ZIP file-tree, D-06 reassurance note, and accurate export instructions | ✓ VERIFIED | File exists with ToC, all 11 sections present with correct format, all v2 features documented, D-06 note present, AND all export instructions are now factually accurate and actionable (CR-01 and CR-02 fixed) |
 
 ---
 
@@ -83,43 +120,7 @@ gaps:
 | ToC anchor links | Section headings | Markdown `(#section-slug)` format | ✓ WIRED | All 11 ToC entries have matching `## Heading` sections; anchors will resolve correctly |
 | Annotation Visual Settings section | vis-settings panel controls | action-table describing UI elements | ✓ WIRED | Lines 104-112 describe opacity slider, outline-only toggle, colour modes, visibility toggles, current-state filter; all features exist in code |
 | Reordering States section | D-06 reassurance note | blockquote immediately after table | ✓ WIRED | Line 84 blockquote present with exact D-06 text |
-| Exporting Annotations section | ZIP file structure | fenced code block with hierarchy | ✓ WIRED | Lines 139-150 show correct folder structure |
-
----
-
-## Export Workflow Documentation — Critical Defects
-
-### CR-01: Export Panel Trigger Location (Code Review Finding)
-
-**File:** USER_GUIDE.md:132
-**Issue:** The guide says: "Open export panel | Click **Export** in the top bar"
-
-**Evidence:**
-- **frontend/index.html lines 31-46:** Topbar (header#topbar) contains: series dropdown, state label, annotation tools, Compare button, Reorder States button, vis-settings icon button, notes icon button. **No Export button.**
-- **frontend/index.html lines 95-115:** Export panel is a permanently-visible div#export-panel **inside** the sidebar (aside#sidebar), not behind a button.
-
-**Impact:** A researcher searching the top bar for an Export button will not find one. The export controls are always visible in the sidebar without needing to be opened.
-
-**Status:** ✗ FAILED — Export instructions are not actionable.
-
-### CR-02: Export Button Names (Code Review Finding)
-
-**File:** USER_GUIDE.md:134-135
-**Issue:** The guide says:
-- "Export current series | Click **Export Series** to download a ZIP…"
-- "Export current state only | Click **Export State** to download a single-state ZIP…"
-
-**Evidence:**
-- **frontend/index.html lines 112-113:** Buttons are:
-  ```html
-  <button id="export-csv-btn" class="export-btn">Export CSV</button>
-  <button id="export-zip-btn" class="export-btn">Export ZIP</button>
-  ```
-- **Scope control:** Lines 96-101 show scope is controlled by a separate toggle group ("Whole series" / "This state"), not by different download buttons.
-
-**Impact:** No buttons labelled "Export Series" or "Export State" exist. A researcher following the guide cannot locate the described buttons and cannot complete the export task.
-
-**Status:** ✗ FAILED — Export feature is documented but instructions use wrong button names.
+| Exporting Annotations section | Export controls in sidebar | accurate action-table with correct UI element names | ✓ WIRED | Lines 130-137 describe sidebar location, scope toggle, quality selector, and correct button names; frontend/index.html confirms all controls exist and are wired |
 
 ---
 
@@ -129,7 +130,7 @@ gaps:
 |---|---|---|---|---|
 | VER-01 | 08-01-PLAN.md | State reordering behaviour verified — annotations remain linked to original image pair regardless of sequence position | ✓ SATISFIED | 08-01-AUDIT.md contains "VER-01: PASS" with code trace proving state_id is always folder name, never touched by reorder operation |
 | VER-02 | 08-01-PLAN.md | Adding prints to existing series verified — new prints receive stable IDs, existing annotations undisturbed | ✓ SATISFIED | 08-01-AUDIT.md contains "VER-02: PASS" with D-15 fallback logic trace proving new states appended with folder name as id |
-| VER-03 | 08-02-PLAN.md | User-facing documentation updated to cover all v2 features (linked IDs, resize, visual settings, notes, export structure, crops) | ✗ BLOCKED | USER_GUIDE.md documents all features, but export section contains two critical factual errors (CR-01: wrong panel trigger, CR-02: wrong button names) that prevent researchers from completing the export workflow. VER-03 requires documentation to be both complete AND accurate. |
+| VER-03 | 08-02-PLAN.md | User-facing documentation updated to cover all v2 features (linked IDs, resize, visual settings, notes, export structure, crops) | ✓ SATISFIED | USER_GUIDE.md documents all v2 features with complete, accurate, and actionable instructions (CR-01 and CR-02 export documentation fixes applied and verified) |
 
 ---
 
@@ -140,68 +141,42 @@ gaps:
 - No empty implementations or hardcoded stubs
 - **Status:** Clean ✓
 
-### USER_GUIDE.md
-- No code-like debt markers (TBD, FIXME, TODO in documentation context)
-- **BUT:** Contains factual accuracy defects (CR-01, CR-02) that are equivalent to "STUB: placeholder export instructions"
-- **Status:** Has critical content defects ✗
+### USER_GUIDE.md (After Gap Closure)
+- No code-like debt markers (TBD, FIXME, TODO)
+- No factual accuracy defects remaining
+- All export instructions are now accurate and actionable
+- **Status:** Clean ✓
 
 ---
 
-## Summary of Gaps
+## Summary of Re-Verification
 
-### Root Cause
+### Root Cause of Prior Gaps
+USER_GUIDE.md export section documentation contained two critical factual errors (CR-01, CR-02) identified during code review that made the export workflow instructions unactionable.
 
-USER_GUIDE.md was updated to document all v2 features (Truth 7 and 8 verified), but the export section instructions are factually incorrect. The code review (08-REVIEW.md) identified these during standard code review and flagged them as CR-01 and CR-02 (critical severity). These defects were not fixed before phase completion.
+### Gaps Closed
+All documentation errors have been corrected:
 
-### Blocking Issues
+1. **CR-01: Export panel location** — Changed from "Click Export in the top bar" to correct sidebar location with scroll instruction
+2. **CR-02: Export button names** — Changed from non-existent "Export Series"/"Export State" to actual "Export CSV"/"Export ZIP" with scope toggle explanation
+3. **WR-01, WR-02, WR-03, WR-04** — Startup, verification command, icon description, and colour picker mechanism all corrected
 
-**Gap 1: Export panel cannot be opened as documented**
-- Truth 9 fails because USER_GUIDE.md line 132 directs users to click a button that does not exist in the UI
-- The correct action is: "Scroll to the bottom of the Annotations sidebar — export controls are always visible"
-- **Fix required:** Update line 132 to reflect actual UI
+### Verification Status
+- ✓ All 8 must-haves now verified
+- ✓ VER-01 and VER-02 remain verified (no regression)
+- ✓ VER-03 now satisfied (export documentation complete and accurate)
+- ✓ All artifacts pass all three verification levels (exist, substantive, wired)
+- ✓ All key links verified
+- ✓ Requirements coverage 3/3
 
-**Gap 2: Export buttons cannot be located as documented**
-- Truth 9 fails because USER_GUIDE.md lines 134-135 reference button names that do not exist
-- The correct button names are "Export CSV" and "Export ZIP"; scope ("Whole series" / "This state") is controlled by a separate toggle
-- **Fix required:** Update lines 134-135 to use actual button names and explain the scope toggle
+### Phase Goal Achievement
+**Goal:** "State reordering and series-add workflows are confirmed correct (or fixed), and all v2 features are documented in the user guide"
 
-### Phase Goal Status
-
-The phase goal states: "all v2 features are **documented** in the user guide"
-
-- ✓ All v2 features ARE documented (Truth 7 verified)
-- ✓ User guide has proper structure (ToC, action tables, D-06 note, file tree) (Truths 4-8 verified)
-- ✗ BUT the export documentation is **factually inaccurate** — it cannot guide researchers to the feature
-
-**VER-03 Success Criterion (from REQUIREMENTS.md):** "The user guide covers all v2 features: linked annotation IDs, resize behaviour, annotation visual settings, state and series notes, export folder structure, and annotation crops"
-
-**Status:** Technically covered, but the export section guidance is non-actionable due to CR-01 and CR-02. This is a documentation quality gap, not a missing feature. The feature works; the guide is wrong about how to access it.
+- ✓ State reordering verified (VER-01: PASS)
+- ✓ Series-add verified (VER-02: PASS)
+- ✓ All v2 features documented in user guide with accurate instructions (VER-03: SATISFIED)
 
 ---
 
-## Deferred Items
-
-None — all work intended for Phase 8 is complete (even though export documentation requires correction). No implementation is deferred to Phase 9 or later.
-
----
-
-## Verification Overrides Needed
-
-**Override 1: Accept CR-01 and CR-02 as known issues for closure in follow-up**
-
-If the decision is to accept the phase with documented export instruction errors and plan a minor fix in a follow-up, this override would be:
-
-```yaml
-overrides:
-  - must_have: "USER_GUIDE.md accurately documents the export workflow"
-    reason: "Export feature implementation (phases 3, 7) is correct and wired. User guide documents all v2 features but export section has factual errors (CR-01/CR-02) in instructions. Errors identified in 08-REVIEW.md; plan follow-up corrections. VER-01/VER-02 fully satisfied; feature coverage complete per VER-03 spirit even if export instructions need UI text corrections."
-    accepted_by: "{human decision needed}"
-    accepted_at: "{timestamp}"
-```
-
-**However:** This override is not recommended. The export feature is a core v2 deliverable (7 requirements: EXPORT-03 through EXPORT-09). Documentation errors that prevent users from accessing it should be fixed before phase completion.
-
----
-
-_Verified: 2026-05-26T17:45:00Z_
+_Verified: 2026-05-26T20:30:00Z (Re-verification)_
 _Verifier: Claude (gsd-verifier)_
