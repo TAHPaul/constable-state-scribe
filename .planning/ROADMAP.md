@@ -17,7 +17,7 @@
 - [x] **Phase 5: Annotation Visual Settings** — Full Annotation Settings panel: opacity, colour groups, visibility toggles, outline-only mode, session persistence
 - [x] **Phase 6: State and Series Notes** — Structured metadata fields and free-text notes per state and per series
 - [x] **Phase 7: Export Restructure** — Per-annotation crops, quality setting, new folder hierarchy, metadata in export, SHA-256 manifest
-- [ ] **Phase 8: Verification, Documentation, and Polish** — Verify reordering and series-add behaviour; update user-facing documentation
+- [x] **Phase 8: Verification, Documentation, and Polish** — Verify reordering and series-add behaviour; update user-facing documentation (completed 2026-05-26)
 
 ---
 
@@ -100,8 +100,8 @@ Plans:
 Plans:
 
 **Wave 1** *(both plans parallel — disjoint files)*
-- [ ] 08-01-PLAN.md — Code audit: trace series.py + reorder.js to prove VER-01 and VER-02 hold; produce written audit note
-- [ ] 08-02-PLAN.md — User guide restructure: ToC, all 11 sections, all v2 feature coverage per D-04–D-07 (VER-03)
+- [x] 08-01-PLAN.md — Code audit: trace series.py + reorder.js to prove VER-01 and VER-02 hold; produce written audit note
+- [x] 08-02-PLAN.md — User guide restructure: ToC, all 11 sections, all v2 feature coverage per D-04–D-07 (VER-03)
 
 ---
 
@@ -113,4 +113,4 @@ Plans:
 | 5. Annotation Visual Settings | 3/3 | Complete | 2026-05-22 |
 | 6. State and Series Notes | 3/3 | Complete | 2026-05-22 |
 | 7. Export Restructure | 2/2 | Complete | 2026-05-23 |
-| 8. Verification, Documentation, and Polish | 0/2 | Not started | - |
+| 8. Verification, Documentation, and Polish | 2/2 | Complete   | 2026-05-26 |
