@@ -24,7 +24,7 @@
 
 | Action | How |
 |--------|-----|
-| Launch app | Double-click **Start State Scribe** on your desktop — a server window opens; keep it open while you work; your browser opens automatically at `http://localhost:8000` |
+| Launch app | Double-click **start-mac.sh** (Mac) or **start-windows.bat** (Windows) in the State Scribe folder — a server window opens; keep it open while you work; your browser opens automatically at `http://localhost:8000` |
 | Stop the app | Close the **State Scribe server window** that opened at startup — annotations are saved automatically |
 | Change port | Edit `port = 8001` (or any free port) in `config.toml` and re-launch |
 
@@ -105,7 +105,7 @@ The annotation appears in the **sidebar** on the right. Click any sidebar entry 
 | Adjust opacity | Drag the **Opacity** slider — controls how transparent annotation fills appear |
 | Outline-only mode | Toggle **Outline only** — fills disappear; only stroke borders remain |
 | Colour by change type | Set **Colour mode → By type** — each change-type tag group receives a distinct colour automatically |
-| Colour by tag | Set **Colour mode → By tag** — click a tag swatch to assign a custom colour to that tag |
+| Colour by tag | Set **Colour mode → By tag** — click a tag swatch to open a colour picker and choose a colour for that tag |
 | Hide linked annotations | Uncheck **Linked** in the Visibility section — linked annotation shapes are hidden on the canvas |
 | Hide independent annotations | Uncheck **Independent** in the Visibility section — independent annotation shapes are hidden on the canvas |
 | Filter to current state | Toggle **Current state only** — annotations from other states are hidden; only the loaded state's annotations are shown |
@@ -117,7 +117,7 @@ The annotation appears in the **sidebar** on the right. Click any sidebar entry 
 
 | Action | How |
 |--------|-----|
-| Open notes panel | Click the **Notes** button in the top bar |
+| Open notes panel | Click the **📝 notes icon** (notebook icon) in the top bar |
 | State structured metadata | Fill in the **Shirley catalogue ref**, **paper type**, **condition**, **inking**, **watermark**, and **edition / proof** fields; click **Save** |
 | State free-text notes | Click the **Notes** tab; type observations; click **Save** |
 | Series-level notes | Click the **Series** tab; type notes that apply to the whole print series; click **Save** |
@@ -127,12 +127,14 @@ The annotation appears in the **sidebar** on the right. Click any sidebar entry 
 
 ## Exporting Annotations
 
+The export panel is in the **sidebar** (scroll down if needed).
+
 | Action | How |
 |--------|-----|
-| Open export panel | Click **Export** in the top bar |
-| Choose quality | Click Low, Medium, or High — selects the JPEG crop quality preset; High produces the largest, most detailed crop images |
-| Export current series | Click **Export Series** to download a ZIP archive of all states in the series |
-| Export current state only | Click **Export State** to download a single-state ZIP archive |
+| Choose scope | Click **Whole series** to export all states, or **This state** to export only the current state |
+| Choose quality | Click **Low**, **Medium**, or **High** — selects the JPEG crop quality preset; High produces the largest, most detailed crop images |
+| Download as spreadsheet | Click **Export CSV** to download annotations as a CSV file |
+| Download full archive | Click **Export ZIP** to download a ZIP archive with annotations, crops, and metadata |
 
 The ZIP archive has the following structure:
 
@@ -149,7 +151,7 @@ export.zip
 └── manifest.txt              (SHA-256 checksum for every file — verify with sha256sum)
 ```
 
-To verify archive integrity: `sha256sum -c manifest.txt` (Linux) or `Get-FileHash` (Windows PowerShell).
+To verify archive integrity: `sha256sum -c manifest.txt` (Linux), `shasum -a 256 -c manifest.txt` (macOS), or `Get-FileHash` (Windows PowerShell).
 
 ---
 
@@ -157,7 +159,7 @@ To verify archive integrity: `sha256sum -c manifest.txt` (Linux) or `Get-FileHas
 
 | Problem | Fix |
 |---------|-----|
-| Browser shows "This site can't be reached" | The server window may have closed — re-launch with the Start shortcut |
+| Browser shows "This site can't be reached" | The server window may have closed — re-launch with **start-mac.sh** or **start-windows.bat** |
 | App starts but shows no series | Check that `image_root` in `config.toml` points to the correct folder |
 | Port 8000 already in use | Change `port = 8001` in `config.toml` and re-launch |
 | Annotations appear in wrong colours | Open the **⚙** settings panel → confirm **Colour mode** is set to the expected option |
