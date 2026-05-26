@@ -4,19 +4,39 @@
 
 ---
 
+## Table of Contents
+
+- [Starting the App](#starting-the-app)
+- [Choosing a Series](#choosing-a-series)
+- [Viewing States](#viewing-states)
+- [Adding Annotations](#adding-annotations)
+- [Editing / Deleting Annotations](#editing--deleting-annotations)
+- [Reordering States](#reordering-states)
+- [Comparing Two States](#comparing-two-states)
+- [Annotation Visual Settings](#annotation-visual-settings)
+- [State and Series Notes](#state-and-series-notes)
+- [Exporting Annotations](#exporting-annotations)
+- [Troubleshooting](#troubleshooting)
+
+---
+
 ## Starting the App
 
-1. Double-click **Start State Scribe** on your desktop.
-2. A small server window opens — **keep it open** while you work.
-3. Your browser opens automatically at `http://localhost:8000`.
+| Action | How |
+|--------|-----|
+| Launch app | Double-click **Start State Scribe** on your desktop — a server window opens; keep it open while you work; your browser opens automatically at `http://localhost:8000` |
+| Stop the app | Close the **State Scribe server window** that opened at startup — annotations are saved automatically |
+| Change port | Edit `port = 8001` (or any free port) in `config.toml` and re-launch |
 
 > If the browser does not open, type `http://localhost:8000` into Chrome or Edge.
 
 ---
 
-## Choosing a Print Series
+## Choosing a Series
 
-Select a series from the **Series** dropdown at the top of the page.
+| Action | How |
+|--------|-----|
+| Load a series | Select a series from the **Series** dropdown at the top of the page |
 
 ---
 
@@ -31,57 +51,105 @@ Select a series from the **Series** dropdown at the top of the page.
 
 ---
 
-## Adding an Annotation
+## Adding Annotations
 
-1. Click the **□ rectangle** button in the toolbar.
-2. Draw a box over the area of interest.
-3. Fill in the **Title**, **Note**, and **Change type** in the panel that opens.
-4. Click **Save Annotation**.
+| Action | How |
+|--------|-----|
+| Draw an annotation | Click the **□ rectangle** button in the toolbar; draw a box over the area of interest; fill in **Title**, **Note**, and **Change type** in the panel that opens; click **Save Annotation** |
+| Create a linked annotation pair | Enter Compare mode; load a second state in the right pane (Ctrl+click on Windows, Cmd+click on Mac); draw a rectangle — State Scribe creates a linked annotation (LA) pair on both states simultaneously at the same image location |
+| Auto-numbered IDs | The server assigns IDs automatically in the form LA001, LA002 … (linked) and IA001, IA002 … (independent) — IDs are unique within a series and never repeat |
+| Resize a linked annotation | Drag any handle on the annotation in either state — the partner box on the other state updates automatically |
 
 The annotation appears in the **sidebar** on the right. Click any sidebar entry to jump back to it.
 
 ---
 
-## Editing or Deleting an Annotation
+## Editing / Deleting Annotations
 
-- Click the annotation shape on the image, or click its entry in the sidebar.
-- Edit the fields and click **Save Annotation** — or click **Delete** to remove it.
-
----
-
-## Comparing Two States
-
-1. Click **Compare** in the top bar — the screen splits into two panes.
-2. **Ctrl+click** (Windows) or **Cmd+click** (Mac) a filmstrip thumbnail to load it in the right pane.
-3. Pan or zoom in either pane — both stay in sync automatically.
-4. Click **Compare** again to return to single-view.
-
-When both panes are loaded, drawing a rectangle creates a **linked annotation pair** — one record on each state at the same location.
+| Action | How |
+|--------|-----|
+| Edit an annotation | Click the annotation shape on the image, or click its entry in the sidebar; edit the fields and click **Save Annotation** |
+| Delete an annotation | Click the annotation shape or sidebar entry; click **Delete** |
 
 ---
 
 ## Reordering States
 
-If states appear in the wrong sequence:
+| Action | How |
+|--------|-----|
+| Open reorder modal | Click **Reorder States** in the top bar |
+| Move a state | Drag the ⣿ handle to the new position — the order saves automatically |
+| Close modal | Click **Done** or press **Escape** |
 
-1. Click **Reorder States** in the top bar.
-2. Drag the rows into the correct order.
-3. Close the modal — the new order saves automatically.
+> Annotations always stay linked to their original image — reordering only changes the display sequence.
+
+---
+
+## Comparing Two States
+
+| Action | How |
+|--------|-----|
+| Enter comparison mode | Click **Compare** in the top bar — the screen splits into two panes |
+| Load right pane | Ctrl+click (Windows) or Cmd+click (Mac) a filmstrip thumbnail to load it in the right pane |
+| Sync zoom and pan | Automatic — both panes stay in sync as you pan or zoom either pane |
+| Exit comparison mode | Click **Compare** again to return to single-view |
+| Create a linked annotation pair | When both panes are loaded, draw a rectangle — State Scribe creates a linked annotation pair at the same image location on both states |
+
+---
+
+## Annotation Visual Settings
+
+| Action | How |
+|--------|-----|
+| Open settings panel | Click the **⚙** button in the top bar |
+| Adjust opacity | Drag the **Opacity** slider — controls how transparent annotation fills appear |
+| Outline-only mode | Toggle **Outline only** — fills disappear; only stroke borders remain |
+| Colour by change type | Set **Colour mode → By type** — each change-type tag group receives a distinct colour automatically |
+| Colour by tag | Set **Colour mode → By tag** — click a tag swatch to assign a custom colour to that tag |
+| Hide linked annotations | Uncheck **Linked** in the Visibility section — linked annotation shapes are hidden on the canvas |
+| Hide independent annotations | Uncheck **Independent** in the Visibility section — independent annotation shapes are hidden on the canvas |
+| Filter to current state | Toggle **Current state only** — annotations from other states are hidden; only the loaded state's annotations are shown |
+| Settings persist | Preferences are saved to browser localStorage — they are restored automatically on the next visit |
+
+---
+
+## State and Series Notes
+
+| Action | How |
+|--------|-----|
+| Open notes panel | Click the **Notes** button in the top bar |
+| State structured metadata | Fill in the **Shirley catalogue ref**, **paper type**, **condition**, **inking**, **watermark**, and **edition / proof** fields; click **Save** |
+| State free-text notes | Click the **Notes** tab; type observations; click **Save** |
+| Series-level notes | Click the **Series** tab; type notes that apply to the whole print series; click **Save** |
+| Notes follow state | The panel updates automatically when you click a new filmstrip thumbnail |
 
 ---
 
 ## Exporting Annotations
 
-Click **Export** to download a ZIP archive containing:
-- A CSV file with all annotations for the current series
-- Cropped thumbnail images of each annotated region
+| Action | How |
+|--------|-----|
+| Open export panel | Click **Export** in the top bar |
+| Choose quality | Click Low, Medium, or High — selects the JPEG crop quality preset; High produces the largest, most detailed crop images |
+| Export current series | Click **Export Series** to download a ZIP archive of all states in the series |
+| Export current state only | Click **Export State** to download a single-state ZIP archive |
 
----
+The ZIP archive has the following structure:
 
-## Stopping the App
+```
+export.zip
+├── csv/
+│   └── annotations.csv       (all annotations; crop filenames cross-referenced by ID)
+├── crops/
+│   └── {title}.jpg           (linked pair crops: one per state; IA crops: {state_id}_{title}.jpg)
+├── metadata/
+│   ├── states.csv            (structured metadata and notes per state)
+│   └── series_notes.txt      (series-level free-text notes)
+├── README.txt                (series name, export date, state list, quality setting)
+└── manifest.txt              (SHA-256 checksum for every file — verify with sha256sum)
+```
 
-Close the **State Scribe server window** that opened at startup.  
-Your annotations are saved automatically — there is nothing to manually save.
+To verify archive integrity: `sha256sum -c manifest.txt` (Linux) or `Get-FileHash` (Windows PowerShell).
 
 ---
 
@@ -92,6 +160,7 @@ Your annotations are saved automatically — there is nothing to manually save.
 | Browser shows "This site can't be reached" | The server window may have closed — re-launch with the Start shortcut |
 | App starts but shows no series | Check that `image_root` in `config.toml` points to the correct folder |
 | Port 8000 already in use | Change `port = 8001` in `config.toml` and re-launch |
+| Annotations appear in wrong colours | Open the **⚙** settings panel → confirm **Colour mode** is set to the expected option |
 
 ---
 
