@@ -66,5 +66,8 @@ echo.
 echo ============================================
 echo   Installation complete.
 echo   Run start-windows.bat to launch the app.
+echo.
+echo   From now on the app updates itself when
+echo   you start it -- no need to reinstall.
 echo ============================================
 pause

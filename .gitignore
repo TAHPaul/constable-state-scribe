@@ -1,6 +1,14 @@
 # Local config (contains machine-specific paths)
 config.toml
 
+# Self-updater state (per-machine, written by launch.ps1 / launch.sh)
+.installed-version
+.backup-previous/
+
+# Local planning and AI tooling (developer-only, not needed by collaborators)
+.planning/
+.claude/
+
 # Python
 __pycache__/
 *.py[cod]

@@ -12,7 +12,7 @@ Internal research tool for the Fitzwilliam Museum — annotation and comparison 
 
 - **Backend:** Python 3.11+ + FastAPI + Uvicorn — serves tiles and annotation JSON
 - **Frontend:** Vanilla JS ES Modules — no build step for v1
-- **Tile rendering:** OpenSeadragon 4.x — DeepZoom (.dzi) tile streaming
+- **Tile rendering:** OpenSeadragon 6.x (vendored 6.0.2) — DeepZoom (.dzi) tile streaming
 - **Annotation overlay:** Annotorious 3.x (OpenSeadragon plugin)
 - **PDF export:** pdfmake (client-side browser)
 - **Data:** JSON files on disk (one `annotations.json` per series), atomic writes via `os.replace()`

@@ -24,7 +24,7 @@ Mezzotint print series like those produced by Constable and Lucas went through 2
 |-------|------------|
 | Backend | Python 3.11+ · FastAPI · Uvicorn · Pillow |
 | Frontend | Vanilla JS ES Modules (no build step) |
-| Tile rendering | OpenSeadragon 4.x (vendored) — DeepZoom `.dzi` tile streaming |
+| Tile rendering | OpenSeadragon 6.x (vendored 6.0.2) — DeepZoom `.dzi` tile streaming |
 | Annotation drawing | Annotorious 3.x OSD plugin (vendored) |
 | Data | JSON files on disk alongside image pyramids |
 
@@ -33,11 +33,19 @@ Mezzotint print series like those produced by Constable and Lucas went through 2
 ## Prerequisites
 
 - Python 3.11 or later
-- HIROX DeepZoom image pyramids (`.dzi` + `_files/` tile directories) on local disk
+- A Windows or macOS desktop with an internet connection (used only to check for updates — the tool works offline once installed)
+- HIROX DeepZoom image pyramids (`.dzi` + `_files/` tile directories), either on local disk or on a mapped network drive
+
+The Fitzwilliam deployment reads pyramids over SMB from the University research file store, not from local disk. Network drives work, but per-tile read latency is the bottleneck — see the `tile_cache` setting in `config.toml.example`, which re-serves each tile from local temp storage after its first read.
 
 ---
 
 ## Setup
+
+Museum staff should download the latest version from the
+[Releases page](https://github.com/TAHPaul/constable-state-scribe/releases/latest)
+("Source code (zip)") and unzip it somewhere permanent — not from the green "Code" button,
+which gives unreleased work in progress.
 
 ### Museum staff (Windows)
 
@@ -65,6 +73,46 @@ uvicorn server.main:app --reload --port 8000
 ```
 
 Then open **http://localhost:8000** in your browser.
+
+---
+
+## Updating
+
+### For museum staff — nothing to do
+
+The tool updates itself. Each time you start it, it checks for a newer published version and installs it before opening. You will see a line like `Updating to v2.1...` in the black window. Your `config.toml` and your annotations are never touched.
+
+If there is no internet, or GitHub cannot be reached, it says so and starts the version you already have. **You can always keep working.**
+
+**If the tool breaks right after it updated:** double-click **`rollback-windows.bat`** (or run `./rollback-mac.sh`). That puts the previous version back. It will not re-install the broken version — it waits for a newer one.
+
+### For the maintainer — publishing an update
+
+Pushing to `main` changes nothing on curators' machines. That is deliberate: you can commit freely, and nothing reaches a desk until you publish a release.
+
+```bash
+gh release create v2.1 --notes "What changed"
+```
+
+Curators pick it up the next time they start the tool.
+
+Notes on how this works:
+
+- Updates come from the **latest GitHub release**, never from `main`.
+- If a `.git` directory is present, the updater does nothing — so a developer clone never overwrites itself. There is no flag to set.
+- The updater backs up the current install to `.backup-previous/` before replacing anything, verifies the download contains `server/main.py` and `frontend/index.html` before touching the install, and restores the backup if the result looks wrong.
+- `requirements.txt` is hashed before and after; dependencies are reinstalled only when it actually changed.
+- `server/`, `frontend/` and `tests/` are replaced wholesale rather than copied over, so files you delete upstream also disappear on curators' machines.
+
+Since curators run releases rather than `main`, test a release candidate before announcing it — a broken release reaches everyone at once, which is the flip side of no longer having to visit each machine.
+
+To exercise the update logic without publishing anything, run:
+
+```bash
+./tests/test_updater.sh
+```
+
+It serves a fake GitHub API and release zipball locally and checks that an update applies, that `config.toml` survives, that upstream-deleted files disappear, that corrupt or incomplete downloads leave the install untouched, that rollback restores rather than merges, that an unreachable API still launches the tool, and that a git clone never self-updates. macOS/Linux only — it covers `launch.sh`, not `launch.ps1`, so the Windows launcher still needs the manual checks above.
 
 ---
 

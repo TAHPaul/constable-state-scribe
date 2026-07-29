@@ -47,11 +47,14 @@ if [ ! -f "config.toml" ]; then
     echo ""
 fi
 
-# Make start script executable
-chmod +x start-mac.sh
+# Make the launcher scripts executable
+chmod +x start-mac.sh launch.sh rollback-mac.sh
 
 echo ""
 echo "============================================"
 echo "  Installation complete."
 echo "  Run ./start-mac.sh to launch State Scribe."
+echo ""
+echo "  From now on the app updates itself when"
+echo "  you start it — no need to reinstall."
 echo "============================================"
