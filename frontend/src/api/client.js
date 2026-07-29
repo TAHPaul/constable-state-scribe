@@ -2,34 +2,55 @@
 // Fetch wrappers for all /api/* endpoints.
 // All functions throw on non-2xx responses to allow callers to handle errors explicitly.
 
+// Read-only bootstrap GETs retry on network failure and 5xx before throwing.
+// Right after launch the server may still be binding, and the first scan of the
+// SMB-mounted image_root can be slow — a transient failure here used to leave
+// the app permanently empty until a manual refresh. Mutations are never retried.
+const RETRY_DELAYS_MS = [300, 800, 2000];
+
+async function getJsonWithRetry(url) {
+    let lastErr = null;
+    for (let attempt = 0; attempt <= RETRY_DELAYS_MS.length; attempt++) {
+        if (attempt > 0) {
+            await new Promise((res) => setTimeout(res, RETRY_DELAYS_MS[attempt - 1]));
+        }
+        let response;
+        try {
+            response = await fetch(url);
+        } catch (err) {
+            lastErr = err;      // network-level failure (server not up yet) — retry
+            continue;
+        }
+        if (response.ok) return response.json();
+        const httpErr = new Error(`GET ${url} → ${response.status}`);
+        if (response.status < 500) throw httpErr;   // 4xx is definitive — no retry
+        lastErr = httpErr;                           // 5xx — retry
+    }
+    throw lastErr;
+}
+
 /**
  * GET /api/series
  * @returns {Promise<Array<{id: string, display: string}>>}
  */
-export async function getSeries() {
-    const r = await fetch("/api/series");
-    if (!r.ok) throw new Error(`GET /api/series → ${r.status}`);
-    return r.json();
+export function getSeries() {
+    return getJsonWithRetry("/api/series");
 }
 
 /**
  * GET /api/series/{seriesId}/states
  * @returns {Promise<Array<{id: string, display: string, dzi_url: string}>>}
  */
-export async function getStates(seriesId) {
-    const r = await fetch(`/api/series/${encodeURIComponent(seriesId)}/states`);
-    if (!r.ok) throw new Error(`GET /api/series/${seriesId}/states → ${r.status}`);
-    return r.json();
+export function getStates(seriesId) {
+    return getJsonWithRetry(`/api/series/${encodeURIComponent(seriesId)}/states`);
 }
 
 /**
  * GET /api/project-json
  * @returns {Promise<object>}
  */
-export async function getProjectJson() {
-    const r = await fetch("/api/project-json");
-    if (!r.ok) throw new Error(`GET /api/project-json → ${r.status}`);
-    return r.json();
+export function getProjectJson() {
+    return getJsonWithRetry("/api/project-json");
 }
 
 /**

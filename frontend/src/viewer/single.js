@@ -93,9 +93,8 @@ export function createViewer(containerId, dziUrl) {
         showSequenceControl: false,
 
         // PERF-01: tile-load tuning for SMB/network-mounted HIROX tile sources.
-        // Increase imageLoaderLimit to 6–8 on a fast Gigabit LAN.
         // Decrease maxImageCacheCount if memory pressure is observed.
-        imageLoaderLimit: 4,         // max concurrent tile requests; SMB stalls on many parallel opens
+        imageLoaderLimit: 6,         // max concurrent tile requests; 6 = browser's per-origin HTTP/1.1 cap
         maxImageCacheCount: 500,     // tiles held in browser memory; reduces re-fetch on pan/zoom across 20+ states
         immediateRender: true,       // show coarser tile immediately while fine tiles load — critical on slow network
         timeout: 60000,              // ms per tile job; SMB latency spikes can exceed the 30 s default
@@ -112,6 +111,19 @@ export function createViewer(containerId, dziUrl) {
     });
 
     return viewer;
+}
+
+// Purge OSD's failed-tile retry backlog.
+// viewer.open() → close() aborts QUEUED tile jobs, but OSD 6's ImageLoader.clear()
+// never empties `failedTiles` — tiles that timed out (60 s SMB stalls, tileRetryMax: 2)
+// stay in that list and are silently retried whenever the loader goes idle. Without
+// this purge, tiles of previously viewed states keep hitting the server long after
+// a state switch, starving the current state's tile requests.
+export function cancelPendingTiles(viewer) {
+    const loader = viewer && viewer.imageLoader;
+    if (loader && Array.isArray(loader.failedTiles)) {
+        loader.failedTiles.length = 0;
+    }
 }
 
 // Load a new DZI into an existing viewer instance.
@@ -146,6 +158,7 @@ export function loadState(viewer, dziUrl) {
         }
     });
 
+    cancelPendingTiles(viewer);
     viewer.open(dziUrl);
 }
 

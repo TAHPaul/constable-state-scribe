@@ -1,7 +1,7 @@
 // frontend/src/main.js
 // App entry point. Wires API, viewer, series browser, and filmstrip together.
 
-import { createViewer, createDebugOverlay, setDebugOverlayVisible, loadState, resetViewport } from "./viewer/single.js";
+import { createViewer, createDebugOverlay, setDebugOverlayVisible, loadState, resetViewport, cancelPendingTiles } from "./viewer/single.js";
 import { wireViewportSync } from "./viewer/sync.js";
 import { getSeries, getStates, getProjectJson, postAnnotation, putAnnotation } from "./api/client.js";
 import { initVisSettings, applyStyle, computeVisibleAnnotations, loadSettingsForSeries, rebuildPanel, rebuildPanelForVocabulary, getStyleFunction, setLinkedIdSet } from "./vis-settings.js";
@@ -407,7 +407,8 @@ function _exitComparisonMode() {
     if (annoRight?._rightUpdateHandler) {
         annoRight.off("updateAnnotation", annoRight._rightUpdateHandler);  // CR-03: remove before destroy
     }
-    if (viewerRight) { viewerRight.destroy(); viewerRight = null; }
+    // destroy() does not stop OSD's failed-tile retry timers — purge first
+    if (viewerRight) { cancelPendingTiles(viewerRight); viewerRight.destroy(); viewerRight = null; }
     annoRight = null;
     currentRightStateId = null;
     _linkedAnnotationIds.clear();
@@ -549,6 +550,32 @@ function _initSidebarPopout() {
     if (countEl) countEl.textContent = "Waiting for main window…";
 }
 
+// Visible failure notice with a Retry button.
+// Bootstrap failures used to be console.error-only, leaving an empty tool with no
+// explanation when the server was still starting or the image drive wasn't mounted.
+function _showStartupNotice(message) {
+    let el = document.getElementById("startup-notice");
+    if (!el) {
+        el = document.createElement("div");
+        el.id = "startup-notice";
+        const text = document.createElement("span");
+        text.dataset.role = "message";
+        el.appendChild(text);
+        const btn = document.createElement("button");
+        btn.textContent = "Retry";
+        btn.addEventListener("click", () => location.reload());
+        el.appendChild(btn);
+        document.body.appendChild(el);
+    }
+    el.querySelector('[data-role="message"]').textContent = message;
+    el.style.display = "flex";
+}
+
+function _hideStartupNotice() {
+    const el = document.getElementById("startup-notice");
+    if (el) el.style.display = "none";
+}
+
 async function loadSeries(seriesId) {
     if (isComparisonMode) _exitComparisonMode();
     currentSeriesId = seriesId;
@@ -569,6 +596,9 @@ async function loadSeries(seriesId) {
     }
     if (statesResult.status === "rejected") {
         console.error("Failed to load states:", statesResult.reason);
+        _showStartupNotice(`Could not load states for “${seriesId}” — is the image drive mounted?`);
+    } else {
+        _hideStartupNotice();
     }
 
     // Extract vocabulary; fall back to defaults so tag-colour mode always has entries
@@ -914,12 +944,21 @@ async function init() {
         registerComparisonModeListener: (fn) => { _onComparisonModeChange = fn; },
     });
 
-    // Load series list and populate dropdown
+    // Load series list and populate dropdown (getSeries retries internally on
+    // network failure/5xx — covers the server still starting up)
     let seriesList = [];
+    let seriesLoadFailed = false;
     try {
         seriesList = await getSeries();
     } catch (err) {
         console.error("Failed to load series:", err);
+        seriesLoadFailed = true;
+    }
+
+    if (seriesLoadFailed) {
+        _showStartupNotice("Could not reach the State Scribe server — it may still be starting. Check the terminal window, then retry.");
+    } else if (seriesList.length === 0) {
+        _showStartupNotice("The server is running but no series were found in image_root — check that the image drive is mounted (see config.toml).");
     }
 
     populateSeriesDropdown(seriesList);

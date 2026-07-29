@@ -11,3 +11,16 @@ image_root = "/path/to/your/hirox/images"
 # Port the web server listens on.
 # Leave as 8000 unless another programme on this machine already uses it.
 port = 8000
+
+# Log every tile/thumbnail request in the terminal.
+# Off by default — tile lines drown out API activity in the terminal, making
+# it hard to see what matters while debugging. Set to true only if you need
+# to see individual tile/thumbnail requests.
+# log_tiles = false
+
+# tile_cache = true          — session-scoped local tile cache: tiles read once from the
+#                              image drive are re-served from the local temp dir. Purged
+#                              automatically at every start and shutdown. Never writes to
+#                              the image drive.
+# tile_cache_dir = ""        — override cache location (must NOT be on the image drive).
+#                              Default: system temp.

@@ -164,3 +164,31 @@ html, body {
   overflow: hidden;
   position: relative;
 }
+
+/* Startup/load notice banner — shown when the series list cannot be loaded */
+#startup-notice {
+  position: fixed;
+  top: calc(var(--topbar-height) + var(--space-sm));
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 1000;
+  display: flex;
+  align-items: center;
+  gap: var(--space-md);
+  padding: var(--space-sm) var(--space-md);
+  background: var(--color-surface-raised);
+  border: 1px solid var(--color-accent);
+  border-radius: 4px;
+  color: var(--color-text-primary);
+  font-size: 13px;
+  max-width: 640px;
+}
+
+#startup-notice button {
+  padding: var(--space-xs) var(--space-md);
+  background: var(--color-accent-tint);
+  border: 1px solid var(--color-accent);
+  border-radius: 4px;
+  color: var(--color-accent-text);
+  cursor: pointer;
+}
