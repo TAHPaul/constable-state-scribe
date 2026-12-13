@@ -2,6 +2,8 @@
 
 Internal research tool for the Fitzwilliam Museum — annotation and comparison of ultra-high-resolution mezzotint print images (HIROX DeepZoom pyramids). Documents the iterative collaborative process between John Constable and David Lucas across 20–25 states per print series.
 
+Map position: tool repo, and public: no data, no collection images and nothing about a client or an unpublished object goes into it. Where things go on Paul's machines is decided by his user-wide map (`~/.claude/CLAUDE.md`), rules 3, 4 and 6; the images this tool shows stay on the research store.
+
 ## Project Context
 
 - **Planning docs:** `.planning/PROJECT.md` (project context), `.planning/ROADMAP.md` (phase structure), `.planning/REQUIREMENTS.md` (21 v1 requirements)
